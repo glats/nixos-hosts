@@ -1,5 +1,10 @@
 # Tiered orchestration
 
+This mode is opt-in. The agent uses it only when you ask for it in the session,
+for example "modo por niveles", "tiered mode" or "arma la base". Without that,
+the model you picked does the whole job and never stops to ask you to compact or
+switch models.
+
 A big-tier model builds the base of the work and acts as its inspector. A
 mid-tier model executes it. You bring the inspector back whenever the work may
 be going off track. The feature document is the bridge between the two tiers,

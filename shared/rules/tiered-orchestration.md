@@ -1,10 +1,16 @@
-## Tiered orchestration
+## Tiered orchestration (opt-in)
 
-Two model tiers share one session. The big tier (`claude-opus-5-5`,
-`gpt-6-astra`) builds the base and inspects the work; the mid tier
-(`claude-sonnet-5-5`, `gpt-6.1-sol`) executes it. The user switches the session
-model; you never switch it yourself. Subagents always run on their configured
-mid-tier or lower models, whichever tier is orchestrating.
+This mode is off by default. Turn it on only when the user explicitly asks for
+it in the current session, for example "modo por niveles", "tiered mode" or
+"arma la base". Otherwise the current session model does the whole job,
+planning and executing, and never stops to ask for a compaction or a model
+switch.
+
+When the user turns it on, two model tiers share one session. The big tier
+(`claude-opus-5-5`, `gpt-6-astra`) builds the base and inspects the work; the
+mid tier (`claude-sonnet-5-5`, `gpt-6.1-sol`) executes it. The user switches
+the session model; you never switch it yourself. Subagents always run on their
+configured mid-tier or lower models, whichever tier is orchestrating.
 
 On the big tier:
 
@@ -24,7 +30,7 @@ On the mid tier:
   `## Log` and recommend calling the inspector: "Compact, then switch to the big
   tier."
 
-On any tier:
+On any tier, while the mode is on:
 
 - Before recommending a switch, write every user correction from this session
   verbatim into the feature document `## Log`; the next tier relies on the
