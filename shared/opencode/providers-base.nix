@@ -78,13 +78,13 @@ let
           "openai/gpt-6-astra"
         ];
         mid = [
+          "openai/gpt-6.2-astra"
           "anthropic/claude-sonnet-5-5"
-          "openai/gpt-6.1-sol"
           "ollama-cloud/deepseek-v4-pro"
         ];
         low = [
+          "openai/gpt-6.2-sol"
           "anthropic/claude-haiku-5-5"
-          "openai/gpt-6.1-terra"
           "ollama-cloud/minimax-m3.1-flash"
         ];
       };
