@@ -4,7 +4,7 @@ description: "Trigger: gastown, gastown-run, swarm, campaign, Mayor, polecat, or
 license: Apache-2.0
 metadata:
   author: "glats"
-  version: "1.1"
+  version: "1.2"
 ---
 
 ## Activation Contract
@@ -18,13 +18,14 @@ Load when the user asks to start, steer, monitor, stop or resume a `gastown-run`
 - Never print, copy or commit credentials; pass them by environment only.
 - One swarm at a time per machine (about 5 GB peak). Never `pkill -f` a pattern that appears in your own command line.
 - Never push, deploy, sign, spend or pick hardware: those decisions belong to the user.
+- A campaign declared in Nix (`home.gastown.campaigns.<p>`, unit `gastown-campaign-<p>.service`) is run only by that service: never `campaign start`, `campaign exec`, `swarm run`, `swarm up` or `swarm chains` for it (`gastown-run` refuses them outside the service), never edit `swarm.json` or `campaign.json`, never delete anything under its state directory, never `gt polecat nuke`. Start, stop or restart it only when the user asks, with `systemctl --user start|stop|restart gastown-campaign-<p>`; models change only through the OpenCode profile, which the user decides.
 - "Running" is not "progressing". Never say the autopilot or the swarm is taking items without evidence of progress: new `ledger.jsonl` entries, a changed item count, a new accepted branch. A live service with identical digests is idle.
 
 ## Provider Health (check on every observation)
 
 Compare the last two `Campaign digest` token totals and the `at` field of the last `ledger.jsonl` entry; the file modification time proves nothing because the file is rewritten without new usage. A worker marked `working` with no new commit is not progress: read its pane with `gt peek <rig>/<polecat> --lines 40`, where a quota shows as `Error: The usage limit has been reached`. If nothing moved while items are `running` or `selected`, or a notification says workers "die right after launch", run `gastown-run swarm check <p>` before anything else. A line `UNAVAILABLE ... usage limit` is a provider quota, not a scheduler fault: tell the user at once, in the first sentence, with the exact agent and message. A `Provider limit on <agent>`, `Agent unavailable` or `All providers are limited` notification is the same alert. Do not wait for the user to notice, and do not accept a Mayor's explanation that blames the scheduler until `swarm check` is clean.
 
-When a provider is out, offer the choices and let the user pick the models: wait for the renewal (`campaign stop`), or switch workers to a provider with quota. A campaign declared in Nix with `chainsFromProfile` (maquilinux) takes its chains from the host OpenCode profile: switch the profile (for example to `personal-degraded`) and rebuild instead of editing `chains`. The model catalog is whatever `tools.opencode.models` lists; confirm a candidate answers (`swarm check`, or a one-word `opencode run -m <provider/model>`) before proposing it. `opencode:openai/<model>[:<effort>]` needs the swarm's own login (see `references/operations.md`). Switching to Claude is documented in `references/operations.md` ("Switching workers to Claude"); the token usually already exists in the OpenCode store.
+When a provider is out, report it and offer the choices; the user picks. For a campaign declared in Nix the choices are: wait for the renewal, or switch the host profile (`home.opencode.activeProviderName` in `hosts/<host>/home/default.nix`, profiles in `shared/opencode/providers-base.nix`), rebuild and restart the service. Propose; never change the profile, the chains or the campaign yourself. A worker without a login (`Missing bearer or basic authentication`, `Not logged in`) needs the user: `gastown-run swarm login <p> openai|anthropic` is a browser step that belongs to them. For a campaign not declared in Nix, see `references/operations.md`.
 
 ## Decision Gates
 

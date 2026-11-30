@@ -90,6 +90,11 @@ func SwarmMain(c Config, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stderr, swarmUsage)
 		return 2
 	}
+	if args[0] == "chains" || args[0] == "up" {
+		if err := c.RefuseUnmanaged(fs.Arg(0), "swarm "+args[0]); err != nil {
+			return fail(err)
+		}
+	}
 	s, err := LoadSwarm(r, fs.Arg(0), stdout)
 	if err != nil {
 		return fail(err)
@@ -156,6 +161,10 @@ func swarmRun(c Config, r *Runner, args []string, stdout, stderr io.Writer) int 
 	if fs.Parse(args) != nil || fs.NArg() != 1 || strings.TrimSpace(*goal) == "" {
 		fmt.Fprint(stderr, swarmUsage)
 		return 2
+	}
+	if err := c.RefuseUnmanaged(fs.Arg(0), "swarm run"); err != nil {
+		fmt.Fprintln(stderr, "gastown-run swarm:", err)
+		return 1
 	}
 	s, err := LoadSwarm(r, fs.Arg(0), stdout)
 	if err != nil {

@@ -300,6 +300,7 @@ let
           "CLAUDE_TOKEN_FILE=${optionalString (c.claudeTokenFile != null) c.claudeTokenFile}"
           "GASTOWN_CHAINS_FILE=${optionalString c.chainsFromProfile "${profileChains c.mayorTier}"}"
           "GASTOWN_DISABLED_PATROLS=${concatStringsSep "," c.disabledPatrols}"
+          "GASTOWN_MANAGED_SERVICE=1"
         ];
         Restart = "on-failure";
         RestartSec = "60s";

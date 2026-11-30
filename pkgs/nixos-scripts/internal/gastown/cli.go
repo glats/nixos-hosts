@@ -34,6 +34,11 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 		}
 		c.State = filepath.Join(base, "gastown")
 	}
+	c.ConfigHome = getenv("XDG_CONFIG_HOME")
+	if c.ConfigHome == "" {
+		c.ConfigHome = filepath.Join(c.NativeHome, ".config")
+	}
+	c.ManagedService = getenv("GASTOWN_MANAGED_SERVICE") == "1"
 	if v := getenv("GASTOWN_MODEL"); v != "" {
 		c.Model = v
 	}

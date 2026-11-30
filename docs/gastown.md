@@ -172,9 +172,15 @@ above). Anthropic models become `claude:<opus|sonnet|haiku>` and use the subscri
 campaign launcher reads from your OpenCode store. It runs `gastown-run swarm chains <project> <file>`, which
 keeps every other setting, saves the previous file as `swarm.json.before-profile` and refuses
 an invalid chain without touching swarm.json. Any failure of this step stops the start with
-exit 78, which is not retried: fix the cause, then start the service again. Manual chain edits
-are overwritten at the next start; change the profile, or set `chainsFromProfile = false` for
-that campaign.
+exit 78, which is not retried: fix the cause, then start the service again.
+
+A campaign declared in Nix runs only through its service. Outside it, `campaign start`,
+`campaign exec`, `swarm run`, `swarm up` and `swarm chains` refuse that project with exit 1
+and print the `systemctl --user start gastown-campaign-<project>` command, because a hand
+start skips the profile chains and the provider tokens the service supplies. The service marks
+its own commands with `GASTOWN_MANAGED_SERVICE=1`; `gastown-run` recognises a declared campaign
+by its unit file in `~/.config/systemd/user`. `campaign stop`, `status`, `reply` and the other
+commands keep working. To change models, change the profile and rebuild.
 
 When a provider runs out of quota, switch every campaign and your OpenCode roles at once by
 setting `home.opencode.activeProviderName` in `hosts/<host>/home/default.nix` to another

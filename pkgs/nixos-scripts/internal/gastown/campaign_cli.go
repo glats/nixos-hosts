@@ -45,6 +45,11 @@ func CampaignMain(c Config, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stderr, campaignUsage)
 		return 2
 	}
+	if args[0] == "start" || args[0] == "exec" {
+		if err := c.RefuseUnmanaged(fs.Arg(0), "campaign "+args[0]); err != nil {
+			return fail(err)
+		}
+	}
 	s, err := LoadSwarm(r, fs.Arg(0), stdout)
 	if err != nil {
 		return fail(err)
