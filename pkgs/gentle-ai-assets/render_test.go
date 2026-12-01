@@ -16,6 +16,7 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/components/antigravityrules"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
@@ -102,6 +103,32 @@ func TestExportManagedPrompts(t *testing.T) {
 			}
 		}
 		exportText(t, root, runtime.path+"/orchestrator.md", prompt)
+	}
+	antigravityOrchestrator, err := agentguidance.RenderOrchestratorWithSource(model.AgentAntigravity, reviewassets.ReviewExecutionContractFor, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	antigravityRouting, err := agentguidance.RenderRouting(model.AgentAntigravity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	antigravityPrompt := antigravityOrchestrator + "\n\n" + antigravityRouting
+	for _, required := range []string{"Organic Driven Development", "odd/tasks/<feature-name>.md", "odd/<feature-name>/tasks"} {
+		if !strings.Contains(antigravityPrompt, required) {
+			t.Fatalf("antigravity missing canonical %q", required)
+		}
+	}
+	if strings.Contains(antigravityPrompt, "{{GENTLE_AI_") {
+		t.Fatal("antigravity prompt has an unresolved template placeholder")
+	}
+	staging := filemerge.InjectMarkdownSection("", "orchestrator", antigravityOrchestrator)
+	staging = filemerge.InjectMarkdownSection(staging, agentguidance.RoutingSectionID, antigravityRouting)
+	rules := antigravityrules.Render(staging)
+	if len(rules) == 0 {
+		t.Fatal("antigravity rules rendered no files")
+	}
+	for _, rule := range rules {
+		exportText(t, root, "antigravity/rules/"+rule.Name, rule.Content)
 	}
 	// Match reviewassets.renderNativeAgent for the fixed Claude assignments.
 	adapter, err := agents.NewAdapter(model.AgentClaudeCode)

@@ -26,6 +26,7 @@
   ../../shared/herdr.nix
   ../../shared/claude-code.nix
   ../../shared/claude-code-profile.nix
+  ../../shared/antigravity.nix
   ../../shared/shell-gpt.nix
   { home.shell-gpt.enable = true; }
   ./sops.nix

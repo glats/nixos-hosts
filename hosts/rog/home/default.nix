@@ -17,6 +17,7 @@ baseModules
   {
     home.opencode.activeProviderName = "personal";
     home.opencode.compactionBuffer = "80%";
+    home.antigravity.enable = true;
     home.gastown.campaigns.maquilinux = {
       repo = "/home/glats/Project/maquilinux";
       doltPort = 45900;
