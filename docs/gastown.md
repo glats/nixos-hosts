@@ -1,5 +1,279 @@
 # Gas Town on rog
 
+Gas Town runs natively, with one owner per decision: OpenCode builds the base,
+Gas Town executes it, Nix owns the declarative configuration. The legacy
+`gastown-run` campaigns still run on this host and stay untouched until they are
+retired.
+
+**The native path described below is the target, not the running system.** Apart
+from the pinned packages and the legacy GC roots, none of it exists on this host
+yet. Treat it as a design until the end-to-end smoke run passes.
+
+## Status
+
+| Piece | State |
+| --- | --- |
+| `gt` 1.2.1 pinned at `466aa41c` (`gastownhall/gastown`), `bd` 1.0.5, `dolt` 2.6.0 | Available today (`pkgs/gastown`, `pkgs/beads`, `pkgs/dolt`); the `gt` wrapper puts `bd`, `dolt`, `git` and `tmux` on `PATH` |
+| Legacy campaigns `maquilinux` and `reimbursement` | Declared in Nix for `rog` (`maquilinux` autostarts, `reimbursement` has `autostart = false`); untouched until the legacy path is retired |
+| Legacy GC roots under `~/.local/state/gastown/legacy-gc-roots/` | Registered (T0); refresh them before any manual `nix-collect-garbage -d` |
+| OpenCode `deny` guardrails and the RTK `gt` exclusion | T4 — not in place yet |
+| `gt-bridge` (`protect`, `dispatch`, `status`) | T5 — not written yet |
+| `home.gastown.providerProfile`, `home.gastown.towns.*`, `gastown-town-<name>.service`, `gt-bwrap-exec` | T6 — not written yet |
+| Live end-to-end smoke run | T6b — needs T4 + T5 + T6 and your explicit quota approval |
+| Legacy removal, `gt` in `nixos-build upgrade` | T7 / T8 |
+
+## Target architecture
+
+### One owner per responsibility
+
+| Responsibility | Single owner | Mechanism |
+| --- | --- | --- |
+| Planning ("base ready") | OpenCode (big model) | Writes the ODD feature document (`## Specs`, `## Tasks` with an explicit `Depends:` field, Delivery 0 `check` + protected paths) and hands off to `mid tier` or `gt-bridge dispatch`; the Mayor never re-plans |
+| Handoff OpenCode → Gas Town | `gt-bridge dispatch` + OpenCode skills | Fast-forwards `origin.git` from `repo` (fails closed on divergence), reads only the explicit `Depends:` field, creates `bd` beads + `bd dep add` + `gt convoy create --merge mr` + `gt sling --no-convoy` for ready beads, then exits |
+| Execution and dependency order | Native `gt` daemon + polecats | One foreground `gt daemon run`; its heartbeat keeps Deacon, Witness, Refinery and Mayor alive (`internal/daemon/daemon.go:853-946`). `gt up` is not used, so there is no dual-daemon race |
+| Merge gate and protected paths | Native `gt` refinery + read-only `gt-bridge protect` | Refinery reads `merge_queue` from `<rig>/config.json` and runs the declared `checks` (`pre-merge`) and `gt-bridge protect` (`post-squash`) |
+| Sandbox isolation | `gt-bwrap-exec` (wrapper on `PATH`) | Wraps every role in `bwrap` without `TMUX`, `SSH_AUTH_SOCK` or the host `$HOME`; pins `HOME` and all `XDG_*`; mounts `polecat-odd.md` read-only |
+| Tmux socket and cgroup lifecycle | systemd unit (`TMUX_TMPDIR`) + native socket derivation | Each town sets `TMUX_TMPDIR=<state>/tmux` and leaves `GT_TMUX_SOCKET` unset, so `gt` derives a unique per-town socket from the town path (`internal/session/registry.go:125-133`); `KillMode = "control-group"` keeps the server inside the unit |
+| Model and provider selection | Nix (`home.gastown.providerProfile`) | Synced on every start, after `gt doctor --fix`, into `town/settings/config.json` (`role_agents`, `disabled_patrols`) and `agents.json` (`env.OPENCODE_CONFIG_CONTENT`); `Unit.X-RestartIfChanged = false` keeps running polecats alive across `switch` |
+| Credentials and secrets | systemd + sops + the shared `agent-home` | `OLLAMA_API_KEY` and `NVIDIA_API_KEY` from sops; `CLAUDE_CODE_OAUTH_TOKEN` only for an `anthropic/*` profile; OpenAI OAuth lives in the isolated `agent-home`; missing required auth exits 78 |
+| Observability and failure surfacing | `gt-bridge status` (read-only) | systemd state plus `applied-spec.json`, `gt` JSON, and per-town tmux pane capture plus `.events.jsonl` / journal |
+| Lifecycle and town hygiene | systemd (`gastown-town-<name>.service`) | Strict order: init if missing → `gt doctor --fix` → Nix declarative sync (Nix wins) → credential preflight and `applied-spec.json` → `gt dolt start` → `exec gt daemon run`; `gt down --quiet` on stop |
+| Agent guardrails | OpenCode permissions + RTK exclusion + launcher cgroup check | `deny` rules, `exclude_commands = ["gt"]` in `~/.config/rtk/config.toml`, and a `/proc/self/cgroup` unit-name check |
+
+### Two stages: OpenCode builds the base, Gas Town executes it
+
+The first stage is the existing `Base ready` workflow: a big-tier model explores,
+settles the open decisions and writes the feature document with verbatim specs,
+tasks and checks. Delivery 0 contributes the `check` entry point and the
+protected paths that the native refinery later enforces. `/goal` is optional here
+and scoped to this interactive stage — it is never expected to stay alive for
+days.
+
+From `Base ready` there are exactly two hand-offs:
+
+- **mid tier** — short interactive work that finishes inside the session;
+- **`gt-bridge dispatch`** — a multi-day Gas Town campaign. The hand-off is
+  deterministic: the bridge syncs the mirror, turns the unchecked tasks into
+  beads with their dependencies and a convoy, and exits.
+
+The big tier comes back as **inspector** when the specs drift or a convoy
+stalls. It corrects the document and hands back down; it does not re-plan the
+campaign.
+
+### The ODD task syntax the bridge reads
+
+Every unchecked task carries an explicit dependency field:
+
+```text
+- [ ] T3 | S1, S2 | Depends: T1, T2 | Document the target architecture
+- [ ] T4 | S2 | Depends: none | Add the OpenCode deny rules
+```
+
+`gt-bridge dispatch` reads **only** the `Depends:` field. If an unchecked task
+omits it, the dispatch fails closed. Free-form `Status:` prose (for example
+`pending (after T1-T4)`) is not parsed and never causes a failure. `Depends: none`
+means the task has no predecessor.
+
+### The bare mirror: how work leaves and comes back
+
+`~/.local/state/gastown/towns/<name>/origin.git` is a bare mirror of your
+repository. `gt rig add` points at `file://<state>/origin.git`, so the refinery
+never touches your live checkout.
+
+Before a new convoy, the dispatch compares `repo` with `origin.git`:
+
+- if `origin.git` is an ancestor of `repo`'s base branch, it fast-forwards the
+  mirror, so the new convoy sees your latest "base ready" commits;
+- if `origin.git` holds unpulled Gas Town commits, it fails closed and prints the
+  exact `git fetch` / review command, so accepted work is never overwritten.
+
+Pulling verified results back is manual and explicit:
+
+```sh
+git -C <repo> fetch ~/.local/state/gastown/towns/<name>/origin.git <baseBranch>
+git -C <repo> log HEAD..FETCH_HEAD
+```
+
+### The shared agent home
+
+All native towns share one isolated home, `~/.local/state/gastown/agent-home`.
+`HOME`, `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and
+`XDG_CACHE_HOME` are pinned inside it, in the sandbox wrapper and in the
+one-time login, so a host `XDG_*` override can never leak in and the desktop
+OpenCode database (`~/.local/share/opencode/`) is never touched. The OpenAI
+sign-in happens once, through that pinned environment; the launcher command for
+it is still to be named in T6.
+
+The smoke run exercises two concurrent polecats against the same `agent-home` to
+catch OAuth or SQLite refresh races. If a race appears, the fallback is a
+per-town `agent-home`.
+
+### Model and provider selection
+
+`home.gastown.providerProfile` is the single knob. It defaults to
+`config.home.opencode.activeProviderName` and every native town inherits it. You
+change it in one line, run `nixos-build switch`, and:
+
+- running polecats are **not** killed: the unit sets `Unit.X-RestartIfChanged =
+  false`, which Home Manager's `sd-switch` reads in `[Unit]` (in `sd-switch`,
+  `src/unit_file.rs:121-130`, where `false` keeps the old unit running);
+- the new profile is staged but not applied: startup writes
+  `<state>/applied-spec.json`, and `gt-bridge status` prints `profile pending
+  restart` while it differs from the declared unit spec;
+- you restart the town yourself when you are ready:
+  `systemctl --user restart gastown-town-<name>`.
+
+There is no silent runtime failover. A missing credential or auth fails fast at
+startup with `exit 78` and no systemd retry loop. A runtime quota or worker
+failure is surfaced explicitly by `gt-bridge status`.
+
+### Guardrails, and what they really stop
+
+The boundary is honest about its own strength.
+
+| Mechanism | What it stops | What it does not stop |
+| --- | --- | --- |
+| OpenCode `deny` rules (`shared/opencode/permissions.nix`, T4) | Ordinary agent mistakes: `gt sling *--agent*`, `gt config *`, `gt up*`, `gt daemon` / `down`, `gt polecat nuke`, mutating `gastown-run`, mutating `systemctl --user` on `gastown-*` / `gts-*`, `systemd-run *gastown*`, and `edit` on `**/.local/state/gastown/**` | The same command reached through `bash -c`; command-text matching is not a kernel boundary |
+| RTK exclusion (`shared/ai-tools.nix`, T4) | RTK rewriting `gt` into Graphite's `rtk gt`. `shared/opencode/rtk-v2.ts` runs `rtk rewrite` on every shell command, and `rtk rewrite 'gt status --json'` really does produce `rtk gt status --json` | Anything on its own; it only stops the rewrite |
+| Launcher cgroup check (T6) | `systemd-run` and hand-started daemons: the launcher requires `gastown-town-<name>.service` in `/proc/self/cgroup` and `GASTOWN_NATIVE_SERVICE=1` in the environment | A process that deliberately edits its own unit |
+
+Towns run as `glats` on purpose: minimal layers and zero cross-user friction
+were preferred over a dedicated Linux UID. This is defense in depth, not
+isolation.
+
+### Patrols: everything on by default
+
+`town/settings/config.json` ships `disabled_patrols = []`. `gt` reads that field
+from the town settings (`internal/daemon/daemon.go:289`), so `wisp_reaper` and
+`witness` stay enabled unless something proves otherwise. A patrol is disabled
+only with evidence observed in the smoke run.
+
+This is a different knob from the legacy `home.gastown.campaigns.<project>.disabledPatrols`,
+which the legacy supervisor writes into the town's `daemon.json`. Both legacy
+campaigns currently disable `wisp_reaper` that way.
+
+### Tmux socket and cgroup lifecycle
+
+Each town sets `TMUX_TMPDIR=<state>/tmux` in the unit environment and leaves
+`GT_TMUX_SOCKET` unset: `gt` then derives a unique per-town socket from the
+town path (`internal/session/registry.go:125-133`), so two towns never share a
+tmux server. `KillMode = "control-group"` keeps that server inside the unit's
+cgroup, and `gt down --quiet` on stop tears down only that town's server.
+
+### No store paths in town state
+
+The rendered `town/settings/agents.json` contains zero `/nix/store/` paths. Every
+agent invokes a stable wrapper command on `PATH` (`gt-bwrap-exec`) and bare
+runtime names (`opencode`, `claude`), so `nix-upgrade` and `nix-collect-garbage`
+never break an existing town.
+
+### The merge gate and protected paths
+
+The native refinery reads `merge_queue` from `<rig>/config.json` and runs two
+gates: the declared `checks` before the squash merge (`pre-merge`), and
+`gt-bridge protect` after it (`post-squash`). `gt-bridge protect` is strictly
+read-only — it compares `git diff --name-only origin/<base>..HEAD` and never
+resets anything. The rollback belongs to the refinery's own
+`git reset --hard origin/<base>` when a gate fails
+(`internal/refinery/engineer.go:679-683`).
+
+### Observability
+
+`gt-bridge status` reads three explicit sources and never guesses:
+
+1. the systemd unit state plus `<state>/applied-spec.json` against the declared
+   unit spec, which yields `profile pending restart`;
+2. `gt convoy list --json`, `gt status --json` and `gt polecat list <rig> --json`
+   (all three exist in `gt` 1.2.1);
+3. the per-town tmux pane capture (`TMUX_TMPDIR=<state>/tmux`,
+   `capture-pane -p -S -40`) plus `.events.jsonl` and `journalctl --user`,
+   matched against known quota and auth errors (`usage limit`, `rate limit`,
+   `429`, `Missing bearer`, `expired or was revoked`, `Not logged in`,
+   `invalid x-api-key`).
+
+Notifications are on demand in phase 1: `gt-bridge status`, `gt convoy list`,
+`gt mail inbox`. An `.events.jsonl` → `notify-send` / Telegram bridge is deferred
+until after the smoke run.
+
+### Coexistence with the legacy campaigns
+
+Native towns live in their own namespace and share no state with the legacy
+campaigns.
+
+| | Native town | Legacy campaign |
+| --- | --- | --- |
+| Nix namespace | `home.gastown.towns.*` | `home.gastown.campaigns.*` |
+| State | `~/.local/state/gastown/towns/<name>/` | `~/.local/state/gastown/swarm/<project>/` |
+| Unit | `gastown-town-<name>.service` | `gastown-campaign-<project>.service` |
+| Dolt port | asserted disjoint from the legacy ports | `maquilinux` 45900, `reimbursement` 45911 |
+
+Legacy `gastown-run` and its services stay untouched until you finish, export
+or retire both campaigns. The port assertion fails the evaluation if a native
+town would collide with a legacy one.
+
+### Legacy GC roots
+
+`nix.gc.automatic = false` (`linux/system/base/nix.nix:10`), so garbage
+collection only happens when you ask for it. Until the legacy campaigns are
+retired, the exact store closures they still reference are pinned as indirect
+roots under `~/.local/state/gastown/legacy-gc-roots/` with `nix-store --add-root`,
+on the paths named by `~/.local/state/gastown/swarm/*/town/settings/agents.json`
+and by `readlink -f /run/current-system/sw/bin/gastown-run`.
+
+The roots are not built from `/etc/nixos`: `nix build /etc/nixos#gastown-run`
+would build `master`, not the generation that is actually running.
+
+**Refresh the roots immediately before any manual `nix-collect-garbage -d`, until
+the legacy campaigns are retired.** The legacy supervisor rewrites
+`agents.json` on every service start
+(`pkgs/nixos-scripts/internal/gastown/swarm.go:250`), so the store paths move.
+A root set that was correct yesterday can be stale today. The retirement task
+deletes the directory.
+
+### The `gt` upgrade channel
+
+`gt` stays pinned at `466aa41c` and deliberately stays out of
+`nixos-build upgrade`. It joins the upgrade channel only when both gates hold:
+the legacy `gastown-run` path has been retired, and upstream
+`gastownhall/gastown` has published a release tag that actually contains
+`466aa41c` (`git merge-base --is-ancestor 466aa41c <tag>`) — a semver
+comparison alone is not enough, because a backport tag cut from an older branch
+would look newer and would downgrade the pin.
+
+Known trade-off while frozen: the pin stays five security and dependency commits
+behind the upstream HEAD. Watch the upstream releases on `gastownhall/gastown`
+(GitHub Watch → Releases only, no extra code) to know when a tag contains the
+pin.
+
+### Locked decisions
+
+| ID | Decision |
+| --- | --- |
+| D1 | 100% declarative Nix profile (`home.gastown.providerProfile`, defaulting to `config.home.opencode.activeProviderName`), shared by every native town; no silent runtime failover; missing credentials exit 78; runtime failures surface in `gt-bridge status` |
+| D1b | `Unit.X-RestartIfChanged = false` so `switch` never kills in-flight polecats; `applied-spec.json` plus `profile pending restart` |
+| D2 | `gt` pinned at `466aa41c` and out of `nixos-build upgrade` until the legacy path is retired and an upstream tag contains that commit |
+| D3 | One shared isolated `~/.local/state/gastown/agent-home` with `HOME` and all `XDG_*` pinned |
+| D4 | Phase 1 notifications are on demand; no notification daemon until after the smoke run |
+| D5 | Two-stage flow: OpenCode builds the base, `gt-bridge dispatch` hands multi-day work to Gas Town |
+| D6 | Guardrails under `glats`: OpenCode `deny` rules, the RTK `gt` exclusion and the launcher cgroup check — protection against agent mistakes, not a kernel boundary |
+| D7 | Legacy GC roots through `nix-store --add-root`, refreshed before every manual `nix-collect-garbage -d` until the legacy campaigns are retired |
+
+### What is not built yet
+
+- `gt-bridge` (`protect`, `dispatch`, `status`) does not exist yet.
+- `home.gastown.providerProfile`, `home.gastown.towns.*`,
+  `gastown-town-<name>.service` and `gt-bwrap-exec` do not exist yet.
+- The OpenCode `deny` rules and the RTK `gt` exclusion are not in place yet.
+- The `Depends:` hand-off, the `Base ready` bridge in the OpenCode rules and the
+  `odd-project` changes land with the bridge work.
+- No native town has ever run on this host. The evidence so far is a source
+  spike against the pinned `gt` and a zero-quota live spike in a scratch town.
+
+Everything above the legacy section describes the target. Until the end-to-end
+smoke run passes, treat it as a design and not as behaviour.
+
+## Legacy campaigns: `gastown-run` (until retired)
+
 `gastown-run` runs project tasks through the pinned Gas Town toolchain with a
 sandboxed native Codex executor. Nothing runs in the background: every command
 starts what it needs and stops it again.
