@@ -54,7 +54,10 @@ in
     home.file.".gemini/AGENTS.md".text = lib.concatMapStringsSep "\n\n" builtins.readFile (
       config.home.ai-assets.ruleSources
       ++ config.home.ai-assets.agentsMdSources
-      ++ [ ./rules/antigravity-delegation.md ]
+      ++ [
+        ./rules/antigravity-delegation.md
+        ./rules/tiered-orchestration.md
+      ]
     );
     home.file.".gemini/config/rules" = {
       source = "${pkgs.gentle-ai-assets}/share/gentle-ai/antigravity/rules";
