@@ -144,7 +144,10 @@ let
     builtins.toJSON {
       update = "disable";
       plugins = [
-        "opencode-claude-subscription@0.1.4"
+        {
+          package = "opencode-claude-subscription@0.1.4";
+          options.claudeCodeVersion = pkgs.claude-code.version;
+        }
         (if cfg.quotaPlugin == null then "@slkiser/opencode-quota@5.0.3" else "${cfg.quotaPlugin}")
       ];
       model = providers.getModelForRole "gentle-orchestrator" providers.activeProvider;
