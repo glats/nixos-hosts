@@ -194,6 +194,7 @@ in
       plugins = [ "./herdr-opencode" ];
     };
   };
+  home.file.".config/opencode/tui.jsonc".source = "${herdrAssets}/tui.jsonc";
   home.file.".config/opencode/opencode-quota/quota-toast.jsonc" = {
     force = true;
     text = builtins.toJSON {

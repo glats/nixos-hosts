@@ -7,6 +7,20 @@
 
 let
   cfg = config.home.antigravity;
+  agy = pkgs.callPackage ../pkgs/antigravity-cli/package.nix { };
+  agyWithHerdr = agy.overrideAttrs (previous: {
+    nativeBuildInputs = previous.nativeBuildInputs ++ [ pkgs.makeWrapper ];
+    postFixup = ''
+      wrapProgram "$out/bin/agy" --prefix PATH : "${
+        lib.makeBinPath [
+          pkgs.python3
+          pkgs.bash
+        ]
+      }"
+    '';
+  });
+  herdrHookPath = "${config.home.homeDirectory}/.gemini/config/hooks/herdr-agent-state.sh";
+  herdrHookCommand = "bash '${lib.replaceStrings [ "'" ] [ "'\\''" ] herdrHookPath}' session";
   allMcps = config.home.ai-assets.mcps // config.home.ai-assets.extraMcps;
   enabledMcps = lib.filterAttrs (_name: mcp: mcp.enabled or false) allMcps;
   withoutEnvPlaceholders = lib.filterAttrs (_name: value: !(lib.hasInfix "{env:" (toString value)));
@@ -35,7 +49,7 @@ in
 
   config = lib.mkIf cfg.enable {
     home.ai-assets.enable = true;
-    home.packages = [ (pkgs.callPackage ../pkgs/antigravity-cli/package.nix { }) ];
+    home.packages = [ (if config.home.herdr.enable then agyWithHerdr else agy) ];
 
     home.file.".gemini/AGENTS.md".text = lib.concatMapStringsSep "\n\n" builtins.readFile (
       config.home.ai-assets.ruleSources
@@ -51,6 +65,25 @@ in
     };
     home.file.".gemini/config/skills.json".text = builtins.toJSON {
       entries = [ { path = "${config.home.homeDirectory}/.agents/skills"; } ];
+    };
+    home.file.".gemini/config/hooks/herdr-agent-state.sh" = lib.mkIf config.home.herdr.enable {
+      source = "${config.home.herdr.antigravityIntegration}/herdr-agent-state.sh";
+      executable = true;
+    };
+    home.file.".gemini/config/hooks.json" = lib.mkIf config.home.herdr.enable {
+      text = lib.removeSuffix "\n" ''
+        {
+          "herdr": {
+            "PreInvocation": [
+              {
+                "command": ${builtins.toJSON herdrHookCommand},
+                "timeout": 10,
+                "type": "command"
+              }
+            ]
+          }
+        }
+      '';
     };
   };
 }
