@@ -49,10 +49,8 @@ in
   nix.daemonCPUSchedPolicy = "idle";
   nix.daemonIOSchedClass = "idle";
 
-  nix.settings.trusted-users = [ "glats" ];
-
   systemd.services.nix-cache-prewarm = {
-    description = "Prewarm the thinkcentre Nix binary cache with all host closures";
+    description = "Prewarm the thinkcentre Nix binary cache with the Linux host closures";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     path = [

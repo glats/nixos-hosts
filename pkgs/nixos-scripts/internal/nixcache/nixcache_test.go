@@ -2,13 +2,11 @@ package nixcache
 
 import (
 	"errors"
-	"net"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 )
 
 type fakeRunner struct {
@@ -27,20 +25,20 @@ func (f *fakeRunner) Run(argv []string) error {
 func TestUsageTextDocumentsSubcommandsAndFlags(t *testing.T) {
 	for _, want := range []string{
 		"prewarm",
-		"push",
 		"help",
 		"--flake",
 		"--state-dir",
 		"--max-load",
-		"--to",
-		"--strict",
 		"NIX_CACHE_FLAKE",
 		DefaultStateDir,
-		DefaultPushTo,
-		"/run/current-system",
 	} {
 		if !strings.Contains(UsageText, want) {
 			t.Errorf("UsageText missing fragment %q", want)
+		}
+	}
+	for _, gone := range []string{"push", "--to", "--strict", "macm5", "darwin"} {
+		if strings.Contains(UsageText, gone) {
+			t.Errorf("UsageText must not mention %q: thinkcentre no longer stores aarch64-darwin paths", gone)
 		}
 	}
 }
@@ -224,26 +222,6 @@ func TestCurrentSteps(t *testing.T) {
 			},
 			Fatal: true,
 		},
-		{
-			Name: "darwin host macm5",
-			Args: []string{
-				"nix", "build",
-				"--out-link", "/srv/nix-cache/roots/current/darwin-macm5",
-				"--option", "max-jobs", "0",
-				"--keep-going",
-				ref + "#darwinConfigurations.macm5.config.system.build.toplevel",
-			},
-		},
-		{
-			Name: "home host macm5",
-			Args: []string{
-				"nix", "build",
-				"--out-link", "/srv/nix-cache/roots/current/home-macm5",
-				"--option", "max-jobs", "0",
-				"--keep-going",
-				ref + "#homeConfigurations.macm5.activationPackage",
-			},
-		},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("CurrentSteps mismatch:\n got %v\nwant %v", got, want)
@@ -259,7 +237,7 @@ func TestNextSteps(t *testing.T) {
 	opts := Options{Flake: "/etc/nixos", StateDir: "/srv/nix-cache"}
 	got := NextSteps(opts)
 	if len(got) != len(CurrentSteps(opts)) {
-		t.Fatalf("NextSteps len = %d, want %d (current Linux outputs plus macm5 substitutes)", len(got), len(CurrentSteps(opts)))
+		t.Fatalf("NextSteps len = %d, want %d (the same Linux outputs as current)", len(got), len(CurrentSteps(opts)))
 	}
 	for _, st := range got {
 		if st.Fatal {
@@ -278,9 +256,9 @@ func TestNextSteps(t *testing.T) {
 	if !reflect.DeepEqual(got[0].Args, wantRog) {
 		t.Errorf("next rog argv mismatch:\n got %v\nwant %v", got[0].Args, wantRog)
 	}
-	for _, st := range got[len(got)-2:] {
-		if len(st.Args) < 5 || st.Args[4] != "--option" || st.Args[6] != "0" {
-			t.Errorf("macm5 next substitution must set max-jobs 0: %v", st.Args)
+	for _, st := range got {
+		if strings.Contains(strings.Join(st.Args, " "), "macm5") {
+			t.Errorf("next steps must not include macm5: %v", st.Args)
 		}
 	}
 }
@@ -401,27 +379,43 @@ func TestPrewarmCurrentLinuxFailureFailsButKeepsGoing(t *testing.T) {
 	}
 }
 
-func TestPrewarmDarwinFailureIsBestEffort(t *testing.T) {
+func TestPrewarmRemovesStaleDarwinRoots(t *testing.T) {
 	stateDir := filepath.Join(t.TempDir(), "state")
-	run := &fakeRunner{}
-	run.fail = func(argv []string) error {
-		if len(argv) > 3 && strings.Contains(argv[3], "darwin-macm5") {
-			return errors.New("no mac substitute")
+	var stale []string
+	for _, variant := range []string{"current", "next"} {
+		dir := filepath.Join(stateDir, "roots", variant)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
 		}
-		return nil
+		for _, name := range []string{"darwin-macm5", "home-macm5"} {
+			link := filepath.Join(dir, name)
+			if err := os.Symlink("/nix/store/aaaa-darwin-system", link); err != nil {
+				t.Fatal(err)
+			}
+			stale = append(stale, link)
+		}
 	}
-	var warnings []string
-	err := Prewarm(Options{Flake: "github:glats/nixos", StateDir: stateDir, MaxLoad: 1.0}, 0.4, run,
-		func(m string) { warnings = append(warnings, m) })
-	if err != nil {
-		t.Fatalf("darwin failure must not fail Prewarm, got %v", err)
+	keep := filepath.Join(stateDir, "roots", "current", "nixos-rog")
+	if err := os.Symlink("/nix/store/bbbb-nixos-system", keep); err != nil {
+		t.Fatal(err)
 	}
-	if len(warnings) == 0 {
-		t.Error("darwin failure must be warned")
+	run := &fakeRunner{}
+	if err := Prewarm(Options{Flake: "github:glats/nixos", StateDir: stateDir, MaxLoad: 1.0}, 0.4, run,
+		func(string) {}); err != nil {
+		t.Fatalf("prewarm: %v", err)
 	}
-	if len(run.argvs) != len(CurrentSteps(Options{Flake: "x", StateDir: stateDir}))+
-		2+len(NextSteps(Options{Flake: "x", StateDir: stateDir})) {
-		t.Errorf("all steps must still run after darwin failure, ran %v", run.argvs)
+	for _, link := range stale {
+		if _, err := os.Lstat(link); !os.IsNotExist(err) {
+			t.Errorf("stale darwin GC root %s must be removed (err=%v)", link, err)
+		}
+	}
+	if _, err := os.Lstat(keep); err != nil {
+		t.Errorf("Linux GC root must stay: %v", err)
+	}
+	for _, argv := range run.argvs {
+		if strings.Contains(strings.Join(argv, " "), "macm5") {
+			t.Errorf("prewarm must not build or substitute macm5: %v", argv)
+		}
 	}
 }
 
@@ -478,96 +472,6 @@ func TestPrewarmNextVariantFailuresWarnOnly(t *testing.T) {
 		}
 		if len(warnings) == 0 {
 			t.Error("next build failures must be warned")
-		}
-	})
-}
-
-func TestReachable(t *testing.T) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer ln.Close()
-	if !Reachable(ln.Addr().String(), time.Second) {
-		t.Error("a listening address must be reachable")
-	}
-	closed, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := closed.Addr().String()
-	closed.Close()
-	if Reachable(addr, time.Second) {
-		t.Error("a closed address must not be reachable")
-	}
-}
-
-func TestPush(t *testing.T) {
-	dest := "ssh-ng://glats@thinkcentre"
-
-	t.Run("default path", func(t *testing.T) {
-		run := &fakeRunner{}
-		if err := Push(dest, nil, false, run, func(string) {}); err != nil {
-			t.Fatalf("push: %v", err)
-		}
-		want := []string{"nix", "copy", "--no-check-sigs", "--to", dest, "/run/current-system"}
-		if !reflect.DeepEqual(run.argvs[0], want) {
-			t.Errorf("push argv mismatch:\n got %v\nwant %v", run.argvs[0], want)
-		}
-	})
-	t.Run("given paths", func(t *testing.T) {
-		run := &fakeRunner{}
-		if err := Push(dest, []string{"/nix/store/a", "/nix/store/b"}, false, run, func(string) {}); err != nil {
-			t.Fatalf("push: %v", err)
-		}
-		want := []string{"nix", "copy", "--no-check-sigs", "--to", dest, "/nix/store/a", "/nix/store/b"}
-		if !reflect.DeepEqual(run.argvs[0], want) {
-			t.Errorf("push argv mismatch:\n got %v\nwant %v", run.argvs[0], want)
-		}
-	})
-	t.Run("relay destination keeps no-check-sigs for unsigned darwin builds", func(t *testing.T) {
-		run := &fakeRunner{}
-		if err := Push(RelayPushTo, nil, false, run, func(string) {}); err != nil {
-			t.Fatalf("push: %v", err)
-		}
-		want := []string{"nix", "copy", "--no-check-sigs", "--to", RelayPushTo, "/run/current-system"}
-		if !reflect.DeepEqual(run.argvs[0], want) {
-			t.Errorf("relay push argv mismatch:\n got %v\nwant %v", run.argvs[0], want)
-		}
-	})
-	t.Run("other destinations retain signature checks", func(t *testing.T) {
-		for _, other := range []string{"ssh-ng://glats@other", "ssh-ng://root@thinkcentre", "ssh-ng://glats@thinkcentre.example", "ssh-ng://glats@thinkcentre?remote-store=other", "https://cache.example", "file:///tmp/cache"} {
-			t.Run(other, func(t *testing.T) {
-				run := &fakeRunner{}
-				if err := Push(other, nil, true, run, func(string) {}); err != nil {
-					t.Fatal(err)
-				}
-				want := []string{"nix", "copy", "--to", other, DefaultPath}
-				if !reflect.DeepEqual(run.argvs, [][]string{want}) {
-					t.Fatalf("got %v, want %v", run.argvs, [][]string{want})
-				}
-			})
-		}
-	})
-	t.Run("best effort failure", func(t *testing.T) {
-		run := &fakeRunner{fail: func([]string) error { return errors.New("copy boom") }}
-		var warnings []string
-		if err := Push(dest, nil, false, run, func(m string) { warnings = append(warnings, m) }); err != nil {
-			t.Fatalf("best-effort push failure must exit 0, got %v", err)
-		}
-		if len(warnings) == 0 {
-			t.Error("failed push must warn")
-		}
-	})
-	t.Run("strict failure", func(t *testing.T) {
-		run := &fakeRunner{fail: func([]string) error { return errors.New("copy boom") }}
-		if err := Push(dest, nil, true, run, func(string) {}); err == nil {
-			t.Fatal("strict push failure must fail")
-		}
-	})
-	t.Run("empty destination", func(t *testing.T) {
-		if err := Push("", nil, false, &fakeRunner{}, func(string) {}); err == nil {
-			t.Fatal("empty --to must fail push")
 		}
 	})
 }

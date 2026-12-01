@@ -1,12 +1,11 @@
 # Nix binary cache (thinkcentre)
 
-Thinkcentre acts as a LAN Nix binary cache: it serves its own `/nix/store` through Harmonia behind ncps, prewarms every host's closure while idle, and accepts pushes from macm5. rog exposes it off-LAN at `https://nix-cache.glats.org` with basic auth. All hosts (rog, t14, macm5) read from it — thinkcentre never reads its own cache.
+Thinkcentre acts as a LAN Nix binary cache: it serves its own `/nix/store` through Harmonia behind ncps and prewarms the Linux hosts' closures while idle. Its `/nix/store` holds no aarch64-darwin closures: nothing pushes them and prewarm skips macm5. macm5 still reads through ncps, which proxies Darwin paths from upstream (and keeps what it proxies in its own size-bounded cache). rog exposes it off-LAN at `https://nix-cache.glats.org` with basic auth. All hosts (rog, t14, macm5) read from it — thinkcentre never reads its own cache.
 
 ## Quick path
 
 1. On a Linux host, check reachability: `curl http://172.16.0.11:8501/nix-cache-info`.
 2. Off-LAN, check the remote path: `curl -n https://nix-cache.glats.org/nix-cache-info` (netrc user `nix-cache`).
-3. After a change on macm5: `nixos-build switch` pushes the new system to the cache automatically.
 
 ## Architecture
 
@@ -44,21 +43,7 @@ A systemd timer on thinkcentre (`nix-cache-prewarm.service` / `nix-cache-prewarm
 - Two variants per run, both keeping GC roots as out-links under `/var/lib/nix-cache-prewarm/roots/`:
   - `current`: the build at the `origin/master` flake lock — `nixosConfigurations.{rog,t14,thinkcentre,samsung}` toplevels and `homeConfigurations.{rog,t14,thinkcentre,samsung}` activation packages. A failed Linux build here fails prewarm.
   - `next`: a scratch clone under `/var/lib/nix-cache-prewarm/next` after `nix flake update`, same outputs, always best-effort so a broken upgrade never fails the service.
-- macm5 is **substitute-only** in prewarm (`--option max-jobs 0 --keep-going`): thinkcentre cannot build `aarch64-darwin`, so darwin closures are pulled from upstream instead. Prewarm failures for macm5 are warnings only.
-
-## macm5 push
-
-Thinkcentre cannot build aarch64-darwin, so macm5 publishes what it builds locally (thinkcentre includes `glats` in `nix.settings.trusted-users` for this reason).
-
-Two mechanisms, both best-effort — a push failure only warns and never changes the command's exit code:
-
-- `nix-cache push` — runs `nix copy --no-check-sigs --to ssh-ng://glats@thinkcentre` (default path `/run/current-system`; pass store paths to push others). Use `--strict` to make a copy failure fatal.
-- `nixos-build` hook — after a **successful** darwin applying operation (`switch`, `upgrade`, `safe`; `boot`/`test` are unsupported on darwin and never push), `nixos-build` performs the same push automatically. It never pushes on Linux hosts, after `dry`/`check`/`build`, or after a failed build. Opt out with `NIX_CACHE_PUSH=0` (see `nixos-build help`).
-- `nix-cache push --strict` exits non-zero on copy failure; the nixos-build hook is always best-effort.
-
-The nixos-build hook is LAN-aware: it probes `thinkcentre.lan:22` (2 s connect timeout). On LAN it pushes to the direct destination as before. Off-LAN it brings the SSH relay tunnel up (`relayctl on` through the user launch agent, readiness checked on the local forward listener `127.0.0.1:22221`), pushes to `ssh-ng://glats@thinkcentre-relay`, and stops the tunnel afterwards — unless the tunnel was already running, which it then leaves on. A tunnel that does not come up skips the push with a warning. `NIX_CACHE_PUSH_TO=<dest>` pushes to `<dest>` verbatim, skipping LAN detection and relay orchestration. Manual `nix-cache push` always uses its explicit `--to` (default: the direct destination).
-
-Only the destinations `ssh-ng://glats@thinkcentre` and `ssh-ng://glats@thinkcentre-relay` skip signature checks for uploads: locally built Darwin paths can be unsigned, and both transfers trust the source machine through authenticated SSH as the trusted user `glats` (the relay alias hops rog with ProxyJump, and the final sshd is still thinkcentre's). SSH host verification remains enabled. Other custom destinations retain signature checks, and this does not change global `require-sigs` or verification when downloading from caches.
+- macm5 is not prewarmed and nothing is pushed from it: keeping aarch64-darwin closures on thinkcentre was not worth the space. Prewarm deletes the `darwin-macm5` and `home-macm5` out-links older versions left, so the next garbage collection frees those paths.
 
 ## Secrets layout
 
@@ -100,7 +85,6 @@ Basic-auth rotation (rog + clients):
 | Untrusted key warnings | compare the nix error's key with `shared/nix-cache.nix`; a key rotation without a client rebuild is the usual cause |
 | Prewarm not running | `systemctl status nix-cache-prewarm.timer` (next trigger), `journalctl -u nix-cache-prewarm -n 100` |
 | Prewarm skipped | the log line `prewarm skipped: load average ... > ...` means the idle guard tripped; wait for the next timer activation |
-| Push failures in nixos-build | `WARNING: push failed (best-effort, continuing): ...` on stderr; the build result is still valid — see `nix-cache push --strict` to debug, and check thinkcentre's `nix.settings.trusted-users` |
 
 ## Domain migration prerequisite
 

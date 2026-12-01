@@ -19,8 +19,6 @@ func main() {
 	switch command {
 	case "prewarm":
 		prewarm(args)
-	case "push":
-		push(args)
 	case "help", "-h", "--help", "":
 		fmt.Print(nixcache.UsageText)
 	default:
@@ -60,18 +58,6 @@ func prewarm(args []string) {
 		MaxLoad:  *maxLoad,
 	}
 	if err := nixcache.Prewarm(opts, load, nixcache.ExecRunner{}, warnf); err != nil {
-		fatalCLI(err)
-	}
-}
-
-func push(args []string) {
-	fs := flag.NewFlagSet("nix-cache push", flag.ExitOnError)
-	to := fs.String("to", nixcache.DefaultPushTo, "nix copy --to destination")
-	strict := fs.Bool("strict", false, "make copy failures fatal instead of best-effort")
-	if err := fs.Parse(args); err != nil {
-		fatalCLI(err)
-	}
-	if err := nixcache.Push(*to, fs.Args(), *strict, nixcache.ExecRunner{}, warnf); err != nil {
 		fatalCLI(err)
 	}
 }

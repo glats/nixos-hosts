@@ -1,17 +1,15 @@
-// Package nixcache implements the nix-cache prewarm and push commands that
-// fill the thinkcentre LAN Nix binary cache from any host.
+// Package nixcache implements the nix-cache prewarm command that fills the
+// thinkcentre LAN Nix binary cache with every Linux host closure.
 package nixcache
 
 import (
 	"errors"
 	"fmt"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // EnvFlake is the environment variable prewarm reads when --flake is unset.
@@ -20,55 +18,22 @@ const EnvFlake = "NIX_CACHE_FLAKE"
 const (
 	DefaultStateDir = "/var/lib/nix-cache-prewarm"
 	DefaultMaxLoad  = 1.0
-	DefaultPushTo   = "ssh-ng://glats@thinkcentre"
-	DefaultPath     = "/run/current-system"
-	darwinHost      = "macm5"
 )
-
-// RelayPushTo reaches thinkcentre through the macm5 SSH relay when the LAN
-// is unreachable: ssh hops rog-relay (wstunnel forward listener) then jumps
-// to thinkcentre.
-const RelayPushTo = "ssh-ng://glats@thinkcentre-relay"
-
-// PushToEnv overrides the nixos-build push destination verbatim, skipping
-// LAN detection and any relay orchestration.
-const PushToEnv = "NIX_CACHE_PUSH_TO"
-
-const (
-	LanProbeAddr      = "thinkcentre.lan:22"
-	LanProbeTimeout   = 2 * time.Second
-	RelayListenerAddr = "127.0.0.1:22221"
-)
-
-// noCheckSigsDestinations are the only destinations allowed to upload
-// unsigned locally built darwin paths.
-var noCheckSigsDestinations = map[string]bool{
-	DefaultPushTo: true,
-	RelayPushTo:   true,
-}
-
-// Reachable reports whether a TCP address accepts a connection within the
-// timeout. Any dial error means unreachable.
-func Reachable(addr string, timeout time.Duration) bool {
-	conn, err := net.DialTimeout("tcp", addr, timeout)
-	if err != nil {
-		return false
-	}
-	_ = conn.Close()
-	return true
-}
 
 var linuxHosts = []string{"rog", "t14", "thinkcentre", "samsung"}
+
+// staleRoots are GC-root out-links earlier prewarm versions created for
+// macm5; removing them lets the garbage collector free those paths.
+var staleRoots = []string{"darwin-macm5", "home-macm5"}
 
 // UsageText is printed by nix-cache help and documents every flag.
 const UsageText = `Usage: nix-cache [command] [flags]
 
-Prepares the thinkcentre Nix binary cache: prewarm builds host closures into
-it with GC roots, push copies store paths to it with nix copy.
+Prepares the thinkcentre Nix binary cache: prewarm builds the Linux host
+closures into it with GC roots.
 
 Commands:
-  prewarm   Build every host output when the machine is idle (see --max-load)
-  push      Copy store paths to the cache (best-effort unless --strict)
+  prewarm   Build every Linux host output when the machine is idle (see --max-load)
   help      Print this usage (aliases: -h, --help)
 
 prewarm flags:
@@ -81,16 +46,6 @@ prewarm flags:
                         scratch clone (default: /var/lib/nix-cache-prewarm)
   --max-load <float>    Skip prewarm entirely when the 1-minute load average
                         exceeds this (default: 1.0)
-
-push flags:
-  --to <dest>           nix copy --to destination
-                        (default: ssh-ng://glats@thinkcentre)
-  --strict              Fail when the copy fails instead of warning and
-                        exiting 0
-
-Store paths to push default to /run/current-system.
-Only ssh-ng://glats@thinkcentre uses --no-check-sigs to upload unsigned local
-builds over authenticated SSH; other destinations retain signature checks.
 `
 
 // Runner executes one external command with the exact argv it is given.
@@ -178,9 +133,8 @@ func ReadLoadavg() (float64, error) {
 	return ParseLoadavg(string(b))
 }
 
-// CurrentSteps plans the Linux builds and macm5 substitutes of the current
-// origin/master lock. Linux failures make prewarm fail; macm5 is substitute
-// only because thinkcentre cannot build aarch64-darwin.
+// CurrentSteps plans the Linux builds of the current origin/master lock.
+// Their failures make prewarm fail.
 func CurrentSteps(opts Options) []Step {
 	return variantSteps(opts, "current", opts.Flake, true)
 }
@@ -205,18 +159,6 @@ func variantSteps(opts Options, variant, flakeRef string, fatalLinux bool) []Ste
 			Fatal: fatal,
 		}
 	}
-	subst := func(name, link, attr string) Step {
-		return Step{
-			Name: name,
-			Args: []string{
-				"nix", "build",
-				"--out-link", filepath.Join(roots, link),
-				"--option", "max-jobs", "0",
-				"--keep-going",
-				flakeRef + "#" + attr,
-			},
-		}
-	}
 	var steps []Step
 	for _, h := range linuxHosts {
 		steps = append(steps, build(
@@ -234,16 +176,6 @@ func variantSteps(opts Options, variant, flakeRef string, fatalLinux bool) []Ste
 			fatalLinux,
 		))
 	}
-	steps = append(steps, subst(
-		"darwin host "+darwinHost,
-		"darwin-"+darwinHost,
-		fmt.Sprintf("darwinConfigurations.%s.config.system.build.toplevel", darwinHost),
-	))
-	steps = append(steps, subst(
-		"home host "+darwinHost,
-		"home-"+darwinHost,
-		fmt.Sprintf("homeConfigurations.%s.activationPackage", darwinHost),
-	))
 	return steps
 }
 
@@ -252,8 +184,7 @@ func nextDir(opts Options) string {
 }
 
 // Prewarm builds the current lock, then a flake-updated scratch clone. It
-// fails only when a current Linux build fails; macm5 substitutes and next
-// variant problems are warnings. A load average above max-load exits 0 and
+// fails only when a current build fails; next variant problems are warnings. A load average above max-load exits 0 and
 // runs nothing.
 func Prewarm(opts Options, load float64, run Runner, warn func(string)) error {
 	if opts.Flake == "" {
@@ -299,6 +230,12 @@ func ensureRoots(opts Options, variant string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("nix-cache prewarm: GC root dir %s: %w", dir, err)
 	}
+	for _, name := range staleRoots {
+		link := filepath.Join(dir, name)
+		if err := os.Remove(link); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("nix-cache prewarm: removing stale GC root %s: %w", link, err)
+		}
+	}
 	return nil
 }
 
@@ -324,31 +261,3 @@ func prepareNext(opts Options, run Runner) error {
 	}
 	return nil
 }
-
-// Push copies store paths to the cache. Without paths it pushes the running
-// system. Failures warn and exit 0 unless strict.
-func Push(dest string, paths []string, strict bool, run Runner, warn func(string)) error {
-	if dest == "" {
-		return errors.New("nix-cache push: empty --to destination")
-	}
-	if len(paths) == 0 {
-		paths = []string{DefaultPath}
-	}
-	argv := []string{"nix", "copy"}
-	if noCheckSigsDestinations[dest] {
-		argv = append(argv, "--no-check-sigs")
-	}
-	argv = append(argv, "--to", dest)
-	argv = append(argv, paths...)
-	if err := run.Run(argv); err != nil {
-		if strict {
-			return fmt.Errorf("nix copy --to %s: %w", dest, err)
-		}
-		warn(fmt.Sprintf("push failed (best-effort, continuing): %v", err))
-	}
-	return nil
-}
-
-// PushOptOutEnv, when set to "0", disables the best-effort post-switch push
-// that nixos-build runs on macm5 after a successful switch.
-const PushOptOutEnv = "NIX_CACHE_PUSH"
