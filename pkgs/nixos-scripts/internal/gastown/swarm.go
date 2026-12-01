@@ -415,7 +415,7 @@ func (s *Swarm) Up() error {
 	if err := s.writeSettings(s.roleAgents(nil)); err != nil {
 		return err
 	}
-	if err := s.disablePatrols(); err != nil {
+	if err := s.configurePatrols(); err != nil {
 		return err
 	}
 	if err := portFree(s.Cfg.DoltPort); err != nil {
@@ -432,11 +432,11 @@ func (s *Swarm) Up() error {
 	return nil
 }
 
-// disablePatrols turns off the daemon patrols named in the configuration by
+// configurePatrols applies the declared daemon patrol settings by
 // editing the town's daemon.json before the daemon starts. A town without that
 // file, or a patrol the file does not list, is left alone.
-func (s *Swarm) disablePatrols() error {
-	if len(s.R.Config.DisabledPatrols) == 0 {
+func (s *Swarm) configurePatrols() error {
+	if len(s.R.Config.DisabledPatrols) == 0 && !s.R.Config.EnableWitness {
 		return nil
 	}
 	path := filepath.Join(s.Town(), "mayor", "daemon.json")
@@ -453,6 +453,10 @@ func (s *Swarm) disablePatrols() error {
 	}
 	patrols, _ := cfg["patrols"].(map[string]any)
 	changed := false
+	if witness, ok := patrols["witness"].(map[string]any); ok && s.R.Config.EnableWitness && witness["enabled"] != true {
+		witness["enabled"] = true
+		changed = true
+	}
 	for _, name := range s.R.Config.DisabledPatrols {
 		if patrol, ok := patrols[name].(map[string]any); ok && patrol["enabled"] != false {
 			patrol["enabled"] = false

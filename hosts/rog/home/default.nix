@@ -31,10 +31,8 @@ baseModules
       repo = "/home/glats/Project/reimbursement-web";
       doltPort = 45911;
       maxPolecats = 1;
-      disabledPatrols = [
-        "witness"
-        "wisp_reaper"
-      ];
+      enableWitness = true;
+      disabledPatrols = [ "wisp_reaper" ];
       checks = [ "sh scripts/check" ];
       protect = [
         "AGENTS.md"

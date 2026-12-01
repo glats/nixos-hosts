@@ -214,6 +214,7 @@ let
         default = [ ];
         description = "Paths the gate never lets a worker change: a file, or a directory with a trailing slash.";
       };
+      enableWitness = mkEnableOption "restoring the town's witness patrol before daemon startup";
       disabledPatrols = mkOption {
         type = types.listOf types.str;
         default = [ ];
@@ -301,7 +302,8 @@ let
           "GASTOWN_CHAINS_FILE=${optionalString c.chainsFromProfile "${profileChains c.mayorTier}"}"
           "GASTOWN_DISABLED_PATROLS=${concatStringsSep "," c.disabledPatrols}"
           "GASTOWN_MANAGED_SERVICE=1"
-        ];
+        ]
+        ++ optional c.enableWitness "GASTOWN_ENABLE_WITNESS=1";
         Restart = "on-failure";
         RestartSec = "60s";
         SuccessExitStatus = "75";

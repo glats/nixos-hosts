@@ -881,6 +881,37 @@ func TestUpTurnsOffTheConfiguredDaemonPatrolsAndKeepsTheRest(t *testing.T) {
 	}
 }
 
+func TestUpRestoresDeclaredWitnessInExistingTown(t *testing.T) {
+	s := probingSwarm(t, &swarmFake{esc: `[]`, mail: `[]`, polecats: `[]`}, "claude:haiku")
+	s.Cfg.DoltPort = 45998
+	env := map[string]string{"HOME": "/home/u", "GASTOWN_GT": "/g", "GASTOWN_BD": "/b", "GASTOWN_TMUX": "/t", "GASTOWN_CODEX": "/c", "GASTOWN_BWRAP": "/w", "GASTOWN_BASH": "/sh", "GASTOWN_TOOL_PATH": "/tp", "GASTOWN_SYSTEM_PATH": "/sp", "GASTOWN_ENABLE_WITNESS": "1", "GASTOWN_DISABLED_PATROLS": "wisp_reaper"}
+	env["HOME"] = t.TempDir()
+	env["GASTOWN_CLAUDE"] = "/claude"
+	env["GASTOWN_STATE"] = s.R.Config.State
+	c, err := ConfigFromEnv(func(k string) string { return env[k] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.R.Config = c
+	path := filepath.Join(s.Town(), "mayor", "daemon.json")
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(`{"patrols":{"witness":{"enabled":false,"interval":"5m"},"wisp_reaper":{"enabled":true},"refinery":{"enabled":false}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Up(); err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ Patrols map[string]map[string]any }
+	if err := json.Unmarshal([]byte(readFile(t, path)), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Patrols["witness"]["enabled"] != true || got.Patrols["witness"]["interval"] != "5m" || got.Patrols["wisp_reaper"]["enabled"] != false || got.Patrols["refinery"]["enabled"] != false {
+		t.Fatalf("unexpected patrol state: %v", got.Patrols)
+	}
+}
+
 func TestUpLeavesTheDaemonConfigAloneWhenNoPatrolIsDisabled(t *testing.T) {
 	f := &swarmFake{esc: `[]`, mail: `[]`, polecats: `[]`}
 	s := probingSwarm(t, f, "opencode:anthropic/claude-sonnet-5-5")

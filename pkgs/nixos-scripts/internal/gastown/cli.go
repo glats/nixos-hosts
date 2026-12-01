@@ -39,6 +39,7 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 		c.ConfigHome = filepath.Join(c.NativeHome, ".config")
 	}
 	c.ManagedService = getenv("GASTOWN_MANAGED_SERVICE") == "1"
+	c.EnableWitness = getenv("GASTOWN_ENABLE_WITNESS") == "1"
 	if v := getenv("GASTOWN_MODEL"); v != "" {
 		c.Model = v
 	}

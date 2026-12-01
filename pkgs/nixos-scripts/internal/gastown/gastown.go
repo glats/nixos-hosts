@@ -22,6 +22,7 @@ type Config struct {
 	DoltPort                   int
 	Model, Effort              string
 	DisabledPatrols            []string
+	EnableWitness              bool
 	ConfigHome                 string
 	ManagedService             bool
 }
