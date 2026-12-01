@@ -52,7 +52,8 @@ buildGoModule {
     "cmd/test-shutdown"
     "cmd/wol-relay"
     "cmd/wg-peer"
-  ];
+  ]
+  ++ lib.optional pkgs.stdenv.hostPlatform.isLinux "cmd/gt-bridge";
 
   vendorHash = null;
 
@@ -75,6 +76,15 @@ buildGoModule {
     mkdir -p $out/libexec/nixos-scripts
     mv $out/bin/gastown-run $out/libexec/nixos-scripts/gastown-run
     ${lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+      wrapProgram $out/bin/gt-bridge \
+        --prefix PATH : ${
+          lib.makeBinPath [
+            git
+            pkgs.gastown
+            pkgs.systemd
+            pkgs.tmux
+          ]
+        }
       ln -s ${pkgs.pinentry-qt}/bin/pinentry-qt $out/libexec/nixos-scripts/pinentry-qt
       ln -s ${pkgs.pinentry-qt}/bin/pinentry-curses $out/libexec/nixos-scripts/pinentry-curses
       ln -s pinentry-auto $out/bin/pinentry

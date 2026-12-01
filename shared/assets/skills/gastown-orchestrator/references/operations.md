@@ -1,8 +1,60 @@
 # Operations
 
+## Native towns (primary)
+
+A native town lives in `~/.local/state/gastown/towns/<name>/`: `town/` (the Gas Town
+workspace), `origin.git` (the bare mirror of your repository), `tmux/` (the per-town
+socket directory), `home/` (the isolated agent home) and `applied-spec.json` (the
+provider profile the town started with). The unit is `gastown-town-<name>.service`.
+
+### Commands
+
+| Goal | Command |
+|---|---|
+| Hand a finished base over to Gas Town | `gt-bridge dispatch --state <town-state> --repo <repo> --doc <feature-doc> --base <branch>`; add `--dry-run` to read the plan first |
+| Read the whole town health | `gt-bridge status --state <town-state>` |
+| Convoys | `gt convoy list --json` |
+| Town status | `gt status --json` |
+| Polecats of a rig | `gt polecat list <rig> --json` |
+| Town messages | `gt mail inbox`; answer with `gt mail send <address> -s "<subject>" -m "<text>"` |
+| Read a worker pane | `gt peek <rig>/<polecat> --lines 40` |
+| Protected paths touched by a change | `gt-bridge protect --base <branch> --protect <path>...` |
+| Pull verified results back | `git -C <repo> fetch ~/.local/state/gastown/towns/<name>/origin.git <base>` and `git -C <repo> log HEAD..FETCH_HEAD` |
+
+`gt-bridge dispatch` fast-forwards the mirror, creates one bead per unchecked task,
+wires the dependencies, opens the convoy and slings the ready tasks. It reads only the
+`Depends:` field of the feature document and fails closed when an unchecked task has
+none; free-form `Status:` prose is ignored.
+
+`gt-bridge protect` is the `post-squash` gate of the native refinery. It is strictly
+read-only: it compares `git diff --name-only origin/<base>..HEAD` and never resets
+anything. The rollback belongs to the refinery itself.
+
+`gt-bridge status` is read-only too. It prints `profile pending restart` while the
+applied profile differs from the declared one, and it names the provider quota or
+authentication error it finds in the town panes, the town event log or the journal.
+
+### Known traps
+
+- The mirror only moves forward. If `origin.git` holds commits your repository does not
+  have, the dispatch refuses and prints the exact `git fetch` and `git log` to review.
+  Never force it: accepted work would be overwritten.
+- A dispatched task needs a `Depends:` field. A missing one stops the whole dispatch;
+  a `Status:` line written as prose is fine and never parsed.
+- `gt` is excluded from RTK on Linux, so `gt` is never rewritten into Graphite's
+  `rtk gt`. If a command behaves like Graphite, RTK is back in the path: check
+  `~/.config/rtk/config.toml`.
+- A staged provider profile shows `profile pending restart` until the town unit
+  restarts. `nixos-build switch` never kills running polecats; the user restarts the
+  unit when ready.
+- The town runs under its own unit. A town started by hand dies with the shell and
+  leaves its state behind.
+
+## Legacy `gastown-run` campaigns (transitional, removed with the legacy code)
+
 Swarm state lives in `~/.local/state/gastown/swarm/<project>/`: `campaign.json` (memory), `notifications.jsonl`, `watch.json`, `ledger.jsonl` (tokens), `staging.git` (accepted branches), `gate-logs/`.
 
-## Commands
+### Commands
 
 | Goal | Command |
 |---|---|
@@ -22,7 +74,7 @@ Swarm state lives in `~/.local/state/gastown/swarm/<project>/`: `campaign.json` 
 
 Replies are queued as files and read by the supervisor on its next round (20 s plus the round itself); confirm in `campaign.json` instead of assuming.
 
-## Notifications
+### Notifications
 
 | Title | Meaning |
 |---|---|
@@ -39,7 +91,7 @@ Replies are queued as files and read by the supervisor on its next round (20 s p
 | All providers are limited | Every worker agent is out; dispatch is paused. Critical: tell the user now. |
 | Provider recovered on `<agent>` | The probe answers again; dispatch resumes when any agent is healthy. |
 
-## Known traps
+### Known traps
 
 - `campaign start` and `swarm run` block until the unit ends (`--wait`); run them in the background and watch `notifications.jsonl`. Killing the client leaves the unit running.
 - If every branch is rejected, suspect the gate environment before the workers: compare `gate-logs/<bead>/check-N.stdout` with the same check run in the gate's bwrap.

@@ -15,7 +15,8 @@ configured mid-tier or lower models, whichever tier is orchestrating.
 On the big tier:
 
 - Build the base: explore through subagents, settle open decisions, and write
-  the feature document with verbatim specs and tasks.
+  the feature document with verbatim specs and tasks. The `odd-project` skill
+  owns the ODD format, Delivery 0 and the task ledger.
 - When the specs and tasks are complete, stop and announce the hand-off in one
   line: "Base ready: <feature document>, <N> tasks. Compact, then switch to the
   mid tier." Do not start executing tasks.
@@ -36,3 +37,33 @@ On any tier, while the mode is on:
   verbatim into the feature document `## Log`; the next tier relies on the
   document, not on this conversation.
 - Always recommend compacting before a model switch.
+
+## Gas Town hand-off
+
+A base built for Gas Town carries an explicit dependency field on every
+unchecked task:
+
+    - [ ] T5 | S2, S3, S5 | Depends: T0 | Minimal Go bridge gt-bridge.
+
+`Depends:` lists the task IDs that must land first, or `none`. It is the only
+field `gt-bridge dispatch` reads: free-form prose in `Status:` (for example
+`pending (after T1-T4)`) is ignored, and a task without `Depends:` stops the
+hand-off.
+
+From "Base ready" there are two hand-offs:
+
+- Short interactive work stays in this session: the mid tier executes it.
+- Multi-day work goes to Gas Town:
+  `gt-bridge dispatch --state <town-state> --repo <repo> --doc <feature-doc> --base <branch>`.
+  Read the plan first with `--dry-run`. The bridge turns the unchecked tasks
+  into beads, dependencies and a convoy, then exits. Gas Town never re-plans
+  them, and the campaign keeps running after this session ends.
+
+The big tier stays the inspector of a dispatched campaign: it compares the
+finished work against the specs and the `## Log`, and corrects the document
+when they drift.
+
+Provider health of a native town is read with `gt-bridge status --state
+<town-state>`. The declarative provider profile is
+`home.gastown.providerProfile`; a staged profile shows up as
+`profile pending restart` until the user restarts the town unit.

@@ -1,10 +1,10 @@
 ---
 name: odd-project
-description: "Trigger: project-wide ODD, guiar proyecto, desarrollar con Gas Town. Understand the project and guide the user from discovery to verified deliveries."
+description: "Trigger: odd-project, project-wide ODD, guiar proyecto, desarrollar con Gas Town. Understand the project and guide the user from discovery to verified deliveries."
 license: MIT
 metadata:
   author: "glats"
-  version: "1.3"
+  version: "1.4"
 ---
 
 ## Activation Contract
@@ -30,6 +30,11 @@ the product as the scope, not its first delivery. Skip isolated small changes.
 - Link campaign/item IDs to feature tasks; retain one acceptance ledger.
   Follow installed `gastown-kickoff` and `gastown-orchestrator` skills for
   operations. Verify current capabilities; do not copy stale CLI recipes.
+- A base built for Gas Town declares its order in the ODD `Depends:` field and
+  is handed over with `gt-bridge dispatch`, never with a free-form intent for
+  the Mayor to re-plan. The bridge owns the conversion into beads, dependencies
+  and a convoy, and the Delivery 0 protected paths stay the list that
+  `gt-bridge protect` enforces.
 - Plans, checkpoints, memory and passing tests grant no permissions. Preserve
   repository rules and separate user acceptance from technical verification.
 - Quality lives in deterministic checks, not prose. Every project, in any
@@ -47,7 +52,7 @@ the product as the scope, not its first delivery. Skip isolated small changes.
 | Finished work leaves decisions for the user | Read them, brief, and close them one by one with the native question tool: `references/decision-review.md`. |
 | Evidence is missing or contradictory | Mark affected work pending; preserve both accounts. |
 | Gas Town is unavailable or its checks fail | Report the blocker; do not silently replace it or weaken checks. |
-| Campaign shows no progress, workers die at launch, or a provider limit appears | Run the provider check (`gastown-orchestrator`, Provider Health), tell the user first, then offer waiting or other models (`gastown-orchestrator` `references/operations.md` has the provider switch, including Claude); never report an idle swarm as running. |
+| Campaign shows no progress, workers die at launch, or a provider limit appears | For a native town run `gt-bridge status --state <town-state>`: it reads the systemd unit, the applied profile, the `gt` JSON and the town panes, and names the quota or auth error it finds. The declarative provider profile is `home.gastown.providerProfile`, so the fix is a profile change plus a town restart, never a silent failover. For a legacy campaign use the `gastown-orchestrator` provider check. Tell the user first, then offer waiting or other models; never report an idle swarm as running. |
 | Memory is unavailable | Keep local continuity and mark the mirror pending. |
 | No harness yet, or it cannot express "done" for the next delivery | Make or extend the harness first (step 3); do not start feature campaigns on it. |
 | User corrects a delivery, or the gate rejects the same mistake twice | Turn it into a rule: `references/correction-to-rule.md`. |
@@ -72,29 +77,38 @@ the product as the scope, not its first delivery. Skip isolated small changes.
    passes on the base inside the gate's isolation and fails on a deliberate
    violation of each rule with a message that names the root-cause fix.
 4. Record selected requirements, dependencies, checks and task IDs using the
-   active ODD feature format. Guide the user toward the smallest useful delivery,
-   explaining tradeoffs and acceptance. Keep future work named but unexpanded.
+   active ODD feature format. Every unchecked task carries an explicit
+   `Depends: T1, T2 | none` field: it is the only field `gt-bridge dispatch`
+   reads, and a task without it stops the hand-off. Guide the user toward the
+   smallest useful delivery, explaining tradeoffs and acceptance. Keep future
+   work named but unexpanded.
 5. Load `gastown-kickoff` for a new campaign and `gastown-orchestrator` for an
    existing one. Check existing state before initialization. Prepare the intent
    from agreed workflows, non-goals, protected paths, dependencies and acceptance;
    verify checks in the actual gate environment. Preserve model/cost choices
    and obtain missing execution consent before starting.
-6. Operate authorized work continuously: inspect campaign state and gate
+6. Hand a base that is ready for Gas Town over with
+   `gt-bridge dispatch --state <town-state> --repo <repo> --doc <feature-doc> --base <branch>`,
+   `--dry-run` first to read the plan. It creates the beads, the dependencies
+   and the convoy, then exits: the campaign keeps running without this
+   session. Record the convoy and bead IDs it prints in the `## Log`; they are
+   the IDs of the dispatched campaign.
+7. Operate authorized work continuously: inspect campaign state and gate
    evidence, answer technical questions from established decisions, and bring
    only unresolved product or consent decisions to the user. Present a usable
    delivery with a concrete review walkthrough; gate acceptance is not user
    acceptance. Close the open decisions interactively, one question at a time
    (`references/decision-review.md`). Record feedback and carry it into the next selected work, as a rule
    whenever it can be one (`references/correction-to-rule.md`).
-7. Maintain a named current checkpoint: completed work and evidence, active
+8. Maintain a named current checkpoint: completed work and evidence, active
    selection, pending decisions, exact next safe step, retained scope,
    authorization limits, Git branch/commit, campaign/item IDs and recovery locations.
-8. Log scope corrections verbatim; change only affected requirements and reopen
+9. Log scope corrections verbatim; change only affected requirements and reopen
    their tasks. Resolve incidents without losing the original objective.
-9. Mirror canonical documents when project memory is available. Discover its
+10. Mirror canonical documents when project memory is available. Discover its
    project identity, store full content and locator, then read back both copies
    before claiming synchronization. Never overwrite a conflicting mirror.
-10. Resume by reconciling checkpoint, documents, memory, Git and campaign state.
+11. Resume by reconciling checkpoint, documents, memory, Git and campaign state.
    Reuse valid evidence; do not redo finished work or infer acceptance from tests.
 
 ## Output Contract
