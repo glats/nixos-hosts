@@ -16,7 +16,7 @@ baseModules
 
   {
     home.opencode.activeProviderName = "personal";
-    home.opencode.compactionBuffer = "80%";
+    home.opencode.compactionBuffer = "15%";
     home.antigravity.enable = true;
     home.gastown.campaigns.maquilinux = {
       repo = "/home/glats/Project/maquilinux";
