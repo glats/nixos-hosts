@@ -16,7 +16,7 @@ buildGoModule {
   version = "1.2.1";
 
   src = fetchFromGitHub {
-    owner = "steveyegge";
+    owner = "gastownhall";
     repo = "gastown";
     rev = "466aa41c83ee73b1fa0eb79eb9d172fb1eca9476";
     hash = "sha256-AXbyFAXiyup6I1Xmb/6a/pRdJg7Um+OdxIrAMSIuDUQ=";
@@ -50,7 +50,7 @@ buildGoModule {
 
   meta = with lib; {
     description = "Gas Town multi-agent workspace coordinator (pinned commit)";
-    homepage = "https://github.com/steveyegge/gastown";
+    homepage = "https://github.com/gastownhall/gastown";
     license = licenses.mit;
     mainProgram = "gt";
     platforms = [ "x86_64-linux" ];
