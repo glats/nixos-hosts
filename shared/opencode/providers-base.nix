@@ -92,21 +92,21 @@ let
         gentle-orchestrator = "anthropic/claude-opus-5-5";
         gentle-ai-explore = "ollama-cloud/deepseek-v4-pro";
         gentle-ai-worker = "ollama-cloud/minimax-m3.1-flash";
-        gentle-ai-verify = "openai/gpt-6.1-sol";
-        jd-judge-a = "openai/gpt-6.1-sol";
-        jd-judge-b = "openai/gpt-6.1-sol";
+        gentle-ai-verify = "openai/gpt-6.2-sol";
+        jd-judge-a = "openai/gpt-6.2-sol";
+        jd-judge-b = "openai/gpt-6.2-sol";
         jd-fix-agent = "ollama-cloud/minimax-m3.1-flash";
-        review-readability = "openai/gpt-6.1-sol";
-        review-refuter = "openai/gpt-6.1-sol";
-        review-reliability = "openai/gpt-6.1-sol";
-        review-resilience = "openai/gpt-6.1-sol";
-        review-risk = "openai/gpt-6.1-sol";
-        review-validator = "openai/gpt-6.1-sol";
+        review-readability = "openai/gpt-6.2-sol";
+        review-refuter = "openai/gpt-6.2-sol";
+        review-reliability = "openai/gpt-6.2-sol";
+        review-resilience = "openai/gpt-6.2-sol";
+        review-risk = "openai/gpt-6.2-sol";
+        review-validator = "openai/gpt-6.2-sol";
         neutral = "anthropic/claude-opus-5-5";
       };
     }
     {
-      name = "personal-degraded";
+      name = "anthropic";
       roles = {
         gentle-orchestrator = "anthropic/claude-opus-5-5";
         gentle-ai-explore = "anthropic/claude-sonnet-5-5";
@@ -168,12 +168,12 @@ let
         ];
       };
       roles = {
-        gentle-orchestrator = "openai/gpt-6-astra";
+        gentle-orchestrator = "openai/gpt-6.2-astra";
         gentle-ai-explore = "ollama-cloud/deepseek-v4-pro";
         gentle-ai-worker = "ollama-cloud/minimax-m3.1-flash";
-        gentle-ai-verify = "openai/gpt-6.1-sol";
-        jd-judge-a = "openai/gpt-6.1-sol";
-        jd-judge-b = "openai/gpt-6.1-sol";
+        gentle-ai-verify = "openai/gpt-6.2-sol";
+        jd-judge-a = "openai/gpt-6.2-sol";
+        jd-judge-b = "openai/gpt-6.2-sol";
         jd-fix-agent = "ollama-cloud/minimax-m3.1-flash";
         review-readability = "ollama-cloud/deepseek-v4-pro";
         review-refuter = "ollama-cloud/deepseek-v4-pro";
@@ -181,7 +181,7 @@ let
         review-resilience = "ollama-cloud/deepseek-v4-pro";
         review-risk = "ollama-cloud/deepseek-v4-pro";
         review-validator = "ollama-cloud/deepseek-v4-pro";
-        neutral = "openai/gpt-6-astra";
+        neutral = "openai/gpt-6.2-astra";
       };
     }
     {
@@ -190,16 +190,16 @@ let
         gentle-orchestrator = "anthropic/claude-opus-5-5";
         gentle-ai-explore = "github-copilot/claude-sonnet-5.5";
         gentle-ai-worker = "github-copilot/claude-haiku-5.5";
-        gentle-ai-verify = "github-copilot/gpt-6.1-sol";
-        jd-judge-a = "github-copilot/gpt-6.1-sol";
-        jd-judge-b = "github-copilot/gpt-6.1-sol";
+        gentle-ai-verify = "github-copilot/gpt-6.2-sol";
+        jd-judge-a = "github-copilot/gpt-6.2-sol";
+        jd-judge-b = "github-copilot/gpt-6.2-sol";
         jd-fix-agent = "github-copilot/claude-haiku-5.5";
-        review-readability = "github-copilot/gpt-6.1-sol";
-        review-refuter = "github-copilot/gpt-6.1-sol";
-        review-reliability = "github-copilot/gpt-6.1-sol";
-        review-resilience = "github-copilot/gpt-6.1-sol";
-        review-risk = "github-copilot/gpt-6.1-sol";
-        review-validator = "github-copilot/gpt-6.1-sol";
+        review-readability = "github-copilot/gpt-6.2-sol";
+        review-refuter = "github-copilot/gpt-6.2-sol";
+        review-reliability = "github-copilot/gpt-6.2-sol";
+        review-resilience = "github-copilot/gpt-6.2-sol";
+        review-risk = "github-copilot/gpt-6.2-sol";
+        review-validator = "github-copilot/gpt-6.2-sol";
         neutral = "anthropic/claude-opus-5-5";
       };
     }
