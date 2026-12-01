@@ -20,8 +20,10 @@ type ProtectOptions struct {
 // Protect reports the protected paths touched by the current change.
 //
 // The gate is strictly read-only: it runs exactly one git invocation,
-// "git diff --name-only origin/<base>..HEAD", and never resets the checkout.
-// Rolling a rejected change back is the refinery's own job.
+// "git diff --name-only --no-renames -z origin/<base>..HEAD", and never
+// resets the checkout. Rename detection is off, so a renamed protected file
+// shows both sides, and the NUL separated output keeps non-ASCII paths
+// unquoted. Rolling a rejected change back is the refinery's own job.
 func Protect(ctx context.Context, runner Runner, opts ProtectOptions, stdout, stderr io.Writer) int {
 	if strings.TrimSpace(opts.Base) == "" {
 		fmt.Fprintln(stderr, "gt-bridge protect: --base is required")
@@ -35,7 +37,7 @@ func Protect(ctx context.Context, runner Runner, opts ProtectOptions, stdout, st
 	cmd := Command{
 		Dir:  repo,
 		Name: "git",
-		Args: []string{"diff", "--name-only", "origin/" + opts.Base + "..HEAD"},
+		Args: []string{"diff", "--name-only", "--no-renames", "-z", "origin/" + opts.Base + "..HEAD"},
 	}
 	res, err := runner.Run(ctx, cmd)
 	if err != nil {
@@ -48,8 +50,8 @@ func Protect(ctx context.Context, runner Runner, opts ProtectOptions, stdout, st
 	}
 
 	var touched []string
-	for _, line := range strings.Split(res.Stdout, "\n") {
-		path := strings.TrimSpace(line)
+	for _, path := range strings.Split(res.Stdout, "\x00") {
+		path = strings.TrimSpace(path)
 		if path == "" {
 			continue
 		}

@@ -80,6 +80,7 @@ buildGoModule {
         --prefix PATH : ${
           lib.makeBinPath [
             git
+            (pkgs.callPackage ../beads { })
             pkgs.gastown
             pkgs.systemd
             pkgs.tmux

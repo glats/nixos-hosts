@@ -46,9 +46,11 @@ unchecked task:
     - [ ] T5 | S2, S3, S5 | Depends: T0 | Minimal Go bridge gt-bridge.
 
 `Depends:` lists the task IDs that must land first, or `none`. It is the only
-field `gt-bridge dispatch` reads: free-form prose in `Status:` (for example
-`pending (after T1-T4)`) is ignored, and a task without `Depends:` stops the
-hand-off.
+field `gt-bridge dispatch` reads: it reads the `## Tasks` section of the
+document, so a checkbox in another section or inside a fenced example is prose.
+Free-form prose in `Status:` (for example `pending (after T1-T4)`) is ignored.
+A task without `Depends:`, and a dependency that names no task of that
+section, both stop the hand-off before anything changes.
 
 From "Base ready" there are two hand-offs:
 

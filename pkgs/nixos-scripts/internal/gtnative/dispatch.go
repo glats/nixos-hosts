@@ -2,6 +2,8 @@ package gtnative
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -45,6 +47,17 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 		return ExitError
 	}
 
+	bin := binariesFromEnv(os.Getenv)
+
+	// Preflight: the hand-off refuses before it changes anything when a tool
+	// it needs is missing.
+	for _, tool := range []string{bin.BD, bin.GT} {
+		if _, err := runner.LookPath(tool); err != nil {
+			fmt.Fprintf(stderr, "gt-bridge dispatch: %s is not available: %v\n", tool, err)
+			return ExitError
+		}
+	}
+
 	doc, err := os.ReadFile(opts.Doc)
 	if err != nil {
 		fmt.Fprintf(stderr, "gt-bridge dispatch: reading %s: %v\n", opts.Doc, err)
@@ -72,7 +85,24 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 		return ExitError
 	}
 
-	bin := binariesFromEnv(os.Getenv)
+	// Every dependency must name a task of the section. A dependency on an
+	// already done task is satisfied; an unknown one is refused.
+	known := make(map[string]bool, len(tasks))
+	for _, task := range tasks {
+		known[task.ID] = true
+	}
+	for _, task := range tasks {
+		if task.Done {
+			continue
+		}
+		for _, dep := range task.Depends {
+			if known[dep] {
+				continue
+			}
+			fmt.Fprintf(stderr, "gt-bridge dispatch: task %s depends on unknown task %s\n", task.ID, dep)
+			return ExitRefused
+		}
+	}
 
 	// Read-only mirror check: the mirror may only be fast-forwarded when it
 	// is an ancestor of the base branch of the repository.
@@ -120,13 +150,6 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 	}
 
 	pending, ready := splitReadyTasks(tasks)
-	for _, task := range pending {
-		for _, dep := range task.Depends {
-			if _, ok := findTask(tasks, dep); !ok {
-				fmt.Fprintf(stderr, "gt-bridge dispatch: task %s depends on unknown task %s\n", task.ID, dep)
-			}
-		}
-	}
 	if len(ready) == 0 {
 		fmt.Fprintln(stdout, "no ready task to dispatch")
 		return ExitOK
@@ -155,6 +178,17 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 
 	beadIDs := make(map[string]string, len(pending))
 	for _, task := range pending {
+		label := beadLabel(opts.StateDir, opts.Doc, task.ID)
+		if !opts.DryRun {
+			id, err := findBeadByLabel(ctx, runner, bin, townRoot, label)
+			if err != nil {
+				fmt.Fprintf(stderr, "gt-bridge dispatch: cannot reuse the bead of task %s: %v\n", task.ID, err)
+			} else if id != "" {
+				beadIDs[task.ID] = id
+				fmt.Fprintf(stdout, "bead: %s -> %s (reused)\n", task.ID, id)
+				continue
+			}
+		}
 		create := Command{
 			Dir:  townRoot,
 			Name: bin.BD,
@@ -163,6 +197,7 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 				"--title", taskTitle(task),
 				"--description", task.Description,
 				"--type", "task",
+				"--labels", label,
 				"--silent",
 			},
 		}
@@ -217,6 +252,12 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 		}
 	}
 
+	// The convoy carries every bead of the hand-off, so its progress also
+	// counts the tasks that wait for a dependency.
+	convoyBeads := make([]string, 0, len(pending))
+	for _, task := range pending {
+		convoyBeads = append(convoyBeads, beadIDs[task.ID])
+	}
 	readyBeads := make([]string, 0, len(ready))
 	for _, task := range ready {
 		readyBeads = append(readyBeads, beadIDs[task.ID])
@@ -228,7 +269,7 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 			"convoy", "create", convoy,
 			"--merge", "mr",
 			"--base-branch", opts.Base,
-		}, readyBeads...),
+		}, convoyBeads...),
 	}
 	if opts.DryRun {
 		printPlan(stdout, convoyCmd)
@@ -242,7 +283,7 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 			fmt.Fprintf(stderr, "gt-bridge dispatch: gt convoy create failed: %s\n", strings.TrimSpace(res.Stderr))
 			return ExitError
 		}
-		fmt.Fprintf(stdout, "convoy: %s created with %d issue(s)\n", convoy, len(readyBeads))
+		fmt.Fprintf(stdout, "convoy: %s created with %d issue(s)\n", convoy, len(convoyBeads))
 	}
 
 	for _, task := range ready {
@@ -267,6 +308,45 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 		fmt.Fprintf(stdout, "sling: %s -> %s in rig %s\n", task.ID, beadIDs[task.ID], rig)
 	}
 	return ExitOK
+}
+
+// beadLabel is the stable key of the bead of a task. A retried hand-off finds
+// the bead by this label and reuses it instead of creating a duplicate.
+func beadLabel(stateDir, docPath, taskID string) string {
+	sum := sha256.Sum256([]byte(stateDir + "\x00" + docPath + "\x00" + taskID))
+	return "gtbridge-" + hex.EncodeToString(sum[:6])
+}
+
+// findBeadByLabel returns the ID of the bead that carries the label, or an
+// empty ID when the town has no such bead yet.
+func findBeadByLabel(ctx context.Context, runner Runner, bin binaries, townRoot, label string) (string, error) {
+	cmd := Command{
+		Dir:  townRoot,
+		Name: bin.BD,
+		Args: []string{"list", "--label", label, "--json", "--limit", "0", "--status", "all"},
+	}
+	res, err := runner.Run(ctx, cmd)
+	if err != nil {
+		return "", err
+	}
+	if res.ExitCode != 0 {
+		return "", fmt.Errorf("bd list failed: %s", strings.TrimSpace(res.Stderr))
+	}
+	var beads []struct {
+		ID     string   `json:"id"`
+		Labels []string `json:"labels"`
+	}
+	if err := json.Unmarshal([]byte(res.Stdout), &beads); err != nil {
+		return "", fmt.Errorf("reading bd list output: %w", err)
+	}
+	for _, bead := range beads {
+		for _, candidate := range bead.Labels {
+			if candidate == label {
+				return bead.ID, nil
+			}
+		}
+	}
+	return "", nil
 }
 
 // splitReadyTasks separates the unchecked tasks from the ones whose

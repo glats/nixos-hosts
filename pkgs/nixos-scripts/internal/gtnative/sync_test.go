@@ -25,6 +25,11 @@ func (h hybridRunner) Run(ctx context.Context, cmd Command) (Result, error) {
 	return h.fake.Run(ctx, cmd)
 }
 
+// LookPath resolves the tools through the fake side.
+func (h hybridRunner) LookPath(file string) (string, error) {
+	return h.fake.LookPath(file)
+}
+
 // gitAvailable skips the test when git is not installed.
 func gitAvailable(t *testing.T) {
 	t.Helper()
@@ -76,7 +81,7 @@ func TestDispatchFastForwardsTheMirror(t *testing.T) {
 
 	writeFile(t, filepath.Join(state, "town", "mayor", "rigs.json"), `{"rigs":{"gastown":{"beads":{"prefix":"gt"}}}}`)
 	doc := filepath.Join(t.TempDir(), "feature.md")
-	writeFile(t, doc, "- [ ] T1 | S1 | Depends: none | Ready task.\n")
+	writeFile(t, doc, "## Tasks\n\n- [ ] T1 | S1 | Depends: none | Ready task.\n")
 
 	fake := &fakeRunner{handler: func(cmd Command) (Result, error) {
 		switch cmd.Name {
@@ -130,7 +135,7 @@ func TestDispatchRefusesToOverwriteMirrorWork(t *testing.T) {
 
 	writeFile(t, filepath.Join(state, "town", "mayor", "rigs.json"), `{"rigs":{"gastown":{"beads":{"prefix":"gt"}}}}`)
 	doc := filepath.Join(t.TempDir(), "feature.md")
-	writeFile(t, doc, "- [ ] T1 | S1 | Depends: none | Ready task.\n")
+	writeFile(t, doc, "## Tasks\n\n- [ ] T1 | S1 | Depends: none | Ready task.\n")
 
 	fake := &fakeRunner{handler: func(cmd Command) (Result, error) {
 		return Result{ExitCode: 127}, fmt.Errorf("unexpected command: %s", cmd)

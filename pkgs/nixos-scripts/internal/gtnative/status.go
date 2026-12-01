@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // ProviderProfileEnv is the systemd environment variable that carries the
@@ -20,18 +21,8 @@ const ProviderProfileEnv = "GASTOWN_PROVIDER_PROFILE"
 // with.
 const AppliedSpecFile = "applied-spec.json"
 
-// StatusOptions configures the read-only health report of a native town.
-type StatusOptions struct {
-	// StateDir is the town state directory.
-	StateDir string
-	// Town is the town name; empty means the state directory name.
-	Town string
-	// Unit is the systemd user unit; empty means gastown-town-<town>.service.
-	Unit string
-	// Rig is the rig whose polecats are listed; empty means the only rig
-	// registered in the town.
-	Rig string
-}
+// systemdTimeLayout is the timestamp layout of systemctl show.
+const systemdTimeLayout = "Mon 2006-01-02 15:04:05 MST"
 
 // quotaPatterns are the known provider quota and authentication errors. They
 // are matched against the tmux panes, the town event log and the journal.
@@ -46,6 +37,31 @@ var quotaPatterns = []struct {
 	{"expired or was revoked", regexp.MustCompile(`(?i)expired or was revoked`)},
 	{"Not logged in", regexp.MustCompile(`(?i)not logged in`)},
 	{"invalid x-api-key", regexp.MustCompile(`(?i)invalid x-api-key`)},
+}
+
+// unitInfo holds what the systemd unit says about a town.
+type unitInfo struct {
+	// State is the ActiveState and SubState of the unit.
+	State string
+	// Profile is the provider profile the unit declares.
+	Profile string
+	// ActiveEnter is the moment the unit entered the active state.
+	ActiveEnter time.Time
+	// HasActiveEnter reports whether ActiveEnter is known.
+	HasActiveEnter bool
+}
+
+// StatusOptions configures the read-only health report of a native town.
+type StatusOptions struct {
+	// StateDir is the town state directory.
+	StateDir string
+	// Town is the town name; empty means the state directory name.
+	Town string
+	// Unit is the systemd user unit; empty means gastown-town-<town>.service.
+	Unit string
+	// Rig is the rig whose polecats are listed; empty means the only rig
+	// registered in the town.
+	Rig string
 }
 
 // Status reports the health of a native town. It never changes anything: it
@@ -73,13 +89,12 @@ func Status(ctx context.Context, runner Runner, opts StatusOptions, stdout, stde
 
 	fmt.Fprintf(stdout, "town: %s\n", town)
 
-	unitState, declaredProfile, err := readUnitState(ctx, runner, unit)
-	switch {
-	case err != nil:
+	info, err := readUnitState(ctx, runner, unit, stdout)
+	if err != nil {
 		failure = true
 		fmt.Fprintf(stderr, "gt-bridge status: %v\n", err)
-	default:
-		fmt.Fprintf(stdout, "unit: %s %s\n", unit, unitState)
+	} else {
+		fmt.Fprintf(stdout, "unit: %s %s\n", unit, info.State)
 	}
 
 	appliedProfile, appliedAt, err := readAppliedSpec(filepath.Join(opts.StateDir, AppliedSpecFile))
@@ -87,8 +102,8 @@ func Status(ctx context.Context, runner Runner, opts StatusOptions, stdout, stde
 		failure = true
 		fmt.Fprintf(stderr, "gt-bridge status: %v\n", err)
 	}
-	if declaredProfile != "" && declaredProfile != appliedProfile {
-		fmt.Fprintf(stdout, "profile pending restart: declared=%s applied=%s\n", declaredProfile, appliedProfile)
+	if info.Profile != "" && info.Profile != appliedProfile {
+		fmt.Fprintf(stdout, "profile pending restart: declared=%s applied=%s\n", info.Profile, appliedProfile)
 	} else if appliedProfile != "" {
 		if appliedAt == "" {
 			fmt.Fprintf(stdout, "profile: %s\n", appliedProfile)
@@ -97,17 +112,17 @@ func Status(ctx context.Context, runner Runner, opts StatusOptions, stdout, stde
 		}
 	}
 
-	if err := reportConvoys(ctx, runner, bin, townRoot, stdout, stderr); err != nil {
+	if reportConvoys(ctx, runner, bin, townRoot, stdout) {
 		failure = true
 	}
-	if err := reportTownStatus(ctx, runner, bin, townRoot, stdout, stderr); err != nil {
+	if reportTownStatus(ctx, runner, bin, townRoot, stdout) {
 		failure = true
 	}
-	if err := reportPolecats(ctx, runner, bin, townRoot, opts.Rig, stdout, stderr); err != nil {
+	if reportPolecats(ctx, runner, bin, townRoot, opts.Rig, stdout) {
 		failure = true
 	}
 
-	quota, quotaErr := scanQuota(ctx, runner, bin, tmuxDir, townRoot, unit, stdout)
+	quota, quotaErr := scanQuota(ctx, runner, bin, tmuxDir, townRoot, unit, info, stdout)
 	if quotaErr != nil {
 		failure = true
 		fmt.Fprintf(stderr, "gt-bridge status: %v\n", quotaErr)
@@ -126,22 +141,25 @@ func Status(ctx context.Context, runner Runner, opts StatusOptions, stdout, stde
 	}
 }
 
-// readUnitState reads the systemd state of the town unit and the provider
-// profile it declares.
-func readUnitState(ctx context.Context, runner Runner, unit string) (string, string, error) {
-	res, err := runner.Run(ctx, Command{
+// readUnitState reads the systemd state of the town unit, the provider
+// profile it declares and the moment it entered the active state.
+func readUnitState(ctx context.Context, runner Runner, unit string, stdout io.Writer) (unitInfo, error) {
+	cmd := Command{
 		Name: "systemctl",
-		Args: []string{"--user", "show", unit, "--property=ActiveState", "--property=SubState", "--property=Environment", "--no-pager"},
-	})
+		Args: []string{"--user", "show", unit, "--property=ActiveState", "--property=SubState", "--property=Environment", "--property=ActiveEnterTimestamp", "--no-pager"},
+	}
+	res, err := runner.Run(ctx, cmd)
 	if err != nil {
-		return "", "", err
+		reportProbeFailure(stdout, cmd, err.Error())
+		return unitInfo{}, err
 	}
 	if res.ExitCode != 0 {
 		message := strings.TrimSpace(res.Stderr)
 		if strings.Contains(message, "could not be found") || strings.Contains(message, "No such file") {
-			return "not found", "", nil
+			return unitInfo{State: "not found"}, nil
 		}
-		return "", "", fmt.Errorf("systemctl --user show %s failed: %s", unit, message)
+		reportProbeFailure(stdout, cmd, message)
+		return unitInfo{}, fmt.Errorf("systemctl --user show %s failed: %s", unit, message)
 	}
 	properties := parseSystemdProperties(res.Stdout)
 	state := properties["ActiveState"]
@@ -151,8 +169,15 @@ func readUnitState(ctx context.Context, runner Runner, unit string) (string, str
 	if state == "" {
 		state = "unknown"
 	}
-	profile := parseSystemdEnvironment(properties["Environment"])[ProviderProfileEnv]
-	return state, profile, nil
+	info := unitInfo{
+		State:   state,
+		Profile: parseSystemdEnvironment(properties["Environment"])[ProviderProfileEnv],
+	}
+	if entered, err := time.Parse(systemdTimeLayout, strings.TrimSpace(properties["ActiveEnterTimestamp"])); err == nil {
+		info.ActiveEnter = entered
+		info.HasActiveEnter = true
+	}
+	return info, nil
 }
 
 // readAppliedSpec reads the profile a town recorded when it started.
@@ -174,18 +199,22 @@ func readAppliedSpec(path string) (string, string, error) {
 	return spec.Profile, spec.AppliedAt, nil
 }
 
-// reportConvoys prints the open convoys of the town.
-func reportConvoys(ctx context.Context, runner Runner, bin binaries, townRoot string, stdout, stderr io.Writer) error {
-	res, err := runner.Run(ctx, Command{
+// reportConvoys prints the open convoys of the town. It reports whether the
+// probe failed.
+func reportConvoys(ctx context.Context, runner Runner, bin binaries, townRoot string, stdout io.Writer) bool {
+	cmd := Command{
 		Dir:  townRoot,
 		Name: bin.GT,
 		Args: []string{"convoy", "list", "--json"},
-	})
+	}
+	res, err := runner.Run(ctx, cmd)
 	if err != nil {
-		return err
+		reportProbeFailure(stdout, cmd, err.Error())
+		return true
 	}
 	if res.ExitCode != 0 {
-		return fmt.Errorf("gt convoy list failed: %s", strings.TrimSpace(res.Stderr))
+		reportProbeFailure(stdout, cmd, strings.TrimSpace(res.Stderr))
+		return true
 	}
 	var convoys []struct {
 		ID        string `json:"id"`
@@ -195,26 +224,31 @@ func reportConvoys(ctx context.Context, runner Runner, bin binaries, townRoot st
 		Total     int    `json:"total"`
 	}
 	if err := json.Unmarshal([]byte(res.Stdout), &convoys); err != nil {
-		return fmt.Errorf("reading gt convoy list output: %w", err)
+		reportProbeFailure(stdout, cmd, err.Error())
+		return true
 	}
 	for _, convoy := range convoys {
 		fmt.Fprintf(stdout, "convoy: %s %s %s %d/%d\n", convoy.ID, convoy.Title, convoy.Status, convoy.Completed, convoy.Total)
 	}
-	return nil
+	return false
 }
 
-// reportTownStatus prints the native town status.
-func reportTownStatus(ctx context.Context, runner Runner, bin binaries, townRoot string, stdout, stderr io.Writer) error {
-	res, err := runner.Run(ctx, Command{
+// reportTownStatus prints the native town status. It reports whether the
+// probe failed.
+func reportTownStatus(ctx context.Context, runner Runner, bin binaries, townRoot string, stdout io.Writer) bool {
+	cmd := Command{
 		Dir:  townRoot,
 		Name: bin.GT,
 		Args: []string{"status", "--json"},
-	})
+	}
+	res, err := runner.Run(ctx, cmd)
 	if err != nil {
-		return err
+		reportProbeFailure(stdout, cmd, err.Error())
+		return true
 	}
 	if res.ExitCode != 0 {
-		return fmt.Errorf("gt status failed: %s", strings.TrimSpace(res.Stderr))
+		reportProbeFailure(stdout, cmd, strings.TrimSpace(res.Stderr))
+		return true
 	}
 	var status struct {
 		Name     string `json:"name"`
@@ -224,36 +258,42 @@ func reportTownStatus(ctx context.Context, runner Runner, bin binaries, townRoot
 		Rigs     any    `json:"rigs"`
 	}
 	if err := json.Unmarshal([]byte(res.Stdout), &status); err != nil {
-		return fmt.Errorf("reading gt status output: %w", err)
+		reportProbeFailure(stdout, cmd, err.Error())
+		return true
 	}
 	fmt.Fprintf(stdout, "gt: town=%s location=%s daemon=%s dolt=%s rigs=%s\n",
 		status.Name, status.Location, renderState(status.Daemon), renderState(status.Dolt), renderState(status.Rigs))
-	return nil
+	return false
 }
 
-// reportPolecats prints the polecats of one rig.
-func reportPolecats(ctx context.Context, runner Runner, bin binaries, townRoot, requested string, stdout, stderr io.Writer) error {
+// reportPolecats prints the polecats of one rig. It reports whether the probe
+// failed.
+func reportPolecats(ctx context.Context, runner Runner, bin binaries, townRoot, requested string, stdout io.Writer) bool {
 	rig := requested
 	if rig == "" {
 		rigs, err := readRigs(townRoot)
 		if err != nil {
-			return err
+			reportProbeFailure(stdout, Command{Dir: townRoot, Name: bin.GT, Args: []string{"polecat", "list", "--json"}}, err.Error())
+			return true
 		}
 		if len(rigs) != 1 {
-			return nil
+			return false
 		}
 		rig = rigs[0]
 	}
-	res, err := runner.Run(ctx, Command{
+	cmd := Command{
 		Dir:  townRoot,
 		Name: bin.GT,
 		Args: []string{"polecat", "list", rig, "--json"},
-	})
+	}
+	res, err := runner.Run(ctx, cmd)
 	if err != nil {
-		return err
+		reportProbeFailure(stdout, cmd, err.Error())
+		return true
 	}
 	if res.ExitCode != 0 {
-		return fmt.Errorf("gt polecat list %s failed: %s", rig, strings.TrimSpace(res.Stderr))
+		reportProbeFailure(stdout, cmd, strings.TrimSpace(res.Stderr))
+		return true
 	}
 	var polecats []struct {
 		Rig   string `json:"rig"`
@@ -262,17 +302,22 @@ func reportPolecats(ctx context.Context, runner Runner, bin binaries, townRoot, 
 		Issue string `json:"issue"`
 	}
 	if err := json.Unmarshal([]byte(res.Stdout), &polecats); err != nil {
-		return fmt.Errorf("reading gt polecat list output: %w", err)
+		reportProbeFailure(stdout, cmd, err.Error())
+		return true
 	}
 	for _, polecat := range polecats {
 		fmt.Fprintf(stdout, "polecat: %s/%s %s %s\n", polecat.Rig, polecat.Name, polecat.State, polecat.Issue)
 	}
-	return nil
+	return false
 }
 
 // scanQuota looks for provider quota and authentication errors in the town
 // panes, the town event log and the journal.
-func scanQuota(ctx context.Context, runner Runner, bin binaries, tmuxDir, townRoot, unit string, stdout io.Writer) (bool, error) {
+//
+// The event log and the journal keep the history of the previous runs of the
+// unit, so an error of a run that already ended would fail the status
+// forever. Only the entries newer than the current start of the unit count.
+func scanQuota(ctx context.Context, runner Runner, bin binaries, tmuxDir, townRoot, unit string, info unitInfo, stdout io.Writer) (bool, error) {
 	found := false
 
 	entries, err := os.ReadDir(tmuxDir)
@@ -315,16 +360,34 @@ func scanQuota(ctx context.Context, runner Runner, bin binaries, tmuxDir, townRo
 
 	eventsPath := filepath.Join(townRoot, ".events.jsonl")
 	if data, err := os.ReadFile(eventsPath); err == nil {
-		if label, ok := detectQuota(string(data)); ok {
-			found = true
-			fmt.Fprintf(stdout, "quota: %s in %s\n", label, eventsPath)
+		if info.HasActiveEnter {
+			fmt.Fprintf(stdout, "events: only entries newer than %s are considered\n", info.ActiveEnter.Format(time.RFC3339))
+		} else {
+			fmt.Fprintln(stdout, "events: no time cutoff available, every entry is considered")
+		}
+		for _, line := range strings.Split(string(data), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" {
+				continue
+			}
+			if info.HasActiveEnter {
+				stamp, ok := eventTimestamp(line)
+				if !ok || !stamp.After(info.ActiveEnter) {
+					continue
+				}
+			}
+			if label, ok := detectQuota(line); ok {
+				found = true
+				fmt.Fprintf(stdout, "quota: %s in %s\n", label, eventsPath)
+			}
 		}
 	}
 
-	journal, err := runner.Run(ctx, Command{
-		Name: "journalctl",
-		Args: []string{"--user", "-u", unit, "--no-pager", "-n", "200"},
-	})
+	journalArgs := []string{"--user", "-u", unit, "--no-pager", "-n", "200"}
+	if info.HasActiveEnter {
+		journalArgs = append(journalArgs, "--since", info.ActiveEnter.Format(time.RFC3339))
+	}
+	journal, err := runner.Run(ctx, Command{Name: "journalctl", Args: journalArgs})
 	if err == nil && journal.ExitCode == 0 {
 		if label, ok := detectQuota(journal.Stdout); ok {
 			found = true
@@ -332,6 +395,38 @@ func scanQuota(ctx context.Context, runner Runner, bin binaries, tmuxDir, townRo
 		}
 	}
 	return found, nil
+}
+
+// eventTimestamp reads the timestamp of one event log entry.
+func eventTimestamp(line string) (time.Time, bool) {
+	var event struct {
+		TS        string `json:"ts"`
+		Timestamp string `json:"timestamp"`
+	}
+	if err := json.Unmarshal([]byte(line), &event); err != nil {
+		return time.Time{}, false
+	}
+	value := event.TS
+	if value == "" {
+		value = event.Timestamp
+	}
+	if value == "" {
+		return time.Time{}, false
+	}
+	stamp, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return stamp, true
+}
+
+// reportProbeFailure prints a failed probe in the report, with its name and
+// its cause.
+func reportProbeFailure(stdout io.Writer, cmd Command, cause string) {
+	if cause == "" {
+		cause = "unknown error"
+	}
+	fmt.Fprintf(stdout, "probe failed: %s: %s\n", renderCommand(cmd), cause)
 }
 
 // detectQuota reports the first known quota or authentication error in text.

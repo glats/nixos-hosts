@@ -46,6 +46,43 @@ func gitHandler(t *testing.T, mergeBaseExit int) func(Command) (Result, error) {
 	}
 }
 
+// beadStore simulates the beads database of a town.
+type beadStore struct {
+	labels map[string]string
+	seq    int
+	failAt int
+}
+
+func (s *beadStore) handle(cmd Command) (Result, error) {
+	switch cmd.Args[0] {
+	case "list":
+		label := argValue(cmd.Args, "--label")
+		if id, ok := s.labels[label]; ok {
+			return Result{Stdout: fmt.Sprintf("[{\"id\":%q,\"labels\":[%q]}]", id, label)}, nil
+		}
+		return Result{Stdout: "[]"}, nil
+	case "create":
+		s.seq++
+		if s.failAt == s.seq {
+			return Result{Stderr: "dolt is not running\n", ExitCode: 1}, nil
+		}
+		id := fmt.Sprintf("gt-bead%d", s.seq)
+		s.labels[argValue(cmd.Args, "--labels")] = id
+		return Result{Stdout: id + "\n"}, nil
+	}
+	return Result{}, nil
+}
+
+// argValue returns the value that follows a flag.
+func argValue(args []string, flag string) string {
+	for i, arg := range args {
+		if arg == flag && i+1 < len(args) {
+			return args[i+1]
+		}
+	}
+	return ""
+}
+
 func TestDispatchRefusesDivergedMirror(t *testing.T) {
 	stateDir, repoDir, docPath := dispatchFixture(t)
 
@@ -114,7 +151,7 @@ func TestDispatchDryRunPlansWithoutMutating(t *testing.T) {
 		}
 	}
 	for _, ran := range runner.ran() {
-		if strings.Contains(ran, "fetch") || strings.HasPrefix(ran, "bd ") || strings.HasPrefix(ran, "gt ") {
+		if strings.Contains(ran, "fetch") || strings.HasPrefix(ran, "bd create") || strings.HasPrefix(ran, "bd dep") || strings.HasPrefix(ran, "gt ") {
 			t.Fatalf("dry run executed a mutating command: %q", ran)
 		}
 	}
@@ -135,6 +172,8 @@ func TestDispatchCreatesBeadsDepsConvoyAndSlingsReadyTasks(t *testing.T) {
 			}
 		case "bd":
 			switch cmd.Args[0] {
+			case "list":
+				return Result{Stdout: "[]"}, nil
 			case "create":
 				beads++
 				return Result{Stdout: fmt.Sprintf("gt-bead%d\n", beads)}, nil
@@ -182,8 +221,8 @@ func TestDispatchCreatesBeadsDepsConvoyAndSlingsReadyTasks(t *testing.T) {
 	if !strings.Contains(convoys[0], "--merge mr") || !strings.Contains(convoys[0], "--base-branch main") {
 		t.Fatalf("gt convoy create = %q, want the merge queue and the base branch", convoys[0])
 	}
-	if !strings.Contains(convoys[0], "gt-bead1") || strings.Contains(convoys[0], "gt-bead2") {
-		t.Fatalf("gt convoy create = %q, want only the ready bead", convoys[0])
+	if !strings.Contains(convoys[0], "gt-bead1") || !strings.Contains(convoys[0], "gt-bead2") {
+		t.Fatalf("gt convoy create = %q, want every created bead", convoys[0])
 	}
 
 	slings := runner.ranContaining("gt sling")
@@ -192,6 +231,199 @@ func TestDispatchCreatesBeadsDepsConvoyAndSlingsReadyTasks(t *testing.T) {
 	}
 	if !strings.Contains(slings[0], "--no-convoy gt-bead1 gastown") {
 		t.Fatalf("gt sling = %q, want the ready bead slung without a second convoy", slings[0])
+	}
+}
+
+func TestDispatchRefusesTaskWithoutDepends(t *testing.T) {
+	stateDir, repoDir, _ := dispatchFixture(t)
+	docPath := filepath.Join(t.TempDir(), "feature.md")
+	writeFile(t, docPath, "## Tasks\n\n- [ ] T1 | S1 | No depends field here.\n")
+
+	runner := &fakeRunner{handler: gitHandler(t, 0)}
+
+	var stdout, stderr bytes.Buffer
+	code := Dispatch(context.Background(), runner, DispatchOptions{
+		StateDir: stateDir,
+		Repo:     repoDir,
+		Doc:      docPath,
+		Base:     "main",
+	}, &stdout, &stderr)
+
+	if code != ExitRefused {
+		t.Fatalf("exit code = %d, want %d (stdout %q, stderr %q)", code, ExitRefused, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "Depends") {
+		t.Fatalf("stderr %q does not report the missing Depends field", stderr.String())
+	}
+	for _, ran := range runner.ran() {
+		if strings.HasPrefix(ran, "bd ") || strings.HasPrefix(ran, "gt ") {
+			t.Fatalf("refused dispatch still created state: %q", ran)
+		}
+	}
+}
+
+func TestDispatchRefusesUnknownDependency(t *testing.T) {
+	stateDir, repoDir, _ := dispatchFixture(t)
+	docPath := filepath.Join(t.TempDir(), "feature.md")
+	writeFile(t, docPath, "## Tasks\n\n- [ ] T1 | S1 | Depends: T9 | Task with an unknown dependency.\n")
+
+	runner := &fakeRunner{handler: gitHandler(t, 0)}
+
+	var stdout, stderr bytes.Buffer
+	code := Dispatch(context.Background(), runner, DispatchOptions{
+		StateDir: stateDir,
+		Repo:     repoDir,
+		Doc:      docPath,
+		Base:     "main",
+	}, &stdout, &stderr)
+
+	if code != ExitRefused {
+		t.Fatalf("exit code = %d, want %d (stdout %q, stderr %q)", code, ExitRefused, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "T9") {
+		t.Fatalf("stderr %q does not name the unknown dependency", stderr.String())
+	}
+	for _, ran := range runner.ran() {
+		if strings.Contains(ran, "fetch") || strings.HasPrefix(ran, "bd ") || strings.HasPrefix(ran, "gt ") {
+			t.Fatalf("refused dispatch still mutated state: %q", ran)
+		}
+	}
+}
+
+func TestDispatchAcceptsDependencyOnCheckedTask(t *testing.T) {
+	stateDir, repoDir, docPath := dispatchFixture(t)
+
+	runner := &fakeRunner{handler: func(cmd Command) (Result, error) {
+		switch cmd.Name {
+		case "git":
+			switch cmd.Args[0] {
+			case "rev-parse":
+				return Result{Stdout: "0123456789abcdef\n"}, nil
+			case "merge-base", "fetch":
+				return Result{}, nil
+			}
+		case "bd":
+			switch cmd.Args[0] {
+			case "list":
+				return Result{Stdout: "[]"}, nil
+			case "create":
+				return Result{Stdout: "gt-bead1\n"}, nil
+			}
+			return Result{}, nil
+		case "gt":
+			return Result{}, nil
+		}
+		return Result{ExitCode: 127}, fmt.Errorf("unexpected command: %s", cmd)
+	}}
+
+	var stdout, stderr bytes.Buffer
+	code := Dispatch(context.Background(), runner, DispatchOptions{
+		StateDir: stateDir,
+		Repo:     repoDir,
+		Doc:      docPath,
+		Base:     "main",
+	}, &stdout, &stderr)
+
+	if code != ExitOK {
+		t.Fatalf("exit code = %d, want %d (stdout %q, stderr %q)", code, ExitOK, stdout.String(), stderr.String())
+	}
+	slings := runner.ranContaining("gt sling")
+	if len(slings) != 1 {
+		t.Fatalf("gt sling ran %d times (%v), want the task whose dependency is done", len(slings), slings)
+	}
+}
+
+func TestDispatchReusesBeadsOnRetry(t *testing.T) {
+	stateDir, repoDir, docPath := dispatchFixture(t)
+
+	store := &beadStore{labels: map[string]string{}, failAt: 2}
+	first := &fakeRunner{handler: func(cmd Command) (Result, error) {
+		if cmd.Name == "git" {
+			switch cmd.Args[0] {
+			case "rev-parse":
+				return Result{Stdout: "0123456789abcdef\n"}, nil
+			case "merge-base", "fetch":
+				return Result{}, nil
+			}
+		}
+		if cmd.Name == "bd" {
+			return store.handle(cmd)
+		}
+		if cmd.Name == "gt" {
+			return Result{}, nil
+		}
+		return Result{ExitCode: 127}, fmt.Errorf("unexpected command: %s", cmd)
+	}}
+
+	var stdout, stderr bytes.Buffer
+	code := Dispatch(context.Background(), first, DispatchOptions{
+		StateDir: stateDir,
+		Repo:     repoDir,
+		Doc:      docPath,
+		Base:     "main",
+	}, &stdout, &stderr)
+	if code == ExitOK {
+		t.Fatalf("the first dispatch did not fail (stdout %q)", stdout.String())
+	}
+	if len(store.labels) != 1 {
+		t.Fatalf("the first dispatch left %d beads, want 1", len(store.labels))
+	}
+
+	store.failAt = 0
+	second := &fakeRunner{handler: first.handler}
+	stdout.Reset()
+	stderr.Reset()
+	code = Dispatch(context.Background(), second, DispatchOptions{
+		StateDir: stateDir,
+		Repo:     repoDir,
+		Doc:      docPath,
+		Base:     "main",
+	}, &stdout, &stderr)
+	if code != ExitOK {
+		t.Fatalf("the retry failed with %d (stdout %q, stderr %q)", code, stdout.String(), stderr.String())
+	}
+	if creates := second.ranContaining("bd create"); len(creates) != 1 {
+		t.Fatalf("the retry created %d beads (%v), want only the missing one", len(creates), creates)
+	}
+	slings := second.ranContaining("gt sling")
+	if len(slings) != 1 || !strings.Contains(slings[0], "gt-bead1") {
+		t.Fatalf("the retry did not reuse the first bead: %v", slings)
+	}
+	convoys := second.ranContaining("gt convoy create")
+	if len(convoys) != 1 || !strings.Contains(convoys[0], "gt-bead1") {
+		t.Fatalf("the retry convoy does not carry the reused bead: %v", convoys)
+	}
+}
+
+func TestDispatchPreflightFailsWhenToolIsMissing(t *testing.T) {
+	stateDir, repoDir, docPath := dispatchFixture(t)
+
+	runner := &fakeRunner{handler: gitHandler(t, 0)}
+	runner.lookPath = func(file string) (string, error) {
+		if file == "bd" {
+			return "", fmt.Errorf("exec: %q: executable file not found in $PATH", file)
+		}
+		return filepath.Join("/usr/bin", file), nil
+	}
+
+	var stdout, stderr bytes.Buffer
+	code := Dispatch(context.Background(), runner, DispatchOptions{
+		StateDir: stateDir,
+		Repo:     repoDir,
+		Doc:      docPath,
+		Base:     "main",
+	}, &stdout, &stderr)
+
+	if code != ExitError {
+		t.Fatalf("exit code = %d, want %d (stdout %q, stderr %q)", code, ExitError, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "bd") {
+		t.Fatalf("stderr %q does not name the missing tool", stderr.String())
+	}
+	for _, ran := range runner.ran() {
+		if strings.Contains(ran, "fetch") || strings.HasPrefix(ran, "bd ") || strings.HasPrefix(ran, "gt ") {
+			t.Fatalf("the preflight failed but state was mutated: %q", ran)
+		}
 	}
 }
 
@@ -218,33 +450,5 @@ func TestDispatchRefusesMissingBaseBranch(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "has no branch main") {
 		t.Fatalf("stderr %q does not name the missing branch", stderr.String())
-	}
-}
-
-func TestDispatchRefusesTaskWithoutDepends(t *testing.T) {
-	stateDir, repoDir, _ := dispatchFixture(t)
-	docPath := filepath.Join(t.TempDir(), "feature.md")
-	writeFile(t, docPath, "- [ ] T1 | S1 | No depends field here.\n")
-
-	runner := &fakeRunner{handler: gitHandler(t, 0)}
-
-	var stdout, stderr bytes.Buffer
-	code := Dispatch(context.Background(), runner, DispatchOptions{
-		StateDir: stateDir,
-		Repo:     repoDir,
-		Doc:      docPath,
-		Base:     "main",
-	}, &stdout, &stderr)
-
-	if code != ExitRefused {
-		t.Fatalf("exit code = %d, want %d (stdout %q, stderr %q)", code, ExitRefused, stdout.String(), stderr.String())
-	}
-	if !strings.Contains(stderr.String(), "Depends") {
-		t.Fatalf("stderr %q does not report the missing Depends field", stderr.String())
-	}
-	for _, ran := range runner.ran() {
-		if strings.HasPrefix(ran, "bd ") || strings.HasPrefix(ran, "gt ") {
-			t.Fatalf("refused dispatch still created state: %q", ran)
-		}
 	}
 }

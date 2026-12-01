@@ -27,16 +27,47 @@ type Task struct {
 	Line int
 }
 
-// ParseTasks reads the task lines of an ODD feature document.
+// ParseTasks reads the task lines of the "## Tasks" section of an ODD feature
+// document.
 //
-// Only the explicit "Depends:" field of an unchecked task is authoritative.
-// A missing field is an error, so the hand-off fails closed instead of
-// guessing an order, while free-form prose in any other field (for example
-// "Status: pending (after T1-T4)") is ignored.
+// Only that section counts: a checkbox in another section, or inside a fenced
+// code block, is prose and not a task. Inside the section, only the explicit
+// "Depends:" field of an unchecked task is authoritative. A missing field is
+// an error, so the hand-off fails closed instead of guessing an order, while
+// free-form prose in any other field (for example "Status: pending (after
+// T1-T4)") is ignored.
 func ParseTasks(doc string) ([]Task, error) {
 	var tasks []Task
+	inTasks := false
+	sawTasks := false
+	inFence := false
+	fence := ""
+
 	for i, line := range strings.Split(doc, "\n") {
-		task, hasDepends, err := parseTaskLine(line, i+1)
+		trimmed := strings.TrimSpace(line)
+		if inFence {
+			if strings.HasPrefix(trimmed, fence) {
+				inFence = false
+				fence = ""
+			}
+			continue
+		}
+		if marker, ok := fenceMarker(trimmed); ok {
+			inFence = true
+			fence = marker
+			continue
+		}
+		if heading, ok := sectionHeading(trimmed); ok {
+			inTasks = strings.EqualFold(heading, "tasks")
+			if inTasks {
+				sawTasks = true
+			}
+			continue
+		}
+		if !inTasks {
+			continue
+		}
+		task, hasDepends, err := parseTaskLine(trimmed, i+1)
 		if errors.Is(err, errNotATask) {
 			continue
 		}
@@ -48,7 +79,28 @@ func ParseTasks(doc string) ([]Task, error) {
 		}
 		tasks = append(tasks, task)
 	}
+	if !sawTasks {
+		return nil, errors.New("the document has no ## Tasks section")
+	}
 	return tasks, nil
+}
+
+// sectionHeading reports the text of a level two heading.
+func sectionHeading(trimmed string) (string, bool) {
+	if !strings.HasPrefix(trimmed, "## ") {
+		return "", false
+	}
+	return strings.TrimSpace(strings.TrimPrefix(trimmed, "## ")), true
+}
+
+// fenceMarker reports the marker of a fenced code block.
+func fenceMarker(trimmed string) (string, bool) {
+	for _, marker := range []string{"```", "~~~"} {
+		if strings.HasPrefix(trimmed, marker) {
+			return marker, true
+		}
+	}
+	return "", false
 }
 
 // parseTaskLine parses one task line. It returns errNotATask when the line

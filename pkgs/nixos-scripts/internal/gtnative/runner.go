@@ -40,10 +40,18 @@ type Result struct {
 // process, and no test ever touches a live town state directory.
 type Runner interface {
 	Run(ctx context.Context, cmd Command) (Result, error)
+	// LookPath resolves an executable, so a hand-off can refuse before it
+	// changes anything.
+	LookPath(file string) (string, error)
 }
 
 // ExecRunner runs commands with os/exec.
 type ExecRunner struct{}
+
+// LookPath resolves an executable in PATH.
+func (ExecRunner) LookPath(file string) (string, error) {
+	return exec.LookPath(file)
+}
 
 // Run executes cmd and captures its output. A non-zero exit status is
 // reported through Result.ExitCode, not through the error.

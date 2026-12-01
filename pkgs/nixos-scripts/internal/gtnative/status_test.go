@@ -25,11 +25,12 @@ func statusFixture(t *testing.T, appliedSpec string) string {
 	return state
 }
 
-func statusHandler(pane string, environment string) func(Command) (Result, error) {
+// statusHandler answers the probes of a healthy town.
+func statusHandler(pane string, environment string, activeEnter string) func(Command) (Result, error) {
 	return func(cmd Command) (Result, error) {
 		switch cmd.Name {
 		case "systemctl":
-			return Result{Stdout: fmt.Sprintf("ActiveState=active\nSubState=running\nEnvironment=%s\n", environment)}, nil
+			return Result{Stdout: fmt.Sprintf("ActiveState=active\nSubState=running\nEnvironment=%s\nActiveEnterTimestamp=%s\n", environment, activeEnter)}, nil
 		case "gt":
 			switch cmd.Args[0] {
 			case "convoy":
@@ -51,9 +52,11 @@ func statusHandler(pane string, environment string) func(Command) (Result, error
 	}
 }
 
+const unitStart = "Mon 2026-12-01 10:00:00 UTC"
+
 func TestStatusDetectsQuotaErrorInTownPane(t *testing.T) {
 	state := statusFixture(t, `{"profile":"anthropic/claude"}`)
-	runner := &fakeRunner{handler: statusHandler("Error: The usage limit has been reached\n", "")}
+	runner := &fakeRunner{handler: statusHandler("Error: The usage limit has been reached\n", "", unitStart)}
 
 	var stdout, stderr bytes.Buffer
 	code := Status(context.Background(), runner, StatusOptions{StateDir: state}, &stdout, &stderr)
@@ -76,7 +79,7 @@ func TestStatusDetectsQuotaErrorInJournal(t *testing.T) {
 		if cmd.Name == "journalctl" {
 			return Result{Stdout: "polecat: Error: 429 Too Many Requests\n"}, nil
 		}
-		return statusHandler("", "")(cmd)
+		return statusHandler("", "", unitStart)(cmd)
 	}}
 
 	var stdout, stderr bytes.Buffer
@@ -92,7 +95,7 @@ func TestStatusDetectsQuotaErrorInJournal(t *testing.T) {
 
 func TestStatusDetectsPendingProfileRestart(t *testing.T) {
 	state := statusFixture(t, `{"profile":"anthropic/sonnet"}`)
-	runner := &fakeRunner{handler: statusHandler("all good\n", "GASTOWN_PROVIDER_PROFILE=anthropic/claude")}
+	runner := &fakeRunner{handler: statusHandler("all good\n", "GASTOWN_PROVIDER_PROFILE=anthropic/claude", unitStart)}
 
 	var stdout, stderr bytes.Buffer
 	code := Status(context.Background(), runner, StatusOptions{StateDir: state}, &stdout, &stderr)
@@ -111,7 +114,7 @@ func TestStatusDetectsPendingProfileRestart(t *testing.T) {
 
 func TestStatusReportsHealthyTown(t *testing.T) {
 	state := statusFixture(t, `{"profile":"anthropic/claude"}`)
-	runner := &fakeRunner{handler: statusHandler("all good\n", "GASTOWN_PROVIDER_PROFILE=anthropic/claude")}
+	runner := &fakeRunner{handler: statusHandler("all good\n", "GASTOWN_PROVIDER_PROFILE=anthropic/claude", unitStart)}
 
 	var stdout, stderr bytes.Buffer
 	code := Status(context.Background(), runner, StatusOptions{StateDir: state}, &stdout, &stderr)
@@ -130,6 +133,64 @@ func TestStatusReportsHealthyTown(t *testing.T) {
 	}
 }
 
+func TestStatusReportsFailedProbe(t *testing.T) {
+	state := statusFixture(t, `{"profile":"anthropic/claude"}`)
+	runner := &fakeRunner{handler: func(cmd Command) (Result, error) {
+		if cmd.Name == "gt" && cmd.Args[0] == "polecat" {
+			return Result{Stderr: "gt: unknown rig gastown\n", ExitCode: 1}, nil
+		}
+		return statusHandler("all good\n", "GASTOWN_PROVIDER_PROFILE=anthropic/claude", unitStart)(cmd)
+	}}
+
+	var stdout, stderr bytes.Buffer
+	code := Status(context.Background(), runner, StatusOptions{StateDir: state, Rig: "gastown"}, &stdout, &stderr)
+
+	if code != ExitError {
+		t.Fatalf("exit code = %d, want %d (stdout %q, stderr %q)", code, ExitError, stdout.String(), stderr.String())
+	}
+	out := stdout.String()
+	if !strings.Contains(out, "gt polecat list gastown --json") {
+		t.Fatalf("stdout %q does not name the failed probe", out)
+	}
+	if !strings.Contains(out, "unknown rig gastown") {
+		t.Fatalf("stdout %q does not carry the error cause of the failed probe", out)
+	}
+}
+
+func TestStatusIgnoresEventsOlderThanTheUnitStart(t *testing.T) {
+	state := statusFixture(t, `{"profile":"anthropic/claude"}`)
+	writeFile(t, filepath.Join(state, "town", ".events.jsonl"),
+		"{\"ts\":\"2020-01-01T00:00:00Z\",\"type\":\"agent\",\"payload\":{\"message\":\"usage limit reached\"}}\n")
+	runner := &fakeRunner{handler: statusHandler("all good\n", "GASTOWN_PROVIDER_PROFILE=anthropic/claude", unitStart)}
+
+	var stdout, stderr bytes.Buffer
+	code := Status(context.Background(), runner, StatusOptions{StateDir: state}, &stdout, &stderr)
+
+	if code != ExitOK {
+		t.Fatalf("exit code = %d, want %d (stdout %q, stderr %q)", code, ExitOK, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "newer than") {
+		t.Fatalf("stdout %q does not report the time cutoff", stdout.String())
+	}
+}
+
+func TestStatusScansEventsWithoutAUnitStartTime(t *testing.T) {
+	state := statusFixture(t, `{"profile":"anthropic/claude"}`)
+	writeFile(t, filepath.Join(state, "town", ".events.jsonl"),
+		"{\"ts\":\"2020-01-01T00:00:00Z\",\"type\":\"agent\",\"payload\":{\"message\":\"usage limit reached\"}}\n")
+	runner := &fakeRunner{handler: statusHandler("all good\n", "GASTOWN_PROVIDER_PROFILE=anthropic/claude", "")}
+
+	var stdout, stderr bytes.Buffer
+	code := Status(context.Background(), runner, StatusOptions{StateDir: state}, &stdout, &stderr)
+
+	if code != ExitViolation {
+		t.Fatalf("exit code = %d, want %d (stdout %q, stderr %q)", code, ExitViolation, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "no time cutoff") {
+		t.Fatalf("stdout %q does not say that every event was considered", stdout.String())
+	}
+}
+
 func TestStatusSurvivesMissingTmuxAndJournalctl(t *testing.T) {
 	state := statusFixture(t, `{"profile":"anthropic/claude"}`)
 	runner := &fakeRunner{handler: func(cmd Command) (Result, error) {
@@ -137,7 +198,7 @@ func TestStatusSurvivesMissingTmuxAndJournalctl(t *testing.T) {
 		case "tmux", "journalctl":
 			return Result{}, fmt.Errorf("%s: executable file not found", cmd.Name)
 		}
-		return statusHandler("all good\n", "GASTOWN_PROVIDER_PROFILE=anthropic/claude")(cmd)
+		return statusHandler("all good\n", "GASTOWN_PROVIDER_PROFILE=anthropic/claude", unitStart)(cmd)
 	}}
 
 	var stdout, stderr bytes.Buffer
@@ -153,7 +214,7 @@ func TestStatusSurvivesMissingTmuxAndJournalctl(t *testing.T) {
 
 func TestStatusReadsTmuxThroughTheTownSocketDirectory(t *testing.T) {
 	state := statusFixture(t, `{"profile":"anthropic/claude"}`)
-	runner := &fakeRunner{handler: statusHandler("all good\n", "GASTOWN_PROVIDER_PROFILE=anthropic/claude")}
+	runner := &fakeRunner{handler: statusHandler("all good\n", "GASTOWN_PROVIDER_PROFILE=anthropic/claude", unitStart)}
 
 	var stdout, stderr bytes.Buffer
 	if code := Status(context.Background(), runner, StatusOptions{StateDir: state}, &stdout, &stderr); code != ExitOK {
