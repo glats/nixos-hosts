@@ -151,9 +151,9 @@ in
       default = lib.mkDefault "personal";
       description = ''
         Name of the active OpenCode profile in
-        shared/opencode/providers-base.nix: "personal", "personal-degraded" or
-        "work". Per-host plain assignments override this default
-        without needing `mkForce`.
+        shared/opencode/providers-base.nix (one of its profile names, for
+        example "personal", "anthropic" or "work"). Per-host plain assignments
+        override this default without needing `mkForce`.
       '';
     };
 
