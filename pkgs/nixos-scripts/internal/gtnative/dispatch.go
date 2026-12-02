@@ -143,6 +143,7 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 		fmt.Fprintf(stderr, "gt-bridge dispatch: %v\n", err)
 		return ExitError
 	}
+	rigDir := filepath.Join(townRoot, rig)
 
 	convoy := opts.Convoy
 	if convoy == "" {
@@ -180,7 +181,7 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 	for _, task := range pending {
 		label := beadLabel(opts.StateDir, opts.Doc, task.ID)
 		if !opts.DryRun {
-			id, err := findBeadByLabel(ctx, runner, bin, townRoot, label)
+			id, err := findBeadByLabel(ctx, runner, bin, rigDir, label)
 			if err != nil {
 				fmt.Fprintf(stderr, "gt-bridge dispatch: cannot reuse the bead of task %s: %v\n", task.ID, err)
 				return ExitError
@@ -191,7 +192,7 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 			}
 		}
 		create := Command{
-			Dir:  townRoot,
+			Dir:  rigDir,
 			Name: bin.BD,
 			Args: []string{
 				"create",
@@ -232,7 +233,7 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 				continue
 			}
 			add := Command{
-				Dir:  townRoot,
+				Dir:  rigDir,
 				Name: bin.BD,
 				Args: []string{"dep", "add", beadIDs[task.ID], beadIDs[dep]},
 			}
@@ -320,9 +321,9 @@ func beadLabel(stateDir, docPath, taskID string) string {
 
 // findBeadByLabel returns the ID of the bead that carries the label, or an
 // empty ID when the town has no such bead yet.
-func findBeadByLabel(ctx context.Context, runner Runner, bin binaries, townRoot, label string) (string, error) {
+func findBeadByLabel(ctx context.Context, runner Runner, bin binaries, dir, label string) (string, error) {
 	cmd := Command{
-		Dir:  townRoot,
+		Dir:  dir,
 		Name: bin.BD,
 		Args: []string{"list", "--label", label, "--json", "--limit", "0", "--status", "all"},
 	}

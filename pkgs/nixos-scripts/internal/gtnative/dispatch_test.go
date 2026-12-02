@@ -171,6 +171,9 @@ func TestDispatchCreatesBeadsDepsConvoyAndSlingsReadyTasks(t *testing.T) {
 				return Result{}, nil
 			}
 		case "bd":
+			if want := filepath.Join(stateDir, "town", "gastown"); cmd.Dir != want {
+				t.Errorf("bd %s cwd = %q, want rig database at %q", cmd.Args[0], cmd.Dir, want)
+			}
 			switch cmd.Args[0] {
 			case "list":
 				return Result{Stdout: "[]"}, nil

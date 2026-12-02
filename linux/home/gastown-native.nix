@@ -324,6 +324,11 @@ let
         bwrap_args+=(--ro-bind "$town_state/home/.gitconfig" "$agent_home/.gitconfig")
       fi
 
+      # Answer Claude Code's first-run dialogs for the isolated agent home so a
+      # headless patrol never stops at onboarding, theme or workspace trust.
+      # The project is the physical working directory Claude Code will see.
+      ${scriptsPkg}/bin/gt-bwrap-prepare "$agent_home" "$(pwd -P)" || true
+
       exec ${bwrapPkg}/bin/bwrap "''${bwrap_args[@]}" -- "$@"
     '';
   };
@@ -611,7 +616,7 @@ let
           fi
 
           cd "$town_root"
-          ${gastownPkg}/bin/gt doctor --fix || echo "gastown-town-$town: gt doctor --fix reported a problem; continuing" >&2
+          ${gastownPkg}/bin/gt doctor --fix --no-start || echo "gastown-town-$town: gt doctor --fix reported a problem; continuing" >&2
 
           sync_town
 

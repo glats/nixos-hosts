@@ -53,7 +53,10 @@ buildGoModule {
     "cmd/wol-relay"
     "cmd/wg-peer"
   ]
-  ++ lib.optional pkgs.stdenv.hostPlatform.isLinux "cmd/gt-bridge";
+  ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+    "cmd/gt-bridge"
+    "cmd/gt-bwrap-prepare"
+  ];
 
   vendorHash = null;
 
