@@ -22,7 +22,10 @@ buildGoModule {
     hash = "sha256-AXbyFAXiyup6I1Xmb/6a/pRdJg7Um+OdxIrAMSIuDUQ=";
   };
 
-  patches = [ ../../patches/gastown/0001-fix-agent-tracking-and-witness-prime.patch ];
+  patches = [
+    ../../patches/gastown/0001-fix-agent-tracking-and-witness-prime.patch
+    ../../patches/gastown/0002-fix-polecat-capacity-and-refinery-wake.patch
+  ];
 
   subPackages = [ "cmd/gt" ];
 
