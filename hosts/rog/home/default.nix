@@ -18,22 +18,21 @@ baseModules
   {
     home.opencode.activeProviderName = "personal";
     home.opencode.compactionBuffer = "15%";
-    home.gastown.campaigns.maquilinux = {
+    home.gastown.towns.maquilinux = {
+      autostart = false;
       repo = "/home/glats/Project/maquilinux";
-      doltPort = 45900;
-      disabledPatrols = [ "wisp_reaper" ];
+      doltPort = 45902;
+      maxPolecats = 2;
       checks = [
         "USER=agent bats tests/*.bats"
         "for f in mql scripts/*.sh lib/*.sh; do [ -f \"$f\" ] && { bash -n \"$f\" || exit 1; }; done"
       ];
     };
-    home.gastown.campaigns.reimbursement = {
+    home.gastown.towns.reimbursement = {
       autostart = false;
       repo = "/home/glats/Project/reimbursement-web";
-      doltPort = 45911;
-      maxPolecats = 1;
-      enableWitness = true;
-      disabledPatrols = [ "wisp_reaper" ];
+      doltPort = 45912;
+      maxPolecats = 2;
       checks = [ "sh scripts/check" ];
       protect = [
         "AGENTS.md"

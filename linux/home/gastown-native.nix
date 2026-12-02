@@ -602,6 +602,8 @@ let
             email = gastown@localhost
           [init]
             defaultBranch = main
+          [beads]
+            role = maintainer
           [safe]
             directory = *
           GITCONFIG
@@ -613,6 +615,10 @@ let
             ${gastownPkg}/bin/gt install "$town_root" --name "$town" --dolt-port "$dolt_port"
             cd "$town_root"
             ${gastownPkg}/bin/gt rig add "$rig" "file://$origin"
+          fi
+
+          if [ ! -d "$town_root/.git" ]; then
+            ${pkgs.git}/bin/git init -q "$town_root"
           fi
 
           cd "$town_root"
@@ -870,7 +876,7 @@ in
               KillMode = "control-group";
               TimeoutStopSec = "120s";
             };
-            Install.WantedBy = [ "default.target" ];
+            Install.WantedBy = lib.optional town.cfgTown.autostart "default.target";
           }
         ) townUnits
       );
