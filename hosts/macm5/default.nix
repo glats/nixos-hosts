@@ -13,19 +13,6 @@
 let
   mesh = import ../../shared/ssh/lan-mesh.nix { inherit lib; };
   snes9xCore = pkgs.callPackage ../../pkgs/retroarch-snes9x { };
-
-  corporateCaBundle = pkgs.runCommand "corporate-ca-bundle" { } ''
-    mkdir -p $out/etc/ssl/certs
-
-    # Extract Netskope root CA from macOS system keychain.
-    /usr/bin/security find-certificate -a -c "certadmin" -p \
-      /Library/Keychains/System.keychain > /tmp/netskope-root.crt
-
-    cat ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt /tmp/netskope-root.crt \
-      > $out/etc/ssl/certs/ca-bundle.crt
-
-    rm /tmp/netskope-root.crt
-  '';
 in
 {
   imports = [
@@ -39,7 +26,7 @@ in
     ../../darwin/system/zsh.nix
     ../../darwin/services/wsdd.nix
     ../../darwin/services/sunshine.nix
-    ../../darwin/system/sing-box-link.nix
+    ../../darwin/system/home-link.nix
     ../../darwin/system/sops.nix
     ../../darwin/system/ssh-relay.nix
     ../../darwin/system/lan-resolver.nix
@@ -48,8 +35,6 @@ in
     inputs.nix-homebrew.darwinModules.nix-homebrew
     inputs.sops-nix.darwinModules.sops
   ];
-
-  link.directCidrs = [ "163.116.0.0/16" ];
 
   # Distrust for the eMudhra intermediate CA compromise (Oct 2026).
   security.pki.caCertificateBlacklist = [
@@ -95,7 +80,6 @@ in
   environment = {
     variables = {
       DISPLAY = ":0";
-      NIX_SSL_CERT_FILE = "${corporateCaBundle}/etc/ssl/certs/ca-bundle.crt";
       SDKROOT = "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk";
     };
     systemPackages = with pkgs; [

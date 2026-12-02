@@ -48,9 +48,6 @@ let
     base-cred-for-gw = 0;
     relax-order-checks = 0;
     serialpermissive = 0;
-    ssh_tunnel_enabled = 0;
-    ssh_tunnel_loopback = 0;
-    ssh_tunnel_auth = 0;
     smartcard-logon = 0;
     labels = "";
     password = ".";
@@ -85,14 +82,6 @@ let
     gateway_username = "";
     gateway_password = "";
     gateway_domain = "";
-    ssh_tunnel_server = "";
-    ssh_tunnel_username = "";
-    ssh_tunnel_privatekey = "";
-    ssh_tunnel_certfile = "";
-    ssh_tunnel_password = "";
-    ssh_tunnel_passphrase = "";
-    ssh_tunnel_command = "";
-    ssh_tunnel_command_args = "";
     smartcard_pin = "";
     freerdp_log_level = "INFO";
   };

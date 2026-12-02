@@ -208,6 +208,137 @@ class WorkIdentityTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertFalse(self.log.exists())
 
+    def test_work_mcp_omitted_when_work_disabled(self):
+        packages = evaluate(
+            f'(import {ROOT}/shared/github-mcp-wrapper.nix {{ '
+            'config = { home.workProfile.enable = false; }; '
+            'pkgs = { runtimeShell = "/bin/sh"; writeShellScriptBin = name: text: { inherit name text; }; '
+            'gh = "/gh"; github-mcp-server = "/mcp"; }; }).home.packages'
+        )
+        names = [p["name"] for p in packages]
+        self.assertEqual(names, ["github-mcp-server-personal"])
+
+    def test_darwin_gh_default_account_uses_personal_when_work_disabled(self):
+        defaults = evaluate(
+            f'let m = import {ROOT}/shared/gh-default-account.nix {{ '
+            'config = { home.workProfile.enable = false; home.github.defaultAccount = "glats"; '
+            'home.github.defaultAccountFile = null; }; '
+            'lib = { mkOption = x: x; types = { str = null; nullOr = x: x; }; '
+            'escapeShellArg = builtins.toJSON; hm.dag.entryAfter = _: text: text; '
+            'mkIf = condition: attrs: if condition then attrs else {}; }; '
+            'pkgs = { stdenv.hostPlatform = { isLinux = false; isDarwin = true; }; '
+            'gh = "/gh"; coreutils = "/cu"; writeShellScript = _: text: text; }; }; '
+            'in { account = m.options.home.github.defaultAccount.default; '
+            'file = m.options.home.github.defaultAccountFile.default; }'
+        )
+        self.assertEqual(defaults, {"account": "glats", "file": None})
+
+    def test_work_opt_in_controls_linux_git_sops_gpg_and_mcps(self):
+        payload_path = os.environ.get("WORK_OPT_IN_PAYLOAD")
+        if payload_path:
+            payload = json.loads(Path(payload_path).read_text())
+            off, on = payload["off"], payload["on"]
+        else:
+            def eval_work(enabled):
+                flag = "true" if enabled else "false"
+                return evaluate(
+                    'let '
+                    f'flake = builtins.getFlake {json.dumps("path:" + str(ROOT))}; '
+                    'pkgs = flake.inputs.nixpkgs.legacyPackages.x86_64-linux; '
+                    'hm = import (flake.inputs.home-manager.outPath + "/modules"); '
+                    'sopsHm = import (flake.inputs.sops-nix.outPath + "/modules/home-manager/sops.nix"); '
+                    'cfg = (hm { '
+                    '  inherit pkgs; '
+                    '  configuration = { ... }: { '
+                    f'    imports = [ sopsHm {ROOT}/shared/sops.nix '
+                    f'      {ROOT}/shared/gpg.nix {ROOT}/shared/ai-mcps.nix '
+                    f'      {ROOT}/shared/github-mcp-wrapper.nix {ROOT}/linux/home/git.nix ]; '
+                    '    home.username = "tester"; home.homeDirectory = "/tmp/tester"; '
+                    '    home.stateVersion = "24.05"; home.enableNixpkgsReleaseCheck = false; '
+                    f'    home.workProfile.enable = {flag}; '
+                    '  }; '
+                    '}).config; '
+                    'in { '
+                    '  secretNames = builtins.attrNames cfg.sops.secrets; '
+                    '  unlockTemplate = cfg.sops.templates."gpg-unlock-keys".content; '
+                    '  gpgImport = cfg.home.activation.importGpgKeys.data; '
+                    '  mcpNames = builtins.attrNames cfg.home.ai-assets.mcps; '
+                    '  pkgNames = map (p: p.name) cfg.home.packages; '
+                    '  gitConditions = map (i: i.condition or null) cfg.programs.git.includes; '
+                    '  gitActivation = cfg.home.activation.writeGitIdentity.data; '
+                    '}'
+                )
+            off, on = eval_work(False), eval_work(True)
+
+        for secret in (
+            "identities/work_name",
+            "identities/work_email",
+            "github/work_user",
+            "github/work_account",
+            "github/work_gpg_fingerprint",
+            "github/work_gpg_key",
+        ):
+            self.assertNotIn(secret, off["secretNames"])
+        self.assertEqual(len([l for l in off["unlockTemplate"].splitlines() if l.strip()]), 1)
+        self.assertNotIn("work_gpg", off["gpgImport"])
+        self.assertNotIn("github-work", off["mcpNames"])
+        self.assertNotIn("github-mcp-server-work", off["pkgNames"])
+        self.assertNotIn("gitdir:~/Work/**", off["gitConditions"])
+        self.assertNotIn("identity-work", off["gitActivation"])
+
+        for secret in (
+            "identities/work_name",
+            "identities/work_email",
+            "github/work_user",
+            "github/work_account",
+            "github/work_gpg_fingerprint",
+            "github/work_gpg_key",
+        ):
+            self.assertIn(secret, on["secretNames"])
+        self.assertEqual(len([l for l in on["unlockTemplate"].splitlines() if l.strip()]), 2)
+        self.assertIn("github-work", on["mcpNames"])
+        self.assertIn("github-mcp-server-work", on["pkgNames"])
+        self.assertIn("gitdir:~/Work/**", on["gitConditions"])
+
+    def test_darwin_work_disabled_omits_work_git_and_sops(self):
+        payload_path = os.environ.get("WORK_OPT_IN_PAYLOAD")
+        if payload_path:
+            darwin_off = json.loads(Path(payload_path).read_text())["darwinOff"]
+        else:
+            darwin_off = evaluate(
+                'let '
+                f'flake = builtins.getFlake {json.dumps("path:" + str(ROOT))}; '
+                'pkgs = flake.inputs.nixpkgs.legacyPackages.x86_64-linux; '
+                'hm = import (flake.inputs.home-manager.outPath + "/modules"); '
+                'sopsHm = import (flake.inputs.sops-nix.outPath + "/modules/home-manager/sops.nix"); '
+                'cfg = (hm { '
+                '  inherit pkgs; '
+                '  extraSpecialArgs = { githubUser = null; }; '
+                '  configuration = { ... }: { '
+                f'    imports = [ sopsHm {ROOT}/shared/sops.nix '
+                f'      {ROOT}/shared/gpg.nix {ROOT}/shared/ai-mcps.nix '
+                f'      {ROOT}/shared/github-mcp-wrapper.nix {ROOT}/darwin/home/git.nix ]; '
+                '    home.username = "tester"; home.homeDirectory = "/tmp/tester"; '
+                '    home.stateVersion = "24.05"; home.enableNixpkgsReleaseCheck = false; '
+                '    home.workProfile.enable = false; '
+                '  }; '
+                '}).config; '
+                'in { '
+                '  secretNames = builtins.attrNames cfg.sops.secrets; '
+                '  templateNames = builtins.attrNames cfg.sops.templates; '
+                '  gitPaths = map (i: i.path or null) cfg.programs.git.includes; '
+                '  gitActivation = cfg.home.activation.writeGitIdentity.data; '
+                '}'
+            )
+
+        self.assertNotIn("git-work-user", darwin_off["templateNames"])
+        self.assertIn("~/.config/git/identity-personal", darwin_off["gitPaths"])
+        self.assertIn("~/.config/git/signing-personal", darwin_off["gitPaths"])
+        self.assertNotIn("~/.config/git/identity-work", darwin_off["gitPaths"])
+        self.assertNotIn("~/.config/git/signing-work", darwin_off["gitPaths"])
+        self.assertNotIn("work_name", darwin_off["gitActivation"])
+        self.assertNotIn("work_gpg_fingerprint", darwin_off["gitActivation"])
+
 
 if __name__ == "__main__":
     unittest.main()

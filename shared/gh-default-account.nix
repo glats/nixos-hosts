@@ -5,16 +5,19 @@
   ...
 }:
 
+let
+  workEnabled = config.home.workProfile.enable or false;
+in
 {
   options.home.github.defaultAccount = lib.mkOption {
     type = lib.types.str;
-    default = if pkgs.stdenv.hostPlatform.isDarwin then "" else "glats";
+    default = if pkgs.stdenv.hostPlatform.isDarwin && workEnabled then "" else "glats";
     description = ''
       Existing github.com `gh` login selected as the active account
-      after Home Manager activation. The default is the work account
-      on Darwin hosts and the personal account on Linux hosts, so
-      rog/t14/thinkcentre activate as `glats`. An empty account on Darwin
-      selects the work account from `home.github.defaultAccountFile`.
+      after Home Manager activation. Defaults to the personal account
+      (`glats`) unless `home.workProfile.enable` is set on a Darwin host,
+      in which case an empty account selects the work account from
+      `home.github.defaultAccountFile`.
 
       This option is a host policy, not an authentication option. It
       only changes the active marker via `gh auth switch`; the
@@ -37,7 +40,7 @@
   options.home.github.defaultAccountFile = lib.mkOption {
     type = lib.types.nullOr lib.types.str;
     default =
-      if pkgs.stdenv.hostPlatform.isDarwin && config.home.github.defaultAccount == "" then
+      if pkgs.stdenv.hostPlatform.isDarwin && workEnabled && config.home.github.defaultAccount == "" then
         config.sops.secrets."github/work_account".path
       else
         null;

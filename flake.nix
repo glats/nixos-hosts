@@ -473,7 +473,7 @@
 
       checks.x86_64-linux.work-identity = import ./checks/work-identity {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        inherit self;
+        inherit inputs self;
       };
 
       nixosConfigurations = {

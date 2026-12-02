@@ -2,6 +2,7 @@
   config,
   lib,
   primaryUser,
+  host,
   ...
 }:
 
@@ -15,7 +16,7 @@ let
 in
 {
   sops.secrets."nix-cache/netrc" = {
-    sopsFile = ../../secrets/host/macm5/nix-cache.yaml;
+    sopsFile = ../../secrets/host + "/${host}/nix-cache.yaml";
     mode = "0440";
     owner = primaryUser;
   };

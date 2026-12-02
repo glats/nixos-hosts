@@ -17,7 +17,7 @@ credentials.json
 
 # Corporate CA cert (extracted from Apple SecTrust, never committed)
 certs/corporate-ca.crt
-certs/netskope-*.crt
+certs/corporate-proxy-*.crt
 
 # Git worktrees
 .worktrees/
@@ -45,6 +45,8 @@ backup/
 # SDD artifacts (external workflow)
 sdd/
 odd/tasks/work-identity-privacy.md
+odd/tasks/public-work-data-erasure.md
+odd/tasks/work-separation.md
 
 # Local omarchy-nix checkout (used for in-repo flake input while the
 # boundary-fix commit is still unpushed; safe to remove after push).

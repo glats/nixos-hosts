@@ -29,7 +29,7 @@ let
         touch "$HOME/Applications/Edge Home.app" 2>/dev/null || true
       fi
 
-      exec '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --proxy-server=http://127.0.0.1:2080 --proxy-${"by" + "pass"}-list='localhost;127.0.0.1;::1' "$@"
+      exec '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --proxy-server=http://127.0.0.1:2080 --proxy-bypass-list='localhost;127.0.0.1;::1' "$@"
       EOF
       chmod +x "$out/Edge Home.app/Contents/MacOS/launch"
 

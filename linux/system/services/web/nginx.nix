@@ -544,7 +544,7 @@ in
           '';
         };
 
-        locations."/ed59280aa562f4b7eba4519e3c316e24" = {
+        locations.${(import ../../../../shared/home-link.nix).wsPath} = {
           proxyPass = "http://127.0.0.1:4011";
           proxyWebsockets = true;
           extraConfig = ''
@@ -557,8 +557,8 @@ in
         extraConfig = ''
           # G12: nginx-generated 404s (guarded WS path above + stray
           # paths) must present the cover page, never a bare nginx error
-          # page. Upstream (sing-box) responses pass through unchanged —
-          # proxy_intercept_errors stays off — so the tunnel is unaffected.
+          # page. Upstream (home link server) responses pass through unchanged —
+          # proxy_intercept_errors stays off — so the relay is unaffected.
           error_page 404 /index.html;
 
           ${secHeaders "DENY"}

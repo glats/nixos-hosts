@@ -4,8 +4,8 @@ let
   members = {
     macm5 = {
       user = "juan";
-      publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGX9n6Xva9Lpuf4Fn4rTqLl+3zbfSN2jzJQW7V54J1mu juan@CLFTCLGV2FHWW0W-lan";
-      comment = "juan@CLFTCLGV2FHWW0W-lan";
+      publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGX9n6Xva9Lpuf4Fn4rTqLl+3zbfSN2jzJQW7V54J1mu juan@macm5-lan";
+      comment = "juan@macm5-lan";
       fingerprint = "SHA256:dGchDHoVqgTTvF7PafEYb4aRJaaGYxryV0Cpmq+DQdg";
       verifiedOn = "2026-09-16";
       hostName = "macm5.lan";

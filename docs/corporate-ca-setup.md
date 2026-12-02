@@ -1,6 +1,6 @@
 # Corporate CA Setup — New Machine
 
-The corporate network uses a Netskope MITM proxy that intercepts all
+The corporate network uses a corporate TLS-inspection proxy that intercepts all
 HTTPS traffic. Nix-built programs (curl, git, nvim-treesitter) don't trust
 the proxy's CA by default because they use the Nix-bundled Mozilla CA store
 rather than macOS Keychain.
@@ -11,24 +11,24 @@ programs on a new macOS machine.
 ## Quick Reference
 
 ```bash
-# 1. Extract corporate CA from the proxy
-docs/scripts/extract-corporate-ca.sh > certs/corporate-ca.crt
+# 1. Extract corporate CA from the macOS System keychain
+scripts/extract-corporate-ca.sh "<ca-common-name>"
 
-# 2. The CA is already wired in hosts/macm5/default.nix via corporateCaBundle
-#    Just deploy:
+# 2. Wire NIX_SSL_CERT_FILE in the private macOS layer (nix-macos), then deploy:
 nixos-build
 ```
 
 ## How It Works
 
-`hosts/macm5/default.nix` defines a `corporateCaBundle` derivation that
-combines the Mozilla CA bundle (`pkgs.cacert`) with the Netskope corporate
-CA certificate into a single file. The `NIX_SSL_CERT_FILE` environment
-variable points to this combined bundle.
+The private macOS layer (`nix-macos`, `modules/darwin-work.nix`) defines a
+`corporateCaBundle` derivation that combines the Mozilla CA bundle
+(`pkgs.cacert`) with the corporate CA certificate into a single file and sets
+`environment.variables.NIX_SSL_CERT_FILE` to this combined bundle. Public
+`hosts/macm5/default.nix` stays free of corporate keychain queries.
 
 ```
-Mozilla CA (121 certs) + Netskope CA (1 cert) → 122-cert bundle
-                                                    ↓
+Mozilla CA (121 certs) + corporate CA (1 cert) → 122-cert bundle
+                                                        ↓
                               NIX_SSL_CERT_FILE → /nix/store/.../ca-bundle.crt
 ```
 
@@ -49,8 +49,8 @@ nix-darwin's activation script silently skips it (outputs `[ssl/certs/ca-certifi
 On a machine connected to the corporate network, run:
 
 ```bash
-# Interactive — prompts for sudo password for network diagnostics
-docs/scripts/extract-corporate-ca.sh
+# Pass the corporate CA common name from System.keychain
+scripts/extract-corporate-ca.sh "<ca-common-name>"
 ```
 
 Or manually with openssl:
@@ -71,7 +71,7 @@ Verify the extracted cert:
 openssl x509 -in certs/corporate-ca.crt -noout -subject -issuer
 # Example only; the actual subject depends on your organization:
 #   subject=CN = ca.company.example
-#   issuer=CN = certadmin, O = Netskope Inc.
+#   issuer=CN = <proxy CA name>, O = <corporate proxy vendor>
 ```
 
 ### 2. Verify the Combined Bundle
@@ -79,8 +79,8 @@ openssl x509 -in certs/corporate-ca.crt -noout -subject -issuer
 Before deploying, you can test locally:
 
 ```bash
-# Build the combined bundle via Nix eval
-nix eval --raw .#darwinConfigurations.macm5.config.environment.variables.NIX_SSL_CERT_FILE
+# Inspect the combined bundle from the private nix-macos flake
+nix eval --raw '/Users/juan/.config/nix-macos#darwinConfigurations.macm5.config.environment.variables.NIX_SSL_CERT_FILE'
 
 # Or manually combine for a quick test
 cat $(nix-build -A cacert '<nixpkgs>')/etc/ssl/certs/ca-bundle.crt \
@@ -127,9 +127,9 @@ If the new machine needs a different host entry in `flake.nix`:
 1. Create `hosts/<hostname>/default.nix` — copy `hosts/macm5/default.nix` as
    a starting point
 2. Add the host to `flake.nix` under `darwinConfigurations`
-3. The `corporateCaBundle` + `NIX_SSL_CERT_FILE` block should be copied to
-   the new host's `default.nix`
-4. Run `nixos-build` and select the new host configuration
+3. Wire `corporateCaBundle` + `NIX_SSL_CERT_FILE` in the private `nix-macos`
+   layer (`modules/darwin-work.nix`) rather than in public `hosts/<hostname>/default.nix`
+4. Run `nixos-build` against the private flake for the new host configuration
 
 ## Troubleshooting
 
@@ -142,7 +142,7 @@ If the new machine needs a different host entry in `flake.nix`:
 
 ## Certificate Rotation
 
-The Netskope proxy rotates its CA certificate periodically (~90 days). When
+The corporate proxy rotates its CA certificate periodically (~90 days). When
 this happens:
 
 1. Extract the new CA on any corporate-connected machine
@@ -155,6 +155,6 @@ does not move or delete an existing certificate.
 
 ## Files
 
-- `certs/corporate-ca.crt` — The local corporate MITM CA certificate
-- `hosts/macm5/default.nix` — Contains `corporateCaBundle` + `NIX_SSL_CERT_FILE`
-- `docs/scripts/extract-corporate-ca.sh` — Automated extraction script
+- `certs/corporate-ca.crt` — Optional local corporate MITM CA certificate (gitignored)
+- `nix-macos` (`modules/darwin-work.nix`) — Private module that builds `corporateCaBundle` and sets `NIX_SSL_CERT_FILE`
+- `scripts/extract-corporate-ca.sh` — Parameterized extraction script (`<ca-common-name>`)

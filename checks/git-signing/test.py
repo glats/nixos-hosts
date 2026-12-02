@@ -266,10 +266,16 @@ class GitSigningTests(unittest.TestCase):
             entry for entry in entries
             if entry["condition"] == "gitdir:~/.config/nix/**"
         ]
-        self.assertNotIn(
+        self.assertIn(
             "~/.config/git/signing-personal",
             [entry["path"] for entry in nix_entries],
         )
+        nix_fallback = [
+            entry for entry in nix_entries
+            if "user" in entry["contents"]
+        ]
+        self.assertEqual(len(nix_fallback), 1)
+        self.assertFalse(FINGERPRINT_PATTERN.fullmatch(nix_fallback[0]["contents"]["user"]["signingKey"]))
 
     def test_git_resolves_personal_and_work_signing_keys(self):
         home = Path(tempfile.mkdtemp(dir=self.scratch.name))
@@ -294,7 +300,7 @@ class GitSigningTests(unittest.TestCase):
         other = self.make_repo(home / "other")
 
         self.assertEqual(self.git_config(home, projects, "user.signingkey"), (0, PERSONAL_KEY))
-        self.assertEqual(self.git_config(home, nix_config, "user.signingkey"), (0, WORK_KEY))
+        self.assertEqual(self.git_config(home, nix_config, "user.signingkey"), (0, PERSONAL_KEY))
         self.assertEqual(self.git_config(home, other, "user.signingkey"), (0, WORK_KEY))
 
     def test_missing_runtime_signing_key_fails_closed(self):
@@ -485,6 +491,41 @@ class GitSigningTests(unittest.TestCase):
             code, selector = self.git_config(home, unavailable, "user.signingkey")
             self.assertEqual(code, 0)
             self.assertEqual(selector, "=unavailable-signing-key")
+
+            if platform == "darwin":
+                nix_repo = self.make_repo(home / ".config" / "nix")
+                self.assertEqual(self.git_config(home, nix_repo, "user.signingkey"), (0, PERSONAL_KEY))
+                commit, invoked = self.commit_probe(home, nix_repo, log)
+                self.assertEqual(commit.returncode, 0, commit.stderr)
+                self.assertTrue(invoked, "darwin ~/.config/nix must still reach gpg")
+
+    def test_darwin_nix_config_missing_personal_key_fails_closed(self):
+        home = Path(tempfile.mkdtemp(dir=self.scratch.name))
+        self.addCleanup(shutil.rmtree, home, ignore_errors=True)
+        evaluated = evaluate("darwin", home)
+        self.write_secrets(home, {
+            "personal_name": "Personal\n",
+            "personal_email": "p@example.com\n",
+            "work_name": "Work\n",
+            "work_email": "w@example.com\n",
+        }, folder="identities")
+        self.write_secrets(home, {
+            "work_gpg_fingerprint": WORK_KEY + "\n",
+        })
+        fake, log = self.fake_gpg(Path(self.scratch.name) / "darwin-nix-fail-closed")
+        self.install_config(home, evaluated, gpg_program=fake)
+        result = self.run_activation(
+            home, self.activation_with_fake_gpg(evaluated, fake)
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        nix_repo = self.make_repo(home / ".config" / "nix")
+        self.assertEqual(
+            self.git_config(home, nix_repo, "user.signingkey"),
+            (0, "=unavailable-signing-key"),
+        )
+        commit, invoked = self.commit_probe(home, nix_repo, log)
+        self.assertNotEqual(commit.returncode, 0)
+        self.assertFalse(invoked, "missing personal key must not fall back to work key")
 
     def test_signing_activation_waits_for_late_fingerprints(self):
         home = self.home

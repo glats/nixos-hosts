@@ -12,45 +12,24 @@ let
 in
 {
   options.services.ssh-relay = {
-    enable = lib.mkEnableOption "the manual macm5 wstunnel SSH relay client";
+    enable = lib.mkEnableOption "the manual macm5 SSH relay client";
 
     headersFile = lib.mkOption {
       type = lib.types.str;
       default = "${defaultCredentialDir}/headers";
-      description = "Runtime-only wstunnel HTTP header file owned by the Mac user.";
+      readOnly = true;
+      description = "Runtime-only HTTP header file owned by the Mac user.";
     };
 
     authorizationFile = lib.mkOption {
       type = lib.types.str;
       default = "${defaultCredentialDir}/authorization";
+      readOnly = true;
       description = "Regular user-owned relay-token staging path populated after sops materialization.";
     };
   };
 
   config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = cfg.headersFile != "";
-        message = "services.ssh-relay requires a provisioned headersFile";
-      }
-      {
-        assertion = cfg.headersFile == "${defaultCredentialDir}/headers";
-        message = "services.ssh-relay headersFile must use the relayctl-managed path";
-      }
-      {
-        assertion = !lib.hasPrefix builtins.storeDir cfg.headersFile;
-        message = "services.ssh-relay headersFile must remain outside the Nix store";
-      }
-      {
-        assertion = cfg.authorizationFile == "${defaultCredentialDir}/authorization";
-        message = "services.ssh-relay authorizationFile must use the relayctl-managed path";
-      }
-      {
-        assertion = !lib.hasPrefix builtins.storeDir cfg.authorizationFile;
-        message = "services.ssh-relay authorizationFile must remain outside the Nix store";
-      }
-    ];
-
     sops.secrets."ssh-relay/authorization" = {
       sopsFile = ../../secrets/shared/ssh-relay.yaml;
       key = "ssh-relay/authorization";
@@ -63,7 +42,7 @@ in
         ProgramArguments = [
           "${pkgs.nixos-scripts}/bin/relay-client"
           "${cfg.headersFile}"
-          "${pkgs.wstunnel-relay}/bin/wstunnel"
+          "${pkgs.relay-transport}/bin/relay-transport"
         ];
         KeepAlive = false;
         RunAtLoad = false;
