@@ -89,20 +89,20 @@ let
         ];
       };
       roles = {
-        gentle-orchestrator = "anthropic/claude-opus-5-5";
+        gentle-orchestrator = "anthropic/claude-sonnet-5-5";
         gentle-ai-explore = "ollama-cloud/deepseek-v4-pro";
         gentle-ai-worker = "ollama-cloud/minimax-m3.1-flash";
         gentle-ai-verify = "openai/gpt-6.2-sol";
-        jd-judge-a = "openai/gpt-6.2-sol";
+        jd-judge-a = "anthropic/claude-sonnet-5-5";
         jd-judge-b = "openai/gpt-6.2-sol";
         jd-fix-agent = "ollama-cloud/minimax-m3.1-flash";
-        review-readability = "openai/gpt-6.2-sol";
-        review-refuter = "openai/gpt-6.2-sol";
-        review-reliability = "openai/gpt-6.2-sol";
-        review-resilience = "openai/gpt-6.2-sol";
-        review-risk = "openai/gpt-6.2-sol";
-        review-validator = "openai/gpt-6.2-sol";
-        neutral = "anthropic/claude-opus-5-5";
+        review-readability = "ollama-cloud/deepseek-v4-pro";
+        review-refuter = "ollama-cloud/deepseek-v4-pro";
+        review-reliability = "ollama-cloud/deepseek-v4-pro";
+        review-resilience = "ollama-cloud/deepseek-v4-pro";
+        review-risk = "anthropic/claude-sonnet-5-5";
+        review-validator = "ollama-cloud/deepseek-v4-pro";
+        neutral = "anthropic/claude-sonnet-5-5";
       };
     }
     {
