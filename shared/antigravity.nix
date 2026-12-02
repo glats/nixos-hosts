@@ -150,6 +150,10 @@ let
         headers = withoutEnvPlaceholders mcp.headers;
       }
   ) enabledMcps;
+  browserMcpServer = {
+    command = "${cfg.browserMcp.package}/bin/mcp-server-browsermcp";
+    args = [ ];
+  };
 in
 {
   imports = [ ./ai-assets.nix ];
@@ -179,6 +183,18 @@ in
         '';
       }
     ) permissionDefaults;
+    browserMcp = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable the pinned BrowserMCP server as an Antigravity CLI MCP.";
+      };
+      package = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.browsermcp-v2;
+        description = "Pinned BrowserMCP package.";
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -198,7 +214,11 @@ in
       recursive = true;
     };
     home.file.".gemini/config/mcp_config.json".text = builtins.toJSON {
-      mcpServers = antigravityMcpServers;
+      mcpServers =
+        antigravityMcpServers
+        // lib.optionalAttrs (cfg.browserMcp.enable && !(allMcps ? browsermcp)) {
+          browsermcp = browserMcpServer;
+        };
     };
     home.file.".gemini/config/skills.json".text = builtins.toJSON {
       entries = [ { path = "${config.home.homeDirectory}/.agents/skills"; } ];
