@@ -28,6 +28,7 @@
     ../../linux/system/hardware/amd-laptop.nix
     ../../linux/system/hardware/keyring.nix
     ../../linux/system/hardware/openlogi.nix
+    ../../linux/system/hardware/ddc.nix
 
     ../../linux/system/networking/openssh.nix
     ../../linux/system/networking/netwatch.nix
