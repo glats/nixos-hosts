@@ -390,6 +390,7 @@ let
       usedProviders = lib.unique (
         map (model: (splitModel model).provider) (lib.attrValues resolvedRoles)
       );
+      usesAnthropic = lib.elem "anthropic" usedProviders;
 
       agentsJson = pkgs.writeText "gastown-agents-${name}.json" (
         builtins.toJSON {
@@ -469,9 +470,11 @@ let
           rig_settings_file="''${GASTOWN_RIG_SETTINGS_FILE-${lib.escapeShellArg rigSettingsJson}}"
           ollama_key_file="''${OLLAMA_KEY_FILE-${lib.escapeShellArg (secretPath "opencode/ollama_api_key")}}"
           nvidia_key_file="''${NVIDIA_KEY_FILE-${lib.escapeShellArg (secretPath "opencode/nvidia_api_key")}}"
-          claude_token_file="''${CLAUDE_TOKEN_FILE-${
-            lib.escapeShellArg (if cfgTown.claudeTokenFile != null then cfgTown.claudeTokenFile else "")
-          }}"
+          ${lib.optionalString usesAnthropic ''
+            claude_token_file="''${CLAUDE_TOKEN_FILE-${
+              lib.escapeShellArg (if cfgTown.claudeTokenFile != null then cfgTown.claudeTokenFile else "")
+            }}"
+          ''}
           max_polecats=${
             lib.escapeShellArg (if cfgTown.maxPolecats != null then toString cfgTown.maxPolecats else "null")
           }
@@ -496,15 +499,17 @@ let
           load_credentials() {
             load_secret OLLAMA_API_KEY "$ollama_key_file"
             load_secret NVIDIA_API_KEY "$nvidia_key_file"
-            if [ -z "''${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
-              load_secret CLAUDE_CODE_OAUTH_TOKEN "$claude_token_file"
-            fi
-            if [ -z "''${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
-              token="$(${pythonPkg}/bin/python3 ${claudeTokenLookup} || true)"
-              if [ -n "$token" ]; then
-                export CLAUDE_CODE_OAUTH_TOKEN="$token"
+            ${lib.optionalString usesAnthropic ''
+              if [ -z "''${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+                load_secret CLAUDE_CODE_OAUTH_TOKEN "$claude_token_file"
               fi
-            fi
+              if [ -z "''${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+                token="$(${pythonPkg}/bin/python3 ${claudeTokenLookup} || true)"
+                if [ -n "$token" ]; then
+                  export CLAUDE_CODE_OAUTH_TOKEN="$token"
+                fi
+              fi
+            ''}
           }
 
           preflight() {
@@ -778,7 +783,11 @@ let
       claudeTokenFile = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "File holding the Claude subscription token. When unset the desktop OpenCode credential store is read.";
+        description = ''
+          File holding the Claude subscription token, used only when an effective
+          role uses Anthropic. If neither the environment nor this file supplies
+          a token, the launcher checks the desktop OpenCode credential store.
+        '';
       };
       autostart = mkOption {
         type = types.bool;
