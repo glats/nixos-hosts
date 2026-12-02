@@ -30,7 +30,9 @@ let
   sql = lib.replaceStrings [ " " ] [ "[[:space:]]+" ] (
     lib.concatStringsSep "|" safety.destructiveSql
   );
-  hasGlob = path: lib.hasInfix "*" path || lib.hasInfix "?" path;
+  hasGlob =
+    path:
+    lib.hasInfix "*" path || lib.hasInfix "?" path || lib.hasInfix "[" path || lib.hasInfix "]" path;
   homeSensitivePaths = lib.filter (path: !(hasGlob path)) (safety.sensitivePaths ++ [ ".env" ]);
   deniedPaths = lib.unique (
     [ "/run/secrets" ]
@@ -312,6 +314,16 @@ in
       if not isinstance(previous, dict):
           raise SystemExit("The Antigravity managed-rule marker must be a JSON object.")
 
+      def previous_rules(action):
+          rules = previous.get(action, [])
+          if isinstance(rules, list) and all(isinstance(rule, str) for rule in rules):
+              return rules
+          return []
+
+      malformed = [
+          action for action in sorted(previous) if previous.get(action) != previous_rules(action)
+      ]
+
       def stale_rule(rule):
           match = re.fullmatch(r"(read_file|write_file)\((.*)\)", rule.strip())
           if match is None:
@@ -325,9 +337,8 @@ in
       for action in sorted(previous):
           stale = [
               rule
-              for rule in previous.get(action, [])
-              if isinstance(rule, str)
-              and rule not in managed.get(action, [])
+              for rule in previous_rules(action)
+              if rule not in managed.get(action, [])
               and stale_rule(rule)
               and rule in permissions.get(action, [])
           ]
@@ -340,10 +351,8 @@ in
               action,
               [
                   rule
-                  for rule in previous.get(action, [])
-                  if isinstance(rule, str)
-                  and rule not in managed.get(action, [])
-                  and rule in permissions.get(action, [])
+                  for rule in previous_rules(action)
+                  if rule not in managed.get(action, []) and rule in permissions.get(action, [])
               ],
           )
           for action in sorted(previous)
@@ -355,6 +364,13 @@ in
           updated["agentMode"] = defaults["agentMode"]
       content = json.dumps(updated, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
       marker_content = json.dumps(managed, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+      for action in malformed:
+          print(
+              f"warning: the Antigravity managed-rule marker has a malformed permissions.{action} entry; "
+              "leaving the matching settings rules untouched.",
+              file=sys.stderr,
+          )
 
       for action, removed in pruned:
           print(
