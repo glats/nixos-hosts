@@ -23,8 +23,16 @@
       },
       "managed-writing-task": {
         "read": "allow",
-        "edit": "allow",
-        "write": "allow",
+        "edit": {
+          "*": "allow",
+          "**/.local/state/gastown/**": "deny",
+          ".local/state/gastown/**": "deny"
+        },
+        "write": {
+          "*": "allow",
+          "**/.local/state/gastown/**": "deny",
+          ".local/state/gastown/**": "deny"
+        },
         "external_directory": {
           "/**": "deny"
         },

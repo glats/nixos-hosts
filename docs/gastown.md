@@ -129,7 +129,10 @@ failure is surfaced explicitly by `gt-bridge status`.
 
 ### Guardrails, and what they really stop
 
-The boundary is honest about its own strength.
+Open the application repository in OpenCode, not a location inside
+`~/.local/state/gastown/`. From inside that state directory, OpenCode can pass
+project-relative edit paths that do not carry the Gastown prefix, so the static
+edit rules cannot identify them.
 
 | Mechanism | What it stops | What it does not stop |
 | --- | --- | --- |

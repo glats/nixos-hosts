@@ -52,6 +52,86 @@ let
       ]) safety.pushForceClusters
     );
 
+  gastownUnitPatterns = [
+    "gastown-*"
+    "gts-*"
+  ];
+
+  systemctlMutatingVerbs = [
+    "disable"
+    "disable-runtime"
+    "edit"
+    "enable"
+    "enable-runtime"
+    "kill"
+    "link"
+    "mask"
+    "mask-runtime"
+    "preset"
+    "reenable"
+    "reload"
+    "reload-or-restart"
+    "restart"
+    "set-property"
+    "start"
+    "stop"
+    "try-reload-or-restart"
+    "try-restart"
+    "unlink"
+    "unmask"
+    "unmask-runtime"
+  ];
+
+  commandPathPrefixes = [
+    ""
+    "*/"
+  ];
+
+  gastownDenyPatterns = [
+    "gastown-campaign-start"
+    "gastown-campaign-start *"
+    "gastown-run"
+    "gastown-run *"
+    "gastown-town-start*"
+    "gt config"
+    "gt config *"
+    "gt daemon"
+    "gt daemon *"
+    "gt down"
+    "gt down *"
+    "gt polecat nuke"
+    "gt polecat nuke *"
+    "gt sling *--agent*"
+    "gt up*"
+    "systemd-run *gastown*"
+    "systemd-run *gts-*"
+    "*/systemd-run *gastown*"
+    "*/systemd-run *gts-*"
+  ]
+  ++ concatMap (
+    verb:
+    concatMap (
+      prefix: map (unit: "${prefix}systemctl --user ${verb} ${unit}") gastownUnitPatterns
+    ) commandPathPrefixes
+  ) systemctlMutatingVerbs;
+
+  gastownReadOnlyPatterns = [
+    "gastown-run campaign status"
+    "gastown-run campaign status *"
+    "gastown-run doctor"
+    "gastown-run doctor *"
+    "gastown-run status"
+    "gastown-run status *"
+    "gastown-run swarm check"
+    "gastown-run swarm check *"
+    "gastown-run swarm status"
+    "gastown-run swarm status *"
+    "gastown-run swarm usage"
+    "gastown-run swarm usage *"
+  ];
+
+  gastownRules = map (rule "deny") gastownDenyPatterns ++ map (rule "allow") gastownReadOnlyPatterns;
+
   bashRules =
     recursiveRm "" safety.recursiveRmFlags
     ++ recursiveRm "sudo " safety.sudoRmFlags
@@ -85,6 +165,13 @@ let
   }
   // genAttrs safety.sensitivePaths (_: "deny");
 
+  gastownStatePaths = [
+    "**/.local/state/gastown/**"
+    ".local/state/gastown/**"
+  ];
+
+  editPathRules = pathRules // genAttrs gastownStatePaths (_: "deny");
+
   defaultPermissions = {
     external_directory = {
       "/**" = "allow";
@@ -94,9 +181,9 @@ let
       "sops*" = "deny";
       "git commit *" = "ask";
     }
-    // listToAttrs bashRules;
+    // listToAttrs (bashRules ++ gastownRules);
     read = pathRules;
-    edit = pathRules;
+    edit = editPathRules;
   };
 in
 {
