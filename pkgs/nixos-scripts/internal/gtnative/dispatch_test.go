@@ -395,6 +395,67 @@ func TestDispatchReusesBeadsOnRetry(t *testing.T) {
 	}
 }
 
+func TestDispatchStopsWhenExistingBeadLookupFails(t *testing.T) {
+	stateDir, repoDir, docPath := dispatchFixture(t)
+	store := &beadStore{labels: map[string]string{}}
+	runner := &fakeRunner{handler: func(cmd Command) (Result, error) {
+		if cmd.Name == "git" {
+			switch cmd.Args[0] {
+			case "rev-parse":
+				return Result{Stdout: "0123456789abcdef\n"}, nil
+			case "merge-base", "fetch":
+				return Result{}, nil
+			}
+		}
+		if cmd.Name == "bd" {
+			if cmd.Args[0] == "list" {
+				return Result{ExitCode: 1, Stderr: "lookup unavailable"}, nil
+			}
+			return store.handle(cmd)
+		}
+		return Result{}, nil
+	}}
+	var stdout, stderr bytes.Buffer
+	code := Dispatch(context.Background(), runner, DispatchOptions{
+		StateDir: stateDir, Repo: repoDir, Doc: docPath, Base: "main",
+	}, &stdout, &stderr)
+	if code != ExitError || !strings.Contains(stderr.String(), "lookup unavailable") {
+		t.Errorf("exit=%d, stderr=%q; want lookup error", code, stderr.String())
+	}
+	if len(store.labels) != 0 || len(runner.ranContaining("bd create")) != 0 || len(runner.ranContaining("gt ")) != 0 {
+		t.Errorf("lookup failure still created work: stdout=%q, beads=%v", stdout.String(), store.labels)
+	}
+}
+
+func TestDispatchStopsWhenBeadLookupFails(t *testing.T) {
+	stateDir, repoDir, docPath := dispatchFixture(t)
+	runner := &fakeRunner{handler: func(cmd Command) (Result, error) {
+		if cmd.Name == "git" && cmd.Args[0] == "rev-parse" {
+			return Result{Stdout: "0123456789abcdef\n"}, nil
+		}
+		if cmd.Name == "bd" && cmd.Args[0] == "list" {
+			return Result{ExitCode: 1, Stderr: "lookup unavailable"}, nil
+		}
+		return Result{}, nil
+	}}
+
+	var stdout, stderr bytes.Buffer
+	code := Dispatch(context.Background(), runner, DispatchOptions{
+		StateDir: stateDir,
+		Repo:     repoDir,
+		Doc:      docPath,
+		Base:     "main",
+	}, &stdout, &stderr)
+	if code != ExitError || !strings.Contains(stderr.String(), "lookup unavailable") {
+		t.Errorf("exit code = %d, stderr = %q; want failure reporting the lookup error", code, stderr.String())
+	}
+	for _, cmd := range []string{"bd create", "bd dep", "gt convoy create", "gt sling"} {
+		if ran := runner.ranContaining(cmd); len(ran) != 0 {
+			t.Errorf("failed lookup still dispatched work: %v", ran)
+		}
+	}
+}
+
 func TestDispatchPreflightFailsWhenToolIsMissing(t *testing.T) {
 	stateDir, repoDir, docPath := dispatchFixture(t)
 

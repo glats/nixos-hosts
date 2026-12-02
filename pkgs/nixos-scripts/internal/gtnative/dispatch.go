@@ -183,6 +183,7 @@ func Dispatch(ctx context.Context, runner Runner, opts DispatchOptions, stdout, 
 			id, err := findBeadByLabel(ctx, runner, bin, townRoot, label)
 			if err != nil {
 				fmt.Fprintf(stderr, "gt-bridge dispatch: cannot reuse the bead of task %s: %v\n", task.ID, err)
+				return ExitError
 			} else if id != "" {
 				beadIDs[task.ID] = id
 				fmt.Fprintf(stdout, "bead: %s -> %s (reused)\n", task.ID, id)

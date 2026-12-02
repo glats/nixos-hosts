@@ -86,7 +86,10 @@ func TestDispatchFastForwardsTheMirror(t *testing.T) {
 	fake := &fakeRunner{handler: func(cmd Command) (Result, error) {
 		switch cmd.Name {
 		case "bd":
-			if cmd.Args[0] == "create" {
+			switch cmd.Args[0] {
+			case "list":
+				return Result{Stdout: "[]\n"}, nil
+			case "create":
 				return Result{Stdout: "gt-bead1\n"}, nil
 			}
 			return Result{}, nil
