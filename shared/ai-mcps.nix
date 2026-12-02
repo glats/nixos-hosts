@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   ...
 }:
@@ -77,7 +78,8 @@ in
         freeformType = types.attrs;
       }
     );
-    default = defaultMcps;
+    default =
+      if config.home.workProfile.enable then defaultMcps else removeAttrs defaultMcps [ "github-work" ];
     description = ''
       MCP (Model Context Protocol) server configurations.
       Each MCP entry defines a server that provides tools to agents.

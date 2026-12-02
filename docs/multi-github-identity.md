@@ -18,6 +18,12 @@ and `github/work_account` supplies the existing GitHub CLI login to Git credenti
 helpers, the work MCP wrapper and Darwin's default account switch. Values are read
 at runtime, not decrypted during Nix evaluation. Secret key names remain public.
 
+Hosts that must never hold work credentials set `home.workProfile.enable = false`
+(currently `t14`). That drops the work sops secrets, the `~/Work/**` Git includes,
+the work identity and signing files, the `github-mcp-server-work` wrapper and the
+`github-work` MCP entry. The default is `true`, so `macm5`, `rog` and the other hosts
+are unchanged.
+
 ## Prerequisitos
 
 - Branch: `feat/multi-github-identity`

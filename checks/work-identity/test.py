@@ -107,6 +107,7 @@ class WorkIdentityTests(unittest.TestCase):
         packages = evaluate(
             f'(import {ROOT}/shared/github-mcp-wrapper.nix {{ '
             f'config.sops.secrets."github/work_account".path = {json.dumps(str(self.account))}; '
+            'config.home.workProfile.enable = true; '
             'pkgs = { runtimeShell = "/bin/sh"; writeShellScriptBin = name: text: { inherit name text; }; '
             f'gh = {json.dumps(str(self.gh))}; github-mcp-server = {json.dumps(str(server))}; '
             '}; }).home.packages'

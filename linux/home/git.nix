@@ -7,6 +7,7 @@
 
 let
   identities = import ../../shared/git-identity.nix;
+  workEnabled = config.home.workProfile.enable;
 in
 {
   programs.git = {
@@ -31,6 +32,8 @@ in
       { path = "~/.config/git/identity-personal"; }
       { path = "~/.config/git/signing-personal"; }
       { contents.credential = identities.mkCredential pkgs.gh "glats"; }
+    ]
+    ++ lib.optionals workEnabled [
       {
         condition = "gitdir:~/Work/**";
         path = "~/.config/git/identity-work";
@@ -76,9 +79,11 @@ in
     _write_identity "personal" \
       "${config.sops.secrets."identities/personal_name".path}" \
       "${config.sops.secrets."identities/personal_email".path}"
-    _write_identity "work" \
-      "${config.sops.secrets."identities/work_name".path}" \
-      "${config.sops.secrets."identities/work_email".path}"
+    ${lib.optionalString workEnabled ''
+      _write_identity "work" \
+        "${config.sops.secrets."identities/work_name".path}" \
+        "${config.sops.secrets."identities/work_email".path}"
+    ''}
     ${identities.mkSigningIdentity {
       gpgProgram = "${pkgs.gnupg}/bin/gpg";
       guardProgram = "${pkgs.coreutils}/bin/false";
@@ -87,6 +92,8 @@ in
           scope = "personal";
           fingerprint = config.sops.secrets."github/personal_gpg_fingerprint".path;
         }
+      ]
+      ++ lib.optionals workEnabled [
         {
           scope = "work";
           fingerprint = config.sops.secrets."github/work_gpg_fingerprint".path;

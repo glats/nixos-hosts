@@ -51,7 +51,7 @@ let
 in
 {
   home.packages = [
-    githubMcpServerWork
     githubMcpServerPersonal
-  ];
+  ]
+  ++ (if config.home.workProfile.enable then [ githubMcpServerWork ] else [ ]);
 }
