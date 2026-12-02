@@ -7,7 +7,7 @@
 }:
 
 let
-  wsPath = "/ed59280aa562f4b7eba4519e3c316e24";
+  inherit (import ../../shared/home-link.nix) wsPath;
 
   cfg = config.link;
 

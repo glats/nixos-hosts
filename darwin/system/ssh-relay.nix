@@ -17,12 +17,14 @@ in
     headersFile = lib.mkOption {
       type = lib.types.str;
       default = "${defaultCredentialDir}/headers";
+      readOnly = true;
       description = "Runtime-only HTTP header file owned by the Mac user.";
     };
 
     authorizationFile = lib.mkOption {
       type = lib.types.str;
       default = "${defaultCredentialDir}/authorization";
+      readOnly = true;
       description = "Regular user-owned relay-token staging path populated after sops materialization.";
     };
   };
@@ -34,16 +36,8 @@ in
         message = "services.ssh-relay requires a provisioned headersFile";
       }
       {
-        assertion = cfg.headersFile == "${defaultCredentialDir}/headers";
-        message = "services.ssh-relay headersFile must use the relayctl-managed path";
-      }
-      {
         assertion = !lib.hasPrefix builtins.storeDir cfg.headersFile;
         message = "services.ssh-relay headersFile must remain outside the Nix store";
-      }
-      {
-        assertion = cfg.authorizationFile == "${defaultCredentialDir}/authorization";
-        message = "services.ssh-relay authorizationFile must use the relayctl-managed path";
       }
       {
         assertion = !lib.hasPrefix builtins.storeDir cfg.authorizationFile;

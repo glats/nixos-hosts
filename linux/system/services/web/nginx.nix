@@ -544,7 +544,7 @@ in
           '';
         };
 
-        locations."/ed59280aa562f4b7eba4519e3c316e24" = {
+        locations.${(import ../../../../shared/home-link.nix).wsPath} = {
           proxyPass = "http://127.0.0.1:4011";
           proxyWebsockets = true;
           extraConfig = ''

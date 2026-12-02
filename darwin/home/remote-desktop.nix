@@ -128,7 +128,7 @@ let
             args[n++] = "/network:auto";
             args[n++] = "/sound:sys:mac";
             args[n++] = "/clipboard";
-            args[n++] = "/drive:mac-public,/Users/juan/Public";
+            args[n++] = "/drive:mac-public,${config.home.homeDirectory}/Public";
             args[n++] = "-wallpaper";
             args[n++] = "-themes";
             args[n++] = "-fonts";

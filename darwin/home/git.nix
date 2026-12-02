@@ -72,6 +72,17 @@ in
         condition = "gitdir:~/Projects/**";
         path = "~/.config/git/signing-personal";
       }
+      {
+        condition = "gitdir:~/.config/nix/**";
+        contents = {
+          user.signingKey = identities.signingKeyFallback;
+          commit.gpgsign = true;
+        };
+      }
+      {
+        condition = "gitdir:~/.config/nix/**";
+        path = "~/.config/git/signing-personal";
+      }
     ];
   };
 

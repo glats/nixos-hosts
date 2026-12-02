@@ -20,7 +20,7 @@ Add these five exact Nix-source public lines to the phone user's
 `~/.ssh/authorized_keys` for `glats`:
 
 ```text
-ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGX9n6Xva9Lpuf4Fn4rTqLl+3zbfSN2jzJQW7V54J1mu juan@CLFTCLGV2FHWW0W-lan
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGX9n6Xva9Lpuf4Fn4rTqLl+3zbfSN2jzJQW7V54J1mu juan@macm5-lan
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID47wBmPxBXhRq8uxOABpd+G72Gyizn+hDU/B5Z6xAkT glats@rog-lan
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKSehpAzNhKa87/oag3V60HqcmO4/ix6IbOjyXEQM8s6 glats@thinkcentre-lan
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILjmQmDCgrLLPpd9dpvWnB2Uqi25kTvj9Bycp0rKQt+R glats@t14-lan
@@ -57,7 +57,7 @@ Host samsung
     IdentityFile ~/.ssh/id_ed25519_lan
     IdentitiesOnly yes
 Host macm5
-    HostName CLFTCLGV2FHWW0W.local
+    HostName macm5.local
     User juan
     IdentityFile ~/.ssh/id_ed25519_lan
     IdentitiesOnly yes

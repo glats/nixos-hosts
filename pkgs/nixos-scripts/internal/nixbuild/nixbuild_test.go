@@ -341,7 +341,7 @@ func TestParseArgs(t *testing.T) {
 }
 
 func TestResolveHost(t *testing.T) {
-	physical := func() (string, error) { return "CLFTCLGV2FHWW0W", nil }
+	physical := func() (string, error) { return "workstation-01", nil }
 	noOverride := func(string) string { return "" }
 
 	if got := ResolveHost(true, noOverride, physical); got != "macm5" {
@@ -355,7 +355,7 @@ func TestResolveHost(t *testing.T) {
 	}, physical); got != "mact2" {
 		t.Fatalf("Darwin override = %q, want mact2", got)
 	}
-	if got := ResolveHost(false, noOverride, physical); got != "CLFTCLGV2FHWW0W" {
+	if got := ResolveHost(false, noOverride, physical); got != "workstation-01" {
 		t.Fatalf("Linux hostname = %q, want physical hostname", got)
 	}
 }

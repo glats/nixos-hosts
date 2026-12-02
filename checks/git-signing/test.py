@@ -266,10 +266,16 @@ class GitSigningTests(unittest.TestCase):
             entry for entry in entries
             if entry["condition"] == "gitdir:~/.config/nix/**"
         ]
-        self.assertNotIn(
+        self.assertIn(
             "~/.config/git/signing-personal",
             [entry["path"] for entry in nix_entries],
         )
+        nix_fallback = [
+            entry for entry in nix_entries
+            if "user" in entry["contents"]
+        ]
+        self.assertEqual(len(nix_fallback), 1)
+        self.assertFalse(FINGERPRINT_PATTERN.fullmatch(nix_fallback[0]["contents"]["user"]["signingKey"]))
 
     def test_git_resolves_personal_and_work_signing_keys(self):
         home = Path(tempfile.mkdtemp(dir=self.scratch.name))
@@ -294,7 +300,7 @@ class GitSigningTests(unittest.TestCase):
         other = self.make_repo(home / "other")
 
         self.assertEqual(self.git_config(home, projects, "user.signingkey"), (0, PERSONAL_KEY))
-        self.assertEqual(self.git_config(home, nix_config, "user.signingkey"), (0, WORK_KEY))
+        self.assertEqual(self.git_config(home, nix_config, "user.signingkey"), (0, PERSONAL_KEY))
         self.assertEqual(self.git_config(home, other, "user.signingkey"), (0, WORK_KEY))
 
     def test_missing_runtime_signing_key_fails_closed(self):

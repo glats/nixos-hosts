@@ -13,19 +13,6 @@
 let
   mesh = import ../../shared/ssh/lan-mesh.nix { inherit lib; };
   snes9xCore = pkgs.callPackage ../../pkgs/retroarch-snes9x { };
-
-  corporateCaBundle = pkgs.runCommand "corporate-ca-bundle" { } ''
-    mkdir -p $out/etc/ssl/certs
-
-    # Extract corporate root CA from macOS system keychain.
-    /usr/bin/security find-certificate -a -c "certadmin" -p \
-      /Library/Keychains/System.keychain > /tmp/corporate-proxy-root.crt
-
-    cat ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt /tmp/corporate-proxy-root.crt \
-      > $out/etc/ssl/certs/ca-bundle.crt
-
-    rm /tmp/corporate-proxy-root.crt
-  '';
 in
 {
   imports = [
@@ -93,7 +80,6 @@ in
   environment = {
     variables = {
       DISPLAY = ":0";
-      NIX_SSL_CERT_FILE = "${corporateCaBundle}/etc/ssl/certs/ca-bundle.crt";
       SDKROOT = "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk";
     };
     systemPackages = with pkgs; [

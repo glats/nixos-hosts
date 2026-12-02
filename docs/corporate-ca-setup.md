@@ -11,20 +11,20 @@ programs on a new macOS machine.
 ## Quick Reference
 
 ```bash
-# 1. Extract corporate CA from the proxy
-docs/scripts/extract-corporate-ca.sh > certs/corporate-ca.crt
+# 1. Extract corporate CA from the macOS System keychain
+scripts/extract-corporate-ca.sh "<ca-common-name>"
 
-# 2. The CA is already wired in hosts/macm5/default.nix via corporateCaBundle
-#    Just deploy:
+# 2. Wire NIX_SSL_CERT_FILE in the private macOS layer (nix-macos), then deploy:
 nixos-build
 ```
 
 ## How It Works
 
-`hosts/macm5/default.nix` defines a `corporateCaBundle` derivation that
-combines the Mozilla CA bundle (`pkgs.cacert`) with the corporate
-CA certificate into a single file. The `NIX_SSL_CERT_FILE` environment
-variable points to this combined bundle.
+The private macOS layer (`nix-macos`, `modules/darwin-work.nix`) defines a
+`corporateCaBundle` derivation that combines the Mozilla CA bundle
+(`pkgs.cacert`) with the corporate CA certificate into a single file and sets
+`environment.variables.NIX_SSL_CERT_FILE` to this combined bundle. Public
+`hosts/macm5/default.nix` stays free of corporate keychain queries.
 
 ```
 Mozilla CA (121 certs) + corporate CA (1 cert) → 122-cert bundle
@@ -49,8 +49,8 @@ nix-darwin's activation script silently skips it (outputs `[ssl/certs/ca-certifi
 On a machine connected to the corporate network, run:
 
 ```bash
-# Interactive — prompts for sudo password for network diagnostics
-docs/scripts/extract-corporate-ca.sh
+# Pass the corporate CA common name from System.keychain
+scripts/extract-corporate-ca.sh "<ca-common-name>"
 ```
 
 Or manually with openssl:
@@ -155,6 +155,6 @@ does not move or delete an existing certificate.
 
 ## Files
 
-- `certs/corporate-ca.crt` — The local corporate MITM CA certificate
-- `hosts/macm5/default.nix` — Contains `corporateCaBundle` + `NIX_SSL_CERT_FILE`
-- `docs/scripts/extract-corporate-ca.sh` — Automated extraction script
+- `certs/corporate-ca.crt` — Optional local corporate MITM CA certificate (gitignored)
+- `nix-macos` (`modules/darwin-work.nix`) — Private module that builds `corporateCaBundle` and sets `NIX_SSL_CERT_FILE`
+- `scripts/extract-corporate-ca.sh` — Parameterized extraction script (`<ca-common-name>`)

@@ -84,9 +84,9 @@ func cmdStop() {
 	combined := strings.ToLower(out)
 	switch {
 	case rc == 0:
-		fmt.Printf("linkctl: %s booted out — TUN down, 100%% corporate path\n", serviceName)
+		fmt.Printf("linkctl: %s booted out — TUN down, direct network path\n", serviceName)
 	case rc == 3 || strings.Contains(combined, "no such process") || strings.Contains(combined, "could not find service"):
-		fmt.Printf("linkctl: %s already stopped (nothing running — corporate path active)\n", serviceName)
+		fmt.Printf("linkctl: %s already stopped (nothing running — direct network path active)\n", serviceName)
 	default:
 		fmt.Fprintf(os.Stderr, "linkctl: bootout failed (rc=%d): %s\n", rc, strings.TrimSpace(out))
 	}
