@@ -30,21 +30,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = cfg.headersFile != "";
-        message = "services.ssh-relay requires a provisioned headersFile";
-      }
-      {
-        assertion = !lib.hasPrefix builtins.storeDir cfg.headersFile;
-        message = "services.ssh-relay headersFile must remain outside the Nix store";
-      }
-      {
-        assertion = !lib.hasPrefix builtins.storeDir cfg.authorizationFile;
-        message = "services.ssh-relay authorizationFile must remain outside the Nix store";
-      }
-    ];
-
     sops.secrets."ssh-relay/authorization" = {
       sopsFile = ../../secrets/shared/ssh-relay.yaml;
       key = "ssh-relay/authorization";

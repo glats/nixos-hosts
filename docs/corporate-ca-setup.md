@@ -79,8 +79,8 @@ openssl x509 -in certs/corporate-ca.crt -noout -subject -issuer
 Before deploying, you can test locally:
 
 ```bash
-# Build the combined bundle via Nix eval
-nix eval --raw .#darwinConfigurations.macm5.config.environment.variables.NIX_SSL_CERT_FILE
+# Inspect the combined bundle from the private nix-macos flake
+nix eval --raw '/Users/juan/.config/nix-macos#darwinConfigurations.macm5.config.environment.variables.NIX_SSL_CERT_FILE'
 
 # Or manually combine for a quick test
 cat $(nix-build -A cacert '<nixpkgs>')/etc/ssl/certs/ca-bundle.crt \
@@ -127,9 +127,9 @@ If the new machine needs a different host entry in `flake.nix`:
 1. Create `hosts/<hostname>/default.nix` — copy `hosts/macm5/default.nix` as
    a starting point
 2. Add the host to `flake.nix` under `darwinConfigurations`
-3. The `corporateCaBundle` + `NIX_SSL_CERT_FILE` block should be copied to
-   the new host's `default.nix`
-4. Run `nixos-build` and select the new host configuration
+3. Wire `corporateCaBundle` + `NIX_SSL_CERT_FILE` in the private `nix-macos`
+   layer (`modules/darwin-work.nix`) rather than in public `hosts/<hostname>/default.nix`
+4. Run `nixos-build` against the private flake for the new host configuration
 
 ## Troubleshooting
 

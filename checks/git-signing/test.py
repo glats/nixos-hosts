@@ -492,6 +492,41 @@ class GitSigningTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(selector, "=unavailable-signing-key")
 
+            if platform == "darwin":
+                nix_repo = self.make_repo(home / ".config" / "nix")
+                self.assertEqual(self.git_config(home, nix_repo, "user.signingkey"), (0, PERSONAL_KEY))
+                commit, invoked = self.commit_probe(home, nix_repo, log)
+                self.assertEqual(commit.returncode, 0, commit.stderr)
+                self.assertTrue(invoked, "darwin ~/.config/nix must still reach gpg")
+
+    def test_darwin_nix_config_missing_personal_key_fails_closed(self):
+        home = Path(tempfile.mkdtemp(dir=self.scratch.name))
+        self.addCleanup(shutil.rmtree, home, ignore_errors=True)
+        evaluated = evaluate("darwin", home)
+        self.write_secrets(home, {
+            "personal_name": "Personal\n",
+            "personal_email": "p@example.com\n",
+            "work_name": "Work\n",
+            "work_email": "w@example.com\n",
+        }, folder="identities")
+        self.write_secrets(home, {
+            "work_gpg_fingerprint": WORK_KEY + "\n",
+        })
+        fake, log = self.fake_gpg(Path(self.scratch.name) / "darwin-nix-fail-closed")
+        self.install_config(home, evaluated, gpg_program=fake)
+        result = self.run_activation(
+            home, self.activation_with_fake_gpg(evaluated, fake)
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        nix_repo = self.make_repo(home / ".config" / "nix")
+        self.assertEqual(
+            self.git_config(home, nix_repo, "user.signingkey"),
+            (0, "=unavailable-signing-key"),
+        )
+        commit, invoked = self.commit_probe(home, nix_repo, log)
+        self.assertNotEqual(commit.returncode, 0)
+        self.assertFalse(invoked, "missing personal key must not fall back to work key")
+
     def test_signing_activation_waits_for_late_fingerprints(self):
         home = self.home
         secrets = home / ".config" / "sops-nix" / "secrets"

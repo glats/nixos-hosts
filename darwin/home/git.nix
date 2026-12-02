@@ -8,6 +8,7 @@
 
 let
   identities = import ../../shared/git-identity.nix;
+  workEnabled = config.home.workProfile.enable or false;
 in
 {
   programs.git = {
@@ -32,64 +33,74 @@ in
       signByDefault = true;
     };
 
-    includes = [
-      { path = "~/.config/git/identity-work"; }
-      { path = "~/.config/git/signing-work"; }
-      {
-        contents.credential =
-          identities.mkCredentialFromFile pkgs.gh
-            config.sops.secrets."github/work_account".path;
-      }
-      {
-        condition = "gitdir:~/Projects/**";
-        path = "~/.config/git/identity-personal";
-      }
-      {
-        condition = "gitdir:~/Projects/**";
-        contents.credential = identities.mkCredential pkgs.gh "glats";
-      }
-      {
-        condition = "gitdir:~/.config/nix/**";
-        path = "~/.config/git/identity-personal";
-      }
-      {
-        condition = "gitdir:~/.config/nix/**";
-        contents.credential = identities.mkCredential pkgs.gh "glats";
-      }
-    ]
-    ++ lib.optional (githubUser == null) {
-      path = config.sops.templates."git-work-user".path;
-    }
-    ++ [
-      {
-        condition = "gitdir:~/Projects/**";
-        contents = {
-          user.signingKey = identities.signingKeyFallback;
-          commit.gpgsign = true;
-        };
-      }
-      {
-        condition = "gitdir:~/Projects/**";
-        path = "~/.config/git/signing-personal";
-      }
-      {
-        condition = "gitdir:~/.config/nix/**";
-        contents = {
-          user.signingKey = identities.signingKeyFallback;
-          commit.gpgsign = true;
-        };
-      }
-      {
-        condition = "gitdir:~/.config/nix/**";
-        path = "~/.config/git/signing-personal";
-      }
-    ];
+    includes =
+      if workEnabled then
+        [
+          { path = "~/.config/git/identity-work"; }
+          { path = "~/.config/git/signing-work"; }
+          {
+            contents.credential =
+              identities.mkCredentialFromFile pkgs.gh
+                config.sops.secrets."github/work_account".path;
+          }
+          {
+            condition = "gitdir:~/Projects/**";
+            path = "~/.config/git/identity-personal";
+          }
+          {
+            condition = "gitdir:~/Projects/**";
+            contents.credential = identities.mkCredential pkgs.gh "glats";
+          }
+          {
+            condition = "gitdir:~/.config/nix/**";
+            path = "~/.config/git/identity-personal";
+          }
+          {
+            condition = "gitdir:~/.config/nix/**";
+            contents.credential = identities.mkCredential pkgs.gh "glats";
+          }
+        ]
+        ++ lib.optional (githubUser == null) {
+          path = config.sops.templates."git-work-user".path;
+        }
+        ++ [
+          {
+            condition = "gitdir:~/Projects/**";
+            contents = {
+              user.signingKey = identities.signingKeyFallback;
+              commit.gpgsign = true;
+            };
+          }
+          {
+            condition = "gitdir:~/Projects/**";
+            path = "~/.config/git/signing-personal";
+          }
+          {
+            condition = "gitdir:~/.config/nix/**";
+            contents = {
+              user.signingKey = identities.signingKeyFallback;
+              commit.gpgsign = true;
+            };
+          }
+          {
+            condition = "gitdir:~/.config/nix/**";
+            path = "~/.config/git/signing-personal";
+          }
+        ]
+      else
+        [
+          { path = "~/.config/git/identity-personal"; }
+          { path = "~/.config/git/signing-personal"; }
+          { contents.credential = identities.mkCredential pkgs.gh "glats"; }
+        ];
   };
 
-  sops.templates."git-work-user".content = ''
-    [github]
-        user = ${config.sops.placeholder."github/work_user"}
-  '';
+  sops.templates = lib.mkIf workEnabled {
+    "git-work-user".content = ''
+      [github]
+          user = ${config.sops.placeholder."github/work_user"}
+    '';
+  };
 
   home.activation.writeGitIdentity = lib.hm.dag.entryAfter [ "writeBoundary" "sops-nix" ] ''
     _write_identity() {
@@ -114,25 +125,28 @@ in
       _email="$(cat "$_email_file")"
       printf "[user]\n    name = %s\n    email = %s\n" "$_name" "$_email" > "$_out_file"
     }
-    _write_identity "work" \
-      "${config.sops.secrets."identities/work_name".path}" \
-      "${config.sops.secrets."identities/work_email".path}"
+    ${lib.optionalString workEnabled ''
+      _write_identity "work" \
+        "${config.sops.secrets."identities/work_name".path}" \
+        "${config.sops.secrets."identities/work_email".path}"
+    ''}
     _write_identity "personal" \
       "${config.sops.secrets."identities/personal_name".path}" \
       "${config.sops.secrets."identities/personal_email".path}"
     ${identities.mkSigningIdentity {
       gpgProgram = "${pkgs.gnupg}/bin/gpg";
       guardProgram = "${pkgs.coreutils}/bin/false";
-      entries = [
-        {
+      entries =
+        lib.optional workEnabled {
           scope = "work";
           fingerprint = config.sops.secrets."github/work_gpg_fingerprint".path;
         }
-        {
-          scope = "personal";
-          fingerprint = config.sops.secrets."github/personal_gpg_fingerprint".path;
-        }
-      ];
+        ++ [
+          {
+            scope = "personal";
+            fingerprint = config.sops.secrets."github/personal_gpg_fingerprint".path;
+          }
+        ];
     }}
   '';
 }

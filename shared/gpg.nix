@@ -21,8 +21,10 @@ let
 in
 {
   home.activation.importGpgKeys = lib.hm.dag.entryAfter [ "writeBoundary" "sops-nix" ] (
-    importKey "work" config.sops.secrets."github/work_gpg_fingerprint".path
-      config.sops.secrets."github/work_gpg_key".path
+    lib.optionalString (config.home.workProfile.enable or false) (
+      importKey "work" config.sops.secrets."github/work_gpg_fingerprint".path
+        config.sops.secrets."github/work_gpg_key".path
+    )
     +
       importKey "personal" config.sops.secrets."github/personal_gpg_fingerprint".path
         config.sops.secrets."github/personal_gpg_key".path
