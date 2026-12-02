@@ -1,0 +1,10 @@
+VCP code 0x10 (Brightness                    ): current value =    70, max value =   100
+VCP code 0x12 (Contrast                      ): current value =    53, max value =   100
+VCP code 0x14 (Select color preset           ): User 1 (sl=0x0b)
+VCP code 0x16 (Video gain: Red               ): current value =    75, max value =   100
+VCP code 0x18 (Video gain: Green             ): current value =    91, max value =   100
+VCP code 0x1a (Video gain: Blue              ): current value =   100, max value =   100
+VCP code 0x6c (Video black level: Red        ): current value =    50, max value =   100
+VCP code 0x6e (Video black level: Green      ): current value =    50, max value =   100
+VCP code 0x70 (Video black level: Blue       ): current value =    50, max value =   100
+VCP code 0xdc (Display Mode                  ): User defined (sl=0x04)
