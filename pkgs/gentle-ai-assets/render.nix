@@ -3,12 +3,12 @@
   buildGoModule,
   opencode,
   gentle-ai-src,
-  vendorHash ? "sha256-YL4Slz/UuY+HEcJTW+pMphcdB6xtpam+E4uTDWifEcY=",
+  vendorHash ? "sha256-3C03I5Xt+eT73LUTJ4tUXR1h6J4U6e8EI5iXFCZt/0w=",
 }:
 
 buildGoModule {
   pname = "gentle-ai-rendered-prompts";
-  version = "5.0.0";
+  version = "5.1.0";
   src = gentle-ai-src;
   inherit vendorHash;
 

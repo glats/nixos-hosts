@@ -400,17 +400,17 @@
     "gentle-ai-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1795343206,
-        "narHash": "sha256-LOU/2In5Yy1EL1HhJanmECnz+jIZal+s8jUCLcBb8PM=",
+        "lastModified": 1795766591,
+        "narHash": "sha256-XZ2MonVony0lBLeNpg0Jky013Uq82CnHXqgUFfdU2d4=",
         "owner": "Gentleman-Programming",
         "repo": "gentle-ai",
-        "rev": "4716b3cbca158c35c3b316dbd517f54e5f240f97",
+        "rev": "d64b1c1baa22cf34d3a8da29050d57103a07cf6a",
         "type": "github"
       },
       "original": {
         "owner": "Gentleman-Programming",
         "repo": "gentle-ai",
-        "rev": "4716b3cbca158c35c3b316dbd517f54e5f240f97",
+        "rev": "d64b1c1baa22cf34d3a8da29050d57103a07cf6a",
         "type": "github"
       }
     },
