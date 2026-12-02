@@ -30,21 +30,13 @@ let
   sql = lib.replaceStrings [ " " ] [ "[[:space:]]+" ] (
     lib.concatStringsSep "|" safety.destructiveSql
   );
-  sensitivePaths = lib.unique (
-    safety.sensitivePaths
-    ++ [
-      ".env"
-      "/run/secrets"
-    ]
-    ++ map (path: "${config.home.homeDirectory}/${path}") [
-      ".env"
-      "secrets"
-      ".ssh"
-      ".credentials"
-      ".aws/credentials"
-      ".config/gh/hosts.yml"
-      ".config/gh/hosts.yaml"
-    ]
+  hasGlob = path: lib.hasInfix "*" path || lib.hasInfix "?" path;
+  homeSensitivePaths = lib.filter (path: !(hasGlob path)) (safety.sensitivePaths ++ [ ".env" ]);
+  deniedPaths = lib.unique (
+    [ "/run/secrets" ]
+    ++ map (path: "${config.home.homeDirectory}/${path}") (
+      homeSensitivePaths ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ "Library/Keychains" ]
+    )
   );
   permissionDefaults = {
     allow = [
@@ -128,7 +120,7 @@ let
       ++ lib.concatMap (path: [
         "read_file(${path})"
         "write_file(${path})"
-      ]) sensitivePaths;
+      ]) deniedPaths;
   };
   allMcps = config.home.ai-assets.mcps // config.home.ai-assets.extraMcps;
   enabledMcps = lib.filterAttrs (_name: mcp: mcp.enabled or false) allMcps;
@@ -159,7 +151,9 @@ in
   imports = [ ./ai-assets.nix ];
 
   options.home.antigravity = {
-    enable = lib.mkEnableOption "Antigravity CLI with shared rules, skills and MCP servers";
+    enable = lib.mkEnableOption "Antigravity CLI with shared rules, skills and MCP servers" // {
+      default = true;
+    };
     agentMode = lib.mkOption {
       type = lib.types.enum [
         ""
@@ -249,6 +243,7 @@ in
       import json
       import os
       from pathlib import Path
+      import re
       import stat
       import sys
       import tempfile
@@ -316,6 +311,30 @@ in
       previous = json.loads(marker_text) if marker_text is not None else {}
       if not isinstance(previous, dict):
           raise SystemExit("The Antigravity managed-rule marker must be a JSON object.")
+
+      def stale_rule(rule):
+          match = re.fullmatch(r"(read_file|write_file)\((.*)\)", rule.strip())
+          if match is None:
+              return False
+          target = match.group(2)
+          return target != "*" and (
+              not target.startswith("/") or any(character in target for character in "*?[")
+          )
+
+      pruned = []
+      for action in sorted(previous):
+          stale = [
+              rule
+              for rule in previous.get(action, [])
+              if isinstance(rule, str)
+              and rule not in managed.get(action, [])
+              and stale_rule(rule)
+              and rule in permissions.get(action, [])
+          ]
+          if stale:
+              permissions[action] = [rule for rule in permissions[action] if rule not in stale]
+              pruned.append((action, stale))
+
       withdrawn = [
           (
               action,
@@ -336,6 +355,13 @@ in
           updated["agentMode"] = defaults["agentMode"]
       content = json.dumps(updated, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
       marker_content = json.dumps(managed, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+      for action, removed in pruned:
+          print(
+              f"note: Antigravity permissions.{action} dropped sandbox-invalid rules: "
+              + ", ".join(removed),
+              file=sys.stderr,
+          )
 
       for action, retained in withdrawn:
           print(
