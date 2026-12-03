@@ -67,7 +67,9 @@ or learning and remaining uncertainty. Report cleanup and whether the baseline
 remained unchanged.
 
 Use the skill's verdicts: `replace`, `consolidate`, `hybrid`, `keep`, `defer`, or
-`reject`. Learning without adoption is a successful `keep` outcome. Intentional
+`reject`. Run every probe against the baseline too; the incumbent gets no
+benefit of the doubt. Learning without adoption is a valid `keep` outcome when
+the findings state the cost of staying. Intentional
 coexistence may support a `hybrid` proposal without retiring any asset; name
 each tool's role, state and permission boundaries, recurring maintenance owner,
 and rollback. An unmeasured benefit is not proven value or proof of no value.
