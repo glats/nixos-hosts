@@ -107,6 +107,17 @@ let
     }
     {
       name = "anthropic";
+      tiers = {
+        big = [
+          "anthropic/claude-opus-5-5"
+        ];
+        mid = [
+          "anthropic/claude-sonnet-5-5"
+        ];
+        low = [
+          "anthropic/claude-haiku-5-5"
+        ];
+      };
       roles = {
         gentle-orchestrator = "anthropic/claude-opus-5-5";
         gentle-ai-explore = "anthropic/claude-sonnet-5-5";
