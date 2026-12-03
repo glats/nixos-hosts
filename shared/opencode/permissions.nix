@@ -88,11 +88,6 @@ let
   ];
 
   gastownDenyPatterns = [
-    "gastown-campaign-start"
-    "gastown-campaign-start *"
-    "gastown-run"
-    "gastown-run *"
-    "gastown-town-start*"
     "gt config"
     "gt config *"
     "gt daemon"
@@ -115,22 +110,7 @@ let
     ) commandPathPrefixes
   ) systemctlMutatingVerbs;
 
-  gastownReadOnlyPatterns = [
-    "gastown-run campaign status"
-    "gastown-run campaign status *"
-    "gastown-run doctor"
-    "gastown-run doctor *"
-    "gastown-run status"
-    "gastown-run status *"
-    "gastown-run swarm check"
-    "gastown-run swarm check *"
-    "gastown-run swarm status"
-    "gastown-run swarm status *"
-    "gastown-run swarm usage"
-    "gastown-run swarm usage *"
-  ];
-
-  gastownRules = map (rule "deny") gastownDenyPatterns ++ map (rule "allow") gastownReadOnlyPatterns;
+  gastownRules = map (rule "deny") gastownDenyPatterns;
 
   bashRules =
     recursiveRm "" safety.recursiveRmFlags

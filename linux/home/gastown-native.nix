@@ -21,8 +21,6 @@ let
     activeProviderName = cfg.providerProfile;
   };
 
-  legacyCampaigns = lib.attrByPath [ "home" "gastown" "campaigns" ] { } config;
-
   homeDir = config.home.homeDirectory;
   stateRoot = "${homeDir}/.local/state/gastown";
   agentHome = "${stateRoot}/agent-home";
@@ -680,12 +678,6 @@ let
 
   nativePorts = lib.map (town: town.cfgTown.doltPort) townUnits;
 
-  legacyPorts = lib.mapAttrsToList (_: campaign: campaign.doltPort) (
-    lib.filterAttrs (
-      _: campaign: campaign.enable && campaign.repo != null && campaign.doltPort != null
-    ) legacyCampaigns
-  );
-
   # The declarative town settings sync. It replaces the keys Nix owns and
   # leaves every other key of town/settings/config.json untouched. The
   # scheduler object is merged field by field, so a field Gas Town wrote
@@ -907,10 +899,6 @@ in
         {
           assertion = builtins.length (lib.unique nativePorts) == builtins.length nativePorts;
           message = "home.gastown.towns: doltPort must be unique per native town.";
-        }
-        {
-          assertion = builtins.all (port: !(lib.elem port nativePorts)) legacyPorts;
-          message = "home.gastown.towns: doltPort must not collide with a legacy home.gastown.campaigns port.";
         }
       ];
     }
