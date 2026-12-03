@@ -29,6 +29,7 @@ in
     engram
     gentle-ai-assets
     caveman-assets
+    socratic-tutor-assets
     ponytail-assets
     local-ai-assets
     engram-assets

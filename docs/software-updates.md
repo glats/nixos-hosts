@@ -46,6 +46,12 @@ Not updated by `nix-upgrade`: a new major release of the quota plugin (the local
 
 ## Packaging and validation
 
+The shared `socratic-tutor` skill comes from `janestreet/agent_skills` through the
+`socratic-tutor-src` flake input. `nix-upgrade` refreshes it to the latest `master`
+revision; `flake.lock` keeps builds reproducible between upgrades. Activation
+deploys the skill through the existing shared AI assets mechanism. Upgrades do
+not activate it or download changes continuously.
+
 Both packages use `package.json` and `package-lock.json` with `buildNpmPackage` and `importNpmLock`. Each tarball's integrity comes from the standard lock: no separate hash manifest or `npmDepsHash` update is necessary. The pinned Nix hook installs offline, then runs `npm rebuild` for lifecycle scripts; it temporarily defers scripts during installation rather than disabling them globally.
 
 The first migration preserved the 22 original package versions and tarball integrities. Standard dependency resolution expanded OpenCode's lock from 10 curated entries to 273 entries. These counts include nested and optional/platform entries, not just modules installed on one machine. This expansion was explicitly approved; future lock diffs still require inspection.

@@ -31,6 +31,7 @@ in
       default = [
         "${pkgs.gentle-ai-assets}/share/gentle-ai/skills"
         "${pkgs.caveman-assets}/share/caveman/skills"
+        "${pkgs.socratic-tutor-assets}/share/socratic-tutor/skills"
         "${pkgs.ponytail-assets}/share/ponytail/skills"
         "${pkgs.local-ai-assets}/share/local-ai/skills"
       ];

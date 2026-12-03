@@ -26,6 +26,9 @@ let
         caveman-assets = pkgs.callPackage ../pkgs/caveman-assets/default.nix {
           inherit (inputs) caveman-src;
         };
+        socratic-tutor-assets = pkgs.callPackage ../pkgs/socratic-tutor-assets/default.nix {
+          inherit (inputs) socratic-tutor-src;
+        };
         ponytail-assets = pkgs.callPackage ../pkgs/ponytail-assets/default.nix {
           inherit (inputs) ponytail-src;
         };
