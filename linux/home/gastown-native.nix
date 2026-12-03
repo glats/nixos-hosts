@@ -48,6 +48,10 @@ let
   jqPkg = pkgs.jq;
   pythonPkg = pkgs.python3;
 
+  isolatedTmux = pkgs.writeShellScriptBin "tmux" ''
+    exec ${pkgs.tmux}/bin/tmux -f /dev/null "$@"
+  '';
+
   systemPath = lib.makeBinPath [
     gastownPkg
     beadsPkg
@@ -58,7 +62,8 @@ let
     opencodePkg
     claudePkg
     pkgs.git
-    pkgs.tmux
+    isolatedTmux
+    pkgs.procps
     jqPkg
     coreutilsPkg
     gnugrepPkg
