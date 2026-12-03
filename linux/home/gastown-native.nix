@@ -365,7 +365,11 @@ let
       cfgTown = town;
       state = "${stateRoot}/towns/${name}";
       townRoot = "${state}/town";
-      rig = if cfgTown.rig != "" then cfgTown.rig else lib.baseNameOf cfgTown.repo;
+      rig =
+        if cfgTown.rig != "" then
+          cfgTown.rig
+        else
+          lib.replaceStrings [ "-" "." " " ] [ "_" "_" "_" ] (lib.baseNameOf cfgTown.repo);
 
       roleModels = lib.mapAttrs (
         _: baseRole:
@@ -608,13 +612,12 @@ let
             directory = *
           GITCONFIG
 
+          if [ ! -d "$origin" ]; then
+            ${pkgs.git}/bin/git clone --bare "$repo" "$origin"
+          fi
+
           if [ ! -d "$town_root" ]; then
-            if [ ! -d "$origin" ]; then
-              ${pkgs.git}/bin/git clone --bare "$repo" "$origin"
-            fi
             ${gastownPkg}/bin/gt install "$town_root" --name "$town" --dolt-port "$dolt_port"
-            cd "$town_root"
-            ${gastownPkg}/bin/gt rig add "$rig" "file://$origin"
           fi
 
           if [ ! -d "$town_root/.git" ]; then
@@ -622,6 +625,11 @@ let
           fi
 
           cd "$town_root"
+          if ! ${jqPkg}/bin/jq -e --arg rig "$rig" '(.rigs // {}) | has($rig)' "$town_root/mayor/rigs.json" >/dev/null 2>&1; then
+            ${gastownPkg}/bin/gt dolt start
+            ${gastownPkg}/bin/gt rig add "$rig" "file://$origin"
+          fi
+
           ${gastownPkg}/bin/gt doctor --fix --no-start || echo "gastown-town-$town: gt doctor --fix reported a problem; continuing" >&2
 
           sync_town
@@ -891,6 +899,10 @@ in
         {
           assertion = builtins.all (town: town.cfgTown.repo != "") townUnits;
           message = "home.gastown.towns: every town needs a repository.";
+        }
+        {
+          assertion = builtins.all (town: builtins.match "[A-Za-z0-9_]+" town.rig != null) townUnits;
+          message = "home.gastown.towns: rig name must match [A-Za-z0-9_]+ (gt forbids hyphens, dots, spaces and slashes).";
         }
         {
           assertion = builtins.length (lib.unique nativePorts) == builtins.length nativePorts;
