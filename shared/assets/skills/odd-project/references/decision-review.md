@@ -17,7 +17,7 @@ Use this when finished work leaves decisions that belong to the user: a document
    allowed; a question about the decision is a request for information, not an answer.
 5. Record every answer at once, in the user's own words: for a native town, answer with
    `gt mail send <address> -s "<subject>" -m "<text>"` and write the same words in the
-   feature document `## Log`; for a legacy campaign, `campaign answer --question <id>`.
+   feature document `## Log`.
    Silence, momentum or a passing test never counts as a decision. An answer that corrects
    delivered work also goes through `correction-to-rule.md`.
 6. After each answer say what it unblocks. When your own earlier advice has a catch the documents
@@ -33,13 +33,9 @@ Use this when finished work leaves decisions that belong to the user: a document
   option is obvious.
 - A decision the user already gave is applied, not asked again.
 
-## Native town and legacy campaign
+## Native town
 
 The native path is the one to use: a town runs under systemd, keeps its own state
 directory, and reports through `gt-bridge status`. Its answers live in the town mail
 and in the `## Log` of the feature document, so the next tier and the next session
 find them.
-
-Legacy `gastown-run` campaigns (`maquilinux`, `reimbursement`) still answer through
-`campaign status` and `campaign answer`. That path is transitional and disappears with
-the legacy code; do not build new work on it.

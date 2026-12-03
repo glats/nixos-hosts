@@ -70,11 +70,6 @@ let
       inherit (linuxPackages) beads;
       inherit (linuxPackages) dolt;
     };
-    gastown-run = linuxPkgs.callPackage ../pkgs/gastown-run {
-      inherit (linuxPackages) nixos-scripts;
-      inherit (linuxPackages) gastown;
-      inherit (linuxPackages) beads;
-    };
     thinkfan-ui = linuxPkgs.callPackage ../pkgs/thinkfan-ui {
       inherit (inputs) thinkfan-ui-src;
       wrapQtAppsHook = linuxPkgs.qt6.wrapQtAppsHook;

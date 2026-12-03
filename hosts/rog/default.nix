@@ -97,13 +97,6 @@
 
   gastown = {
     enable = true;
-    toolPackages = with pkgs; [
-      go
-      python3
-      bats
-      shellcheck
-      bc
-    ];
   };
 
   my.shutdownDebug.enable = true;

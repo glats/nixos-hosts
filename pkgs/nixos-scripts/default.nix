@@ -28,7 +28,6 @@ buildGoModule {
     "cmd/relayctl"
     "cmd/relay-client"
     "cmd/relay-policy"
-    "cmd/gastown-run"
     "cmd/git-id"
     "cmd/gpg-unlock"
     "cmd/install-opencode-auth-seed"
@@ -77,7 +76,6 @@ buildGoModule {
     wrapProgram $out/bin/romcatalog \
       --prefix PATH : ${lib.makeBinPath [ pkgs.p7zip ]}
     mkdir -p $out/libexec/nixos-scripts
-    mv $out/bin/gastown-run $out/libexec/nixos-scripts/gastown-run
     ${lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
       wrapProgram $out/bin/gt-bridge \
         --prefix PATH : ${

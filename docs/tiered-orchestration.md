@@ -117,18 +117,6 @@ There is no per-campaign chain and no silent failover: change the option, run
 `nixos-build switch`, and `gt-bridge status` reports `profile pending restart`
 until you restart the town yourself.
 
-The legacy campaigns (`maquilinux`, `reimbursement`) still work the old way: their
-chains are rendered from the active OpenCode profile by
-`linux/home/gastown-campaigns.nix` (`chainsFromProfile`, `mayorTier`), with the
-Mayor on the mid tier (or the big tier with `mayorTier = "big"`) and the polecats
-on the low tier. A provider limit moves the polecats to the next provider on the
-same tier. Every legacy Gas Town agent runs through OpenCode
-(`opencode:openai/...`, `opencode:ollama-cloud/...`), except Anthropic, which runs
-through Claude Code (`claude:opus`, `claude:sonnet`, `claude:haiku`) because the
-stored subscription token only works as a Bearer token that Claude Code sends and
-the swarm's OpenCode agents do not. That whole path is transitional and goes away
-with the legacy campaigns; the declarative profile is the one that stays.
-
 ## Status
 
 Active on `rog` after `nixos-build switch`:
@@ -139,8 +127,7 @@ Active on `rog` after `nixos-build switch`:
 | New sessions start on the profile orchestrator | root `model` in `shared/opencode/runtime-config.nix` |
 | Compaction near 200k on 1M-window models | `home.opencode.compactionBuffer = "80%"` in `hosts/rog/home/default.nix` |
 | Haiku worker and fix agent | `personal-degraded` in `shared/opencode/providers-base.nix` |
-| Gas Town model and provider for the native towns | `home.gastown.providerProfile` in `linux/home/gastown-native.nix` (not written yet) |
-| Legacy Gas Town chains from the profile (transitional) | `linux/home/gastown-campaigns.nix` |
+| Gas Town model and provider for the native towns | `home.gastown.providerProfile` in `linux/home/gastown-native.nix` |
 
 Profiles are per environment: `personal` (Anthropic, OpenAI, Ollama) on t14,
 samsung and thinkcentre; `personal-degraded` (Anthropic only) on rog while the

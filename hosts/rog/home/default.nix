@@ -11,7 +11,6 @@ baseModules
   ./hexchat.nix
   ../../../linux/home/conky.nix
   ../../../linux/home/openfang.nix
-  ../../../linux/home/gastown-campaigns.nix
   ../../../linux/home/gastown-native.nix
   ../../../linux/home/webcam.nix
 
