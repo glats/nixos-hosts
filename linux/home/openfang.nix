@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  hostName,
   ...
 }:
 
@@ -20,11 +21,11 @@ in
   config = mkMerge [
     {
       sops.secrets."openfang/telegram_bot_token" = {
-        sopsFile = ../../secrets/host/rog/openfang.yaml;
+        sopsFile = ../../secrets/host/${hostName}/openfang.yaml;
         mode = "0400";
       };
       sops.secrets."openfang/api_key" = {
-        sopsFile = ../../secrets/host/rog/openfang.yaml;
+        sopsFile = ../../secrets/host/${hostName}/openfang.yaml;
         mode = "0400";
       };
     }

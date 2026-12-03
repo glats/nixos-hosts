@@ -5,7 +5,12 @@ function finish() {
     bad = 1
   }
 }
-/homeConfigurations =/ { inside = 1; next }
+/homeConfigurations =/ { inside = 1; depth = 0; next }
+inside {
+  opens = gsub(/\{/, "{")
+  closes = gsub(/\}/, "}")
+  depth += opens - closes
+}
 inside && /hostname = "/ {
   finish()
   match($0, /"[^"]+"/)
@@ -13,4 +18,5 @@ inside && /hostname = "/ {
   found = 0
 }
 inside && host != "" && index($0, "./hosts/" host "/home/default.nix") { found = 1 }
+inside && host != "" && depth <= 0 { finish(); host = ""; inside = 0 }
 END { finish(); exit bad }

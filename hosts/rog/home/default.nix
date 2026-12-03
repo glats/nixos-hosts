@@ -8,7 +8,7 @@ baseModules
   ../../../linux/home/remote-desktop.nix
 
   ../../../linux/home/suites/mate/default.nix
-  ../../../linux/home/suites/mate-rog/default.nix
+  ./hexchat.nix
   ../../../linux/home/conky.nix
   ../../../linux/home/openfang.nix
   ../../../linux/home/gastown-campaigns.nix

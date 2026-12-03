@@ -37,7 +37,7 @@ in
     ../../linux/system/networking/firewall.nix
     ../../linux/system/networking/avahi.nix
 
-    ../../linux/system/services/xrdp.nix
+    ../../linux/system/services/desktop/xrdp.nix
     ../../linux/system/services/network/adguardhome.nix
     ../../linux/system/services/network/wol-relay.nix
 

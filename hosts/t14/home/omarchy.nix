@@ -30,6 +30,57 @@
   sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
 
   wayland.windowManager.hyprland.systemd.enable = false;
+  wayland.windowManager.hyprland.configType = "hyprlang";
+
+  omarchy = {
+    theme = lib.mkDefault "glats";
+    username = lib.mkDefault "glats";
+    full_name = lib.mkDefault "Glats";
+    email_address = lib.mkDefault "glats@local";
+    browser = lib.mkDefault "brave";
+    terminal = lib.mkDefault "ghostty";
+    monitors = lib.mkDefault [ "eDP-1,preferred,auto,1" ];
+    scale = lib.mkDefault 1;
+    light_theme_detection.enable = lib.mkDefault false;
+    wayvnc.enable = lib.mkDefault true;
+  };
+
+  xdg.configFile."omarchy/extensions/omarchy-menu.jsonc".text = builtins.toJSON (
+    builtins.listToAttrs (
+      map (id: lib.nameValuePair id { when = "false"; }) [
+        "install"
+        "remove"
+        "setup.reset"
+        "update.channel"
+        "setup.direct-boot"
+        "setup.security.passwordless-sudo"
+        "update.config"
+        "update.firmware"
+        "trigger.tests"
+        "setup.network.qr"
+        "setup.plugin"
+        "setup.default"
+        "style.font"
+        "style.bar"
+        "style.unlock"
+        "style.hyprland"
+        "setup.monitors"
+        "setup.keybindings"
+        "setup.input"
+      ]
+    )
+    // {
+      "learn.arch" = {
+        icon = "󱄅";
+        label = "NixOS";
+        action = "omarchy-launch-webapp 'https://nixos.org/manual/nixos/stable/'";
+      };
+      "style.theme" = {
+        when = "false";
+        action = "omarchy-notification-send \"Theme\" \"glats is managed by Nix. See hosts/t14/quattro-themes.md to make themes switchable.\"";
+      };
+    }
+  );
 
   home.hyprdynamicmonitors = {
     enable = lib.mkDefault true;

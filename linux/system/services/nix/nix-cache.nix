@@ -12,12 +12,12 @@ in
 
 {
   sops.secrets."nix-cache/harmonia_signing_key" = {
-    sopsFile = ../../../../secrets/host/thinkcentre/nix-cache.yaml;
+    sopsFile = ../../../../secrets/host/${config.networking.hostName}/nix-cache.yaml;
     mode = "0400";
   };
 
   sops.secrets."nix-cache/ncps_signing_key" = {
-    sopsFile = ../../../../secrets/host/thinkcentre/nix-cache.yaml;
+    sopsFile = ../../../../secrets/host/${config.networking.hostName}/nix-cache.yaml;
     mode = "0400";
   };
 

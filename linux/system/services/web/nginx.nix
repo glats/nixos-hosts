@@ -734,7 +734,7 @@ in
   };
 
   sops.secrets."nix-cache/htpasswd" = {
-    sopsFile = ../../../../secrets/host/rog/nix-cache.yaml;
+    sopsFile = ../../../../secrets/host/${config.networking.hostName}/nix-cache.yaml;
     owner = "nginx";
     group = "nginx";
     mode = "0400";

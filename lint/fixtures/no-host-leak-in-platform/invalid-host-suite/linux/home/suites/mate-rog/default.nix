@@ -1,0 +1,3 @@
+_: {
+  xdg.enable = true;
+}

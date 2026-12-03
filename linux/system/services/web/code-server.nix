@@ -1,5 +1,8 @@
-_:
+{ config, ... }:
 
+let
+  userHome = config.users.users.${config.services.code-server.user}.home;
+in
 {
   services.code-server = {
     enable = true;
@@ -19,9 +22,9 @@ _:
 
   systemd.services.code-server.serviceConfig = {
     BindPaths = [
-      "/srv/glats/code/project:/home/glats/project"
-      "/srv/glats/code/.config:/home/glats/.config/code-server"
-      "/home/glats/.ssh:/home/glats/.ssh"
+      "/srv/glats/code/project:${userHome}/project"
+      "/srv/glats/code/.config:${userHome}/.config/code-server"
+      "${userHome}/.ssh:${userHome}/.ssh"
     ];
   };
 }

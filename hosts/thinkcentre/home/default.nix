@@ -8,7 +8,7 @@ baseModules
   ../../../linux/home/remote-desktop.nix
 
   ../../../linux/home/conky.nix
-  ../../../linux/home/suites/sonicde
+  ../../../linux/home/suites/sonicde/default.nix
   {
     home.opencode.activeProviderName = "personal";
     home.ghostty.xrdp-optimized = true;

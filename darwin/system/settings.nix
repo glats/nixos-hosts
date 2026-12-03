@@ -1,18 +1,9 @@
 {
   self,
-  system,
-  primaryUser,
   host,
-  lib,
   ...
 }:
 {
-  imports = [
-    ./finder.nix
-    ./dock.nix
-    ./security.nix
-  ];
-
   services = {
     openssh = {
       enable = true;

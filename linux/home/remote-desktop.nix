@@ -1,6 +1,13 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
+  homeDir = config.home.homeDirectory;
+  remminaDir = "${homeDir}/.local/share/remmina";
   commonDefaults = {
     scale = 2;
     viewmode = 1;
@@ -92,8 +99,8 @@ let
     sound = "local";
     audio-output = "sys:pulse";
     microphone = "sys:pulse";
-    username = "glats";
-    drive = "/home/glats";
+    username = config.home.username;
+    drive = homeDir;
     quality = 0;
   };
 
@@ -147,7 +154,7 @@ in
     force = true;
     text = ''
         [remmina_pref]
-      datadir_path=/home/glats/.local/share/remmina
+      datadir_path=${remminaDir}
       save_view_mode=true
       confirm_close=false
       main_maximize=true
@@ -214,7 +221,7 @@ in
       text = mkDesktop {
         name = "rog";
         comment = "RDP connection to rog";
-        exec = "${pkgs.remmina}/bin/remmina -c /home/glats/.local/share/remmina/rdp-rog.remmina";
+        exec = "${pkgs.remmina}/bin/remmina -c ${remminaDir}/rdp-rog.remmina";
       };
     };
     ".local/share/applications/remote-thinkcentre.desktop" = {
@@ -222,7 +229,7 @@ in
       text = mkDesktop {
         name = "thinkcentre";
         comment = "RDP connection to thinkcentre";
-        exec = "${pkgs.remmina}/bin/remmina -c /home/glats/.local/share/remmina/rdp-thinkcentre.remmina";
+        exec = "${pkgs.remmina}/bin/remmina -c ${remminaDir}/rdp-thinkcentre.remmina";
       };
     };
     ".local/share/applications/remote-samsung.desktop" = {
@@ -230,7 +237,7 @@ in
       text = mkDesktop {
         name = "samsung";
         comment = "RDP connection to samsung";
-        exec = "${pkgs.remmina}/bin/remmina -c /home/glats/.local/share/remmina/rdp-samsung.remmina";
+        exec = "${pkgs.remmina}/bin/remmina -c ${remminaDir}/rdp-samsung.remmina";
       };
     };
     ".local/share/applications/remote-t14.desktop" = {
@@ -238,7 +245,7 @@ in
       text = mkDesktop {
         name = "t14";
         comment = "VNC connection to t14";
-        exec = "${pkgs.remmina}/bin/remmina -c /home/glats/.local/share/remmina/vnc-t14.remmina";
+        exec = "${pkgs.remmina}/bin/remmina -c ${remminaDir}/vnc-t14.remmina";
       };
     };
     ".local/share/applications/remote-macm5.desktop" = {
@@ -246,7 +253,7 @@ in
       text = mkDesktop {
         name = "macm5";
         comment = "VNC connection to macm5";
-        exec = "${pkgs.remmina}/bin/remmina -c /home/glats/.local/share/remmina/vnc-macm5.remmina";
+        exec = "${pkgs.remmina}/bin/remmina -c ${remminaDir}/vnc-macm5.remmina";
       };
     };
 
@@ -254,7 +261,7 @@ in
       executable = true;
       text = ''
         #!/usr/bin/env bash
-        exec remmina -c /home/glats/.local/share/remmina/vnc-t14.remmina
+        exec remmina -c ${remminaDir}/vnc-t14.remmina
       '';
     };
   };

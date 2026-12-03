@@ -1,0 +1,53 @@
+{
+  config,
+  lib,
+  pkgs,
+  primaryUser,
+  ...
+}:
+
+let
+  cfg = config.services.ssh-relay;
+  defaultCredentialDir = "/Users/${primaryUser}/Library/Application Support/nixos/ssh-relay";
+in
+{
+  options.services.ssh-relay = {
+    enable = lib.mkEnableOption "the manual macm5 SSH relay client";
+
+    headersFile = lib.mkOption {
+      type = lib.types.str;
+      default = "${defaultCredentialDir}/headers";
+      readOnly = true;
+      description = "Runtime-only HTTP header file owned by the Mac user.";
+    };
+
+    authorizationFile = lib.mkOption {
+      type = lib.types.str;
+      default = "${defaultCredentialDir}/authorization";
+      readOnly = true;
+      description = "Regular user-owned relay-token staging path populated after sops materialization.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    sops.secrets."ssh-relay/authorization" = {
+      sopsFile = ../../../../secrets/shared/ssh-relay.yaml;
+      key = "ssh-relay/authorization";
+      owner = primaryUser;
+      mode = "0600";
+    };
+
+    launchd.user.agents.ssh-relay = {
+      serviceConfig = {
+        ProgramArguments = [
+          "${pkgs.nixos-scripts}/bin/relay-client"
+          "${cfg.headersFile}"
+          "${pkgs.relay-transport}/bin/relay-transport"
+        ];
+        KeepAlive = false;
+        RunAtLoad = false;
+        ProcessType = "Background";
+      };
+    };
+  };
+}

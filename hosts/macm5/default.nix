@@ -1,10 +1,6 @@
 {
   pkgs,
-  inputs,
-  self,
   primaryUser,
-  githubUser,
-  javaVersion,
   lib,
   host,
   ...
@@ -12,7 +8,6 @@
 
 let
   mesh = import ../../shared/ssh/lan-mesh.nix { inherit lib; };
-  snes9xCore = pkgs.callPackage ../../pkgs/retroarch-snes9x { };
 in
 {
   imports = [
@@ -22,18 +17,18 @@ in
     ../../darwin/system/applications.nix
     ../../darwin/system/homebrew.nix
     ../../darwin/system/settings.nix
+    ../../darwin/system/finder.nix
+    ../../darwin/system/dock.nix
+    ../../darwin/system/security.nix
     ../../darwin/system/mise.nix
     ../../darwin/system/zsh.nix
-    ../../darwin/services/wsdd.nix
-    ../../darwin/services/sunshine.nix
-    ../../darwin/system/home-link.nix
+    ../../darwin/system/services/network/wsdd.nix
+    ../../darwin/system/services/desktop/sunshine.nix
+    ../../darwin/system/services/network/home-link.nix
     ../../darwin/system/sops.nix
-    ../../darwin/system/ssh-relay.nix
+    ../../darwin/system/services/network/ssh-relay.nix
     ../../darwin/system/lan-resolver.nix
-
-    inputs.home-manager.darwinModules.home-manager
-    inputs.nix-homebrew.darwinModules.nix-homebrew
-    inputs.sops-nix.darwinModules.sops
+    ../../darwin/system/home-manager.nix
   ];
 
   # Distrust for the eMudhra intermediate CA compromise (Oct 2026).
@@ -46,28 +41,6 @@ in
     user = primaryUser;
     enable = true;
     autoMigrate = true;
-  };
-
-  home-manager = {
-    useGlobalPkgs = true;
-    useUserPackages = true;
-    backupFileExtension = "backup";
-    users.${primaryUser} = {
-      imports = import ./home/default.nix;
-      home.stateVersion = "25.05";
-      home.file."Library/Application Support/RetroArch/cores/snes9x_libretro.dylib".source =
-        "${snes9xCore}/lib/retroarch/cores/snes9x_libretro.dylib";
-    };
-    extraSpecialArgs = {
-      inherit
-        inputs
-        self
-        primaryUser
-        githubUser
-        javaVersion
-        host
-        ;
-    };
   };
 
   system.primaryUser = primaryUser;

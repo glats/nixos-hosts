@@ -1,5 +1,4 @@
-{ lib, ... }:
-{
+_: {
   omarchy.quattro.enable = true;
   security.pam.services.omarchy-lock-password = { };
   omarchy.quattro.shell = {
@@ -60,43 +59,4 @@
       plugins = [ ];
     };
   };
-  home-manager.users.glats.wayland.windowManager.hyprland.configType = "hyprlang";
-  home-manager.users.glats.xdg.configFile."omarchy/extensions/omarchy-menu.jsonc".text =
-    builtins.toJSON
-      (
-        builtins.listToAttrs (
-          map (id: lib.nameValuePair id { when = "false"; }) [
-            "install"
-            "remove"
-            "setup.reset"
-            "update.channel"
-            "setup.direct-boot"
-            "setup.security.passwordless-sudo"
-            "update.config"
-            "update.firmware"
-            "trigger.tests"
-            "setup.network.qr"
-            "setup.plugin"
-            "setup.default"
-            "style.font"
-            "style.bar"
-            "style.unlock"
-            "style.hyprland"
-            "setup.monitors"
-            "setup.keybindings"
-            "setup.input"
-          ]
-        )
-        // {
-          "learn.arch" = {
-            icon = "󱄅";
-            label = "NixOS";
-            action = "omarchy-launch-webapp 'https://nixos.org/manual/nixos/stable/'";
-          };
-          "style.theme" = {
-            when = "false";
-            action = "omarchy-notification-send \"Theme\" \"glats is managed by Nix. See hosts/t14/quattro-themes.md to make themes switchable.\"";
-          };
-        }
-      );
 }

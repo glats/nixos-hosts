@@ -4,6 +4,6 @@
             hostname = "macm5";
             system = "aarch64-darwin";
             username = "juan";
-            extraModules = import ./hosts/macm5/home/default.nix;
+            extraModules = import ./hosts/macm5/home/default.nix { inherit inputs; };
           };
         };

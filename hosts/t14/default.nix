@@ -17,6 +17,7 @@
     ../../linux/system/base/sops.nix
     ../../linux/system/base/users.nix
     ../../linux/system/base/zsh.nix
+    ../../linux/system/base/options.nix
     ../../linux/system/base/packages.nix
     ../../linux/system/base/home-manager.nix
     ../../linux/system/security/ca-blacklist.nix

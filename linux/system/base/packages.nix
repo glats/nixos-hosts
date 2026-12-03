@@ -27,7 +27,5 @@ let
   profilePkgs = lib.concatMap (p: import p { inherit pkgs; }) allProfiles;
 in
 {
-  imports = [ ./options.nix ];
-
   environment.systemPackages = profilePkgs;
 }

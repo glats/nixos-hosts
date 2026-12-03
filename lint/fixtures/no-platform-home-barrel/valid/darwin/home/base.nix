@@ -1,0 +1,4 @@
+{ primaryUser, ... }:
+{
+  home.username = primaryUser;
+}

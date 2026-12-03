@@ -1,5 +1,6 @@
 { inputs }:
 [
+  ./base.nix
   ./theme.nix
   ./ghostty.nix
   ./superfile.nix
@@ -23,13 +24,14 @@
   ../../shared/leaf-theme.nix
   ../../shared/opencode.nix
   ../../shared/opencode-profile.nix
+  ./opencode/mcps-extra.nix
   ../../shared/herdr.nix
   ../../shared/claude-code.nix
   ../../shared/claude-code-profile.nix
   ../../shared/antigravity.nix
   ../../shared/shell-gpt.nix
   { home.shell-gpt.enable = true; }
-  ./sops.nix
+  ../../shared/sops.nix
   ../../shared/github-mcp-wrapper.nix
   ../../shared/gh-default-account.nix
   inputs.sops-nix.homeManagerModules.sops

@@ -284,6 +284,7 @@
             nativeBuildInputs = [
               pkgs.gawk
               pkgs.go
+              pkgs.python3
             ];
           }
           ''
@@ -315,6 +316,76 @@
               echo "host-home-entry rule accepts its bypass fixture" >&2
               status=1
             fi
+
+            python3 ${./lint/no-platform-home-barrel.py} ${self} || status=1
+            python3 ${./lint/no-platform-home-barrel.py} ${./lint/fixtures/no-platform-home-barrel/valid} || {
+              echo "no-platform-home-barrel rule rejects its valid fixture" >&2
+              status=1
+            }
+            if python3 ${./lint/no-platform-home-barrel.py} ${./lint/fixtures/no-platform-home-barrel/invalid} 2>/dev/null; then
+              echo "no-platform-home-barrel rule accepts its invalid fixture" >&2
+              status=1
+            fi
+
+            python3 ${./lint/host-home-contract.py} ${self} || status=1
+            python3 ${./lint/host-home-contract.py} ${./lint/fixtures/host-home-contract/valid} || {
+              echo "host-home-contract rule rejects its valid fixture" >&2
+              status=1
+            }
+            for fixture in invalid-bare-list invalid-inline-flake invalid-system-hm-leak; do
+              if python3 ${./lint/host-home-contract.py} ${./lint/fixtures/host-home-contract}/"$fixture" 2>/dev/null; then
+                echo "host-home-contract rule accepts its $fixture fixture" >&2
+                status=1
+              fi
+            done
+
+            python3 ${./lint/flat-system-imports.py} ${self} || status=1
+            python3 ${./lint/flat-system-imports.py} ${./lint/fixtures/flat-system-imports/valid} || {
+              echo "flat-system-imports rule rejects its valid fixture" >&2
+              status=1
+            }
+            for fixture in invalid-default-nix invalid-nested-import invalid-dir-import invalid-overlay-import; do
+              if python3 ${./lint/flat-system-imports.py} ${./lint/fixtures/flat-system-imports}/"$fixture" 2>/dev/null; then
+                echo "flat-system-imports rule accepts its $fixture fixture" >&2
+                status=1
+              fi
+            done
+
+            python3 ${./lint/service-layout.py} ${self} || status=1
+            python3 ${./lint/service-layout.py} ${./lint/fixtures/service-layout/valid} || {
+              echo "service-layout rule rejects its valid fixture" >&2
+              status=1
+            }
+            for fixture in invalid-flat-linux invalid-darwin-services-dir invalid-darwin-launchd-outside-services; do
+              if python3 ${./lint/service-layout.py} ${./lint/fixtures/service-layout}/"$fixture" 2>/dev/null; then
+                echo "service-layout rule accepts its $fixture fixture" >&2
+                status=1
+              fi
+            done
+
+            python3 ${./lint/no-host-leak-in-platform.py} ${self} || status=1
+            python3 ${./lint/no-host-leak-in-platform.py} ${./lint/fixtures/no-host-leak-in-platform/valid} || {
+              echo "no-host-leak-in-platform rule rejects its valid fixture" >&2
+              status=1
+            }
+            for fixture in invalid-secret-path invalid-user-home invalid-bindpath-home invalid-host-suite invalid-darwin-uuid; do
+              if python3 ${./lint/no-host-leak-in-platform.py} ${./lint/fixtures/no-host-leak-in-platform}/"$fixture" 2>/dev/null; then
+                echo "no-host-leak-in-platform rule accepts its $fixture fixture" >&2
+                status=1
+              fi
+            done
+
+            python3 ${./lint/shared-modules-hygiene.py} ${self} || status=1
+            python3 ${./lint/shared-modules-hygiene.py} ${./lint/fixtures/shared-modules-hygiene/valid} || {
+              echo "shared-modules-hygiene rule rejects its valid fixture" >&2
+              status=1
+            }
+            for fixture in invalid-duplicate invalid-orphan invalid-dir-import invalid-sops-wrapper; do
+              if python3 ${./lint/shared-modules-hygiene.py} ${./lint/fixtures/shared-modules-hygiene}/"$fixture" 2>/dev/null; then
+                echo "shared-modules-hygiene rule accepts its $fixture fixture" >&2
+                status=1
+              fi
+            done
 
             cp -r ${self}/pkgs/nixos-scripts go-source
             chmod -R u+w go-source
@@ -549,28 +620,13 @@
             hostname = "t14";
             system = "x86_64-linux";
             username = "glats";
-            extraModules = import ./hosts/t14/home/default.nix { inherit inputs; } ++ [
-              {
-                omarchy = {
-                  theme = "glats";
-                  username = "glats";
-                  full_name = "Glats";
-                  email_address = "glats@local";
-                  browser = "brave";
-                  terminal = "ghostty";
-                  monitors = [ "eDP-1,preferred,auto,1" ];
-                  scale = 1;
-                  light_theme_detection.enable = false;
-                  wayvnc.enable = true;
-                };
-              }
-            ];
+            extraModules = import ./hosts/t14/home/default.nix { inherit inputs; };
           };
           macm5 = baseHomeConfig {
             hostname = "macm5";
             system = "aarch64-darwin";
             username = "juan";
-            extraModules = import ./hosts/macm5/home/default.nix;
+            extraModules = import ./hosts/macm5/home/default.nix { inherit inputs; };
           };
         };
 

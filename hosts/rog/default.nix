@@ -50,7 +50,7 @@
     ../../linux/system/features/conky/options.nix
     ../../linux/system/features/gaming.nix
 
-    ../../linux/system/services/xrdp.nix
+    ../../linux/system/services/desktop/xrdp.nix
     ../../linux/system/services/printing/brother.nix
 
     ../../linux/system/services/media/arr-stack.nix
