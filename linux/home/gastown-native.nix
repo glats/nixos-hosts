@@ -25,7 +25,7 @@ let
   stateRoot = "${homeDir}/.local/state/gastown";
   agentHome = "${stateRoot}/agent-home";
 
-  gastownPkg = pkgs.gastown;
+  gastownPkg = pkgs.gastown.override { tmux = isolatedTmux; };
   beadsPkg = pkgs.callPackage ../../pkgs/beads { };
   doltPkg = pkgs.callPackage ../../pkgs/dolt { };
   scriptsPkg = pkgs.nixos-scripts;
