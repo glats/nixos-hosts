@@ -138,7 +138,7 @@ let
         ];
       };
       roles = {
-        gentle-orchestrator = "anthropic/claude-opus-5-5";
+        gentle-orchestrator = "anthropic/claude-sonnet-5-5";
         gentle-ai-explore = "ollama-cloud/deepseek-v4-pro";
         gentle-ai-worker = "ollama-cloud/minimax-m3.1-flash";
         gentle-ai-verify = "anthropic/claude-sonnet-5-5";
@@ -149,9 +149,9 @@ let
         review-refuter = "ollama-cloud/deepseek-v4-pro";
         review-reliability = "ollama-cloud/deepseek-v4-pro";
         review-resilience = "ollama-cloud/deepseek-v4-pro";
-        review-risk = "ollama-cloud/deepseek-v4-pro";
+        review-risk = "anthropic/claude-sonnet-5-5";
         review-validator = "ollama-cloud/deepseek-v4-pro";
-        neutral = "anthropic/claude-opus-5-5";
+        neutral = "anthropic/claude-sonnet-5-5";
       };
     }
     {
@@ -159,16 +159,16 @@ let
       tiers = {
         big = [ "openai/gpt-6-astra" ];
         mid = [
-          "openai/gpt-6.1-sol"
+          "openai/gpt-6.2-sol"
           "ollama-cloud/deepseek-v4-pro"
         ];
         low = [
           "ollama-cloud/minimax-m3.1-flash"
-          "openai/gpt-6.1-terra"
+          "openai/gpt-6.2-sol"
         ];
       };
       roles = {
-        gentle-orchestrator = "openai/gpt-6.2-astra";
+        gentle-orchestrator = "openai/gpt-6.2-sol";
         gentle-ai-explore = "ollama-cloud/deepseek-v4-pro";
         gentle-ai-worker = "ollama-cloud/minimax-m3.1-flash";
         gentle-ai-verify = "openai/gpt-6.2-sol";
@@ -181,7 +181,91 @@ let
         review-resilience = "ollama-cloud/deepseek-v4-pro";
         review-risk = "ollama-cloud/deepseek-v4-pro";
         review-validator = "ollama-cloud/deepseek-v4-pro";
-        neutral = "openai/gpt-6.2-astra";
+        neutral = "openai/gpt-6.2-sol";
+      };
+    }
+    {
+      name = "anthropic-openai";
+      tiers = {
+        big = [
+          "anthropic/claude-opus-5-5"
+          "openai/gpt-6-astra"
+        ];
+        mid = [
+          "anthropic/claude-sonnet-5-5"
+          "openai/gpt-6.2-sol"
+        ];
+        low = [
+          "anthropic/claude-haiku-5-5"
+          "openai/gpt-6.2-sol"
+        ];
+      };
+      roles = {
+        gentle-orchestrator = "anthropic/claude-sonnet-5-5";
+        gentle-ai-explore = "anthropic/claude-sonnet-5-5";
+        gentle-ai-worker = "openai/gpt-6.2-sol";
+        gentle-ai-verify = "anthropic/claude-sonnet-5-5";
+        jd-judge-a = "anthropic/claude-sonnet-5-5";
+        jd-judge-b = "openai/gpt-6.2-sol";
+        jd-fix-agent = "openai/gpt-6.2-sol";
+        review-readability = "openai/gpt-6.2-sol";
+        review-refuter = "openai/gpt-6.2-sol";
+        review-reliability = "anthropic/claude-sonnet-5-5";
+        review-resilience = "anthropic/claude-sonnet-5-5";
+        review-risk = "anthropic/claude-sonnet-5-5";
+        review-validator = "openai/gpt-6.2-sol";
+        neutral = "anthropic/claude-sonnet-5-5";
+      };
+    }
+    {
+      name = "openai";
+      tiers = {
+        big = [ "openai/gpt-6-astra" ];
+        mid = [
+          "openai/gpt-6.2-astra"
+          "openai/gpt-6.2-sol"
+        ];
+        low = [ "openai/gpt-6.2-sol" ];
+      };
+      roles = {
+        gentle-orchestrator = "openai/gpt-6.2-sol";
+        gentle-ai-explore = "openai/gpt-6.2-sol";
+        gentle-ai-worker = "openai/gpt-6.2-sol";
+        gentle-ai-verify = "openai/gpt-6.2-sol";
+        jd-judge-a = "openai/gpt-6.2-sol";
+        jd-judge-b = "openai/gpt-6.2-sol";
+        jd-fix-agent = "openai/gpt-6.2-sol";
+        review-readability = "openai/gpt-6.2-sol";
+        review-refuter = "openai/gpt-6.2-sol";
+        review-reliability = "openai/gpt-6.2-sol";
+        review-resilience = "openai/gpt-6.2-sol";
+        review-risk = "openai/gpt-6.2-sol";
+        review-validator = "openai/gpt-6.2-sol";
+        neutral = "openai/gpt-6.2-sol";
+      };
+    }
+    {
+      name = "ollama-cloud";
+      tiers = {
+        big = [ "ollama-cloud/deepseek-v4-pro" ];
+        mid = [ "ollama-cloud/deepseek-v4-pro" ];
+        low = [ "ollama-cloud/minimax-m3.1-flash" ];
+      };
+      roles = {
+        gentle-orchestrator = "ollama-cloud/deepseek-v4-pro";
+        gentle-ai-explore = "ollama-cloud/deepseek-v4-pro";
+        gentle-ai-worker = "ollama-cloud/minimax-m3.1-flash";
+        gentle-ai-verify = "ollama-cloud/deepseek-v4-pro";
+        jd-judge-a = "ollama-cloud/deepseek-v4-pro";
+        jd-judge-b = "ollama-cloud/deepseek-v4-pro";
+        jd-fix-agent = "ollama-cloud/minimax-m3.1-flash";
+        review-readability = "ollama-cloud/deepseek-v4-pro";
+        review-refuter = "ollama-cloud/deepseek-v4-pro";
+        review-reliability = "ollama-cloud/deepseek-v4-pro";
+        review-resilience = "ollama-cloud/deepseek-v4-pro";
+        review-risk = "ollama-cloud/deepseek-v4-pro";
+        review-validator = "ollama-cloud/deepseek-v4-pro";
+        neutral = "ollama-cloud/deepseek-v4-pro";
       };
     }
     {
