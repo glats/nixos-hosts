@@ -61,6 +61,7 @@ let
     bwrapExec
     opencodePkg
     claudePkg
+    pkgs.bash
     pkgs.git
     isolatedTmux
     pkgs.procps
@@ -674,6 +675,7 @@ let
         name = "gastown-town-${name}-down";
         runtimeInputs = [
           coreutilsPkg
+          isolatedTmux
         ];
         text = ''
           town_root=${lib.escapeShellArg townRoot}
@@ -681,7 +683,14 @@ let
             exit 0
           fi
           cd "$town_root"
-          exec ${gastownPkg}/bin/gt down --quiet
+          status=0
+          ${gastownPkg}/bin/gt down --quiet || status=$?
+          for socket in ${lib.escapeShellArg state}/tmux/tmux-*/*; do
+            if [ -S "$socket" ]; then
+              tmux -S "$socket" kill-server 2>/dev/null || true
+            fi
+          done
+          exit "$status"
         '';
       };
     in
