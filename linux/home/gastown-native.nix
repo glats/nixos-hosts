@@ -651,6 +651,19 @@ let
 
           ${gastownPkg}/bin/gt dolt start
 
+          dolt_ready=0
+          for _ in $(seq 1 60); do
+            if (exec 3<>"/dev/tcp/127.0.0.1/$dolt_port") 2>/dev/null; then
+              dolt_ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$dolt_ready" -ne 1 ]; then
+            echo "gastown-town-$town: Dolt did not accept connections on port $dolt_port within 60s" >&2
+            exit 1
+          fi
+
           exec ${gastownPkg}/bin/gt daemon run
         '';
       };
