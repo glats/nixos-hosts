@@ -664,6 +664,8 @@ let
             exit 1
           fi
 
+          rm -f -- /tmp/beads-circuit/beads-dolt-circuit-127-0-0-1-"$dolt_port"-*.json
+
           exec ${gastownPkg}/bin/gt daemon run
         '';
       };
