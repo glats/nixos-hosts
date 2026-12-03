@@ -52,24 +52,29 @@ let
     exec ${pkgs.tmux}/bin/tmux -f /dev/null "$@"
   '';
 
-  systemPath = lib.makeBinPath [
-    gastownPkg
-    beadsPkg
-    doltPkg
-    bridgePkg
-    bwrapPkg
-    bwrapExec
-    opencodePkg
-    claudePkg
-    pkgs.bash
-    pkgs.git
-    isolatedTmux
-    pkgs.procps
-    jqPkg
-    coreutilsPkg
-    gnugrepPkg
-    pythonPkg
-  ];
+  mkSystemPath =
+    toolchain:
+    lib.makeBinPath (
+      [
+        gastownPkg
+        beadsPkg
+        doltPkg
+        bridgePkg
+        bwrapPkg
+        bwrapExec
+        opencodePkg
+        claudePkg
+        pkgs.bash
+        pkgs.git
+        isolatedTmux
+        pkgs.procps
+        jqPkg
+        coreutilsPkg
+        gnugrepPkg
+        pythonPkg
+      ]
+      ++ toolchain
+    );
 
   contractFile = "${../../shared/assets/gastown/polecat-odd.md}";
 
@@ -799,6 +804,11 @@ let
         default = [ ];
         description = "Commands the refinery runs before the merge (pre-merge gates).";
       };
+      toolchain = mkOption {
+        type = types.listOf types.package;
+        default = [ ];
+        description = "Packages put on the PATH of the town service and of its agent sandboxes, so the town gates and agents can run the project's own tooling.";
+      };
       protect = mkOption {
         type = types.listOf types.str;
         default = [ ];
@@ -898,11 +908,11 @@ in
                 "GASTOWN_AGENT_HOME=${agentHome}"
                 "GASTOWN_TOWN_STATE=${town.state}"
                 "GASTOWN_POLECAT_CONTRACT=${contractFile}"
-                "GASTOWN_SYSTEM_PATH=${systemPath}"
+                "GASTOWN_SYSTEM_PATH=${mkSystemPath town.cfgTown.toolchain}"
                 "GASTOWN_AGENTS_FILE=${town.agentsJson}"
                 "GASTOWN_TOWN_SETTINGS_FILE=${town.townSettingsJson}"
                 "GASTOWN_RIG_SETTINGS_FILE=${town.rigSettingsJson}"
-                "PATH=${systemPath}"
+                "PATH=${mkSystemPath town.cfgTown.toolchain}"
                 "TMUX_TMPDIR=${town.state}/tmux"
               ]
               ++ lib.optional (
