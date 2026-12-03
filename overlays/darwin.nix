@@ -1,10 +1,10 @@
-{ inputs, self }:
+{ self, ... }:
 final: prev:
 let
   system = final.stdenv.hostPlatform.system;
 in
 {
-  mise = prev.mise.overrideAttrs (old: {
+  mise = prev.mise.overrideAttrs (_: {
     doCheck = false;
   });
 

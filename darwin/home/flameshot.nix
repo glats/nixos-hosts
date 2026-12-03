@@ -1,5 +1,4 @@
-{ ... }:
-{
+_: {
   launchd.agents.flameshot = {
     enable = true;
     config = {

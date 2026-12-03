@@ -1,12 +1,4 @@
-{
-  self,
-  system,
-  primaryUser,
-  host,
-  lib,
-  ...
-}:
-{
+_: {
   security.pam.services.sudo_local.touchIdAuth = true;
 
   system.defaults.loginwindow = {

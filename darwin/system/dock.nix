@@ -1,12 +1,4 @@
-{
-  self,
-  system,
-  primaryUser,
-  host,
-  lib,
-  ...
-}:
-{
+_: {
   system.defaults = {
     CustomUserPreferences."com.apple.dock" = {
       mru-spaces = false;

@@ -1,8 +1,5 @@
 {
-  self,
-  system,
   primaryUser,
-  host,
   lib,
   ...
 }:

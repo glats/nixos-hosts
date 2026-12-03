@@ -1,7 +1,7 @@
 { config, ... }:
 let
   ghostty = import ../../shared/ghostty.nix {
-    colorScheme = config.colorScheme;
+    inherit (config) colorScheme;
     selectionForegroundPalette = "base00";
     extraSettings = {
       macos-option-as-alt = "left";
@@ -15,7 +15,7 @@ in
   programs.ghostty = {
     enable = true;
     package = null;
-    settings = ghostty.settings;
+    inherit (ghostty) settings;
     themes = ghostty.theme;
   };
 }
