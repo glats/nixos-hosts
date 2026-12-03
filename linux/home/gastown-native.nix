@@ -215,7 +215,7 @@ let
               OPENCODE_PERMISSION = "{\"*\":\"allow\"}";
               OPENCODE_CONFIG_CONTENT = builtins.toJSON (opencodeConfig provider model);
             };
-            prompt_mode = "none";
+            prompt_mode = "arg";
             ready_delay_ms = 8000;
             instructions_file = "AGENTS.md";
           };
@@ -326,6 +326,15 @@ let
       # headless patrol never stops at onboarding, theme or workspace trust.
       # The project is the physical working directory Claude Code will see.
       ${scriptsPkg}/bin/gt-bwrap-prepare "$agent_home" "$(pwd -P)" || true
+
+      if [ "$1" = opencode ] && [ "$#" -gt 3 ]; then
+        last="''${!#}"
+        case "$last" in
+          -*) ;;
+          *[[:space:]]*) set -- "''${@:1:$(($# - 1))}" --prompt "$last" ;;
+          *) ;;
+        esac
+      fi
 
       exec ${bwrapPkg}/bin/bwrap "''${bwrap_args[@]}" -- "$@"
     '';

@@ -278,6 +278,13 @@
         let
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
           summary = self.checks.x86_64-linux.lint-summary;
+          townServices = builtins.attrValues self.homeConfigurations.rog.config.systemd.user.services;
+          agentFiles = builtins.concatMap (
+            service:
+            map (pkgs.lib.removePrefix "GASTOWN_AGENTS_FILE=") (
+              builtins.filter (pkgs.lib.hasPrefix "GASTOWN_AGENTS_FILE=") (service.Service.Environment or [ ])
+            )
+          ) townServices;
         in
         pkgs.runCommand "nix-lint"
           {
@@ -383,6 +390,15 @@
             for fixture in invalid-duplicate invalid-orphan invalid-dir-import invalid-sops-wrapper; do
               if python3 ${./lint/shared-modules-hygiene.py} ${./lint/fixtures/shared-modules-hygiene}/"$fixture" 2>/dev/null; then
                 echo "shared-modules-hygiene rule accepts its $fixture fixture" >&2
+                status=1
+              fi
+            done
+
+            python3 ${./lint/gastown-startup-prompt.py} ${pkgs.lib.escapeShellArgs agentFiles} || status=1
+            python3 ${./lint/gastown-startup-prompt.py} ${./lint/fixtures/gastown-startup-prompt/valid.json} || status=1
+            for fixture in invalid-dropped invalid-static-flag; do
+              if python3 ${./lint/gastown-startup-prompt.py} ${./lint/fixtures/gastown-startup-prompt}/"$fixture.json" 2>/dev/null; then
+                echo "gastown-startup-prompt rule accepts its $fixture fixture" >&2
                 status=1
               fi
             done
