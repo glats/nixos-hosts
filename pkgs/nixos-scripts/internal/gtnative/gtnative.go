@@ -1,11 +1,13 @@
 // Package gtnative implements the gt-bridge commands that let OpenCode drive
 // native Gas Town: a read-only protected-path gate, a deterministic hand-off
-// from an ODD feature document to Gas Town beads and a convoy, and a
-// read-only health report of a native town.
+// from an ODD feature document to Gas Town beads and a convoy, a read-only
+// health report of a native town and a preflight that runs the real gates of
+// a town in both execution contexts.
 package gtnative
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -24,6 +26,8 @@ const (
 	// ExitRefused reports a refused hand-off: the mirror diverged or a task
 	// has no Depends field.
 	ExitRefused = 3
+	// ExitUsage reports a usage error: a missing, unknown or invalid flag.
+	ExitUsage = 64
 )
 
 // UsageText documents every command and flag of gt-bridge.
@@ -35,6 +39,7 @@ Commands:
   protect   Read-only protected-path gate for the native refinery
   dispatch  Turn an ODD feature document into Gas Town beads, dependencies and a convoy
   status    Read-only health report of a native town
+  preflight Run the real merge-queue gates of a town in both execution contexts
   help      Print this usage
 
 protect flags:
@@ -57,11 +62,25 @@ status flags:
   --unit <name>      systemd user unit; defaults to gastown-town-<town>.service
   --rig <name>       Rig whose polecats are listed; defaults to the only rig registered in the town
 
+preflight flags:
+  --state <dir>      Town state directory (required)
+  --rig <name>       Rig whose gates are run; defaults to the only rig registered in the town
+  --timeout <dur>    Timeout of one gate execution (default 10m)
+
+preflight runs every merge-queue gate of the rig in a scratch clone of the
+mirror of the town, once in the daemon context (the environment of the unit,
+CI=true and the real HOME) and once in the sandbox context (the same
+environment through gt-bwrap-exec). It prints one line per gate and context
+and every missing command the output reports. It never writes to the state of
+the town, to the mirror or to a project checkout. Run it after every
+nixos-build switch that touches a town, before restarting the town.
+
 Exit codes:
   0  success
-  1  check failed (protected path touched, provider quota or authentication error detected)
+  1  check failed (protected path touched, provider quota or authentication error detected, a failed preflight gate)
   2  operational error
   3  refused (mirror diverged, task without a Depends field)
+  64 usage error
 
 Environment:
   GASTOWN_GT    gt binary (default: gt)
@@ -82,6 +101,8 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return runDispatch(args[1:], stdout, stderr)
 	case "status":
 		return runStatus(args[1:], stdout, stderr)
+	case "preflight":
+		return runPreflight(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, UsageText)
 		return ExitOK
@@ -160,6 +181,30 @@ func runStatus(args []string, stdout, stderr io.Writer) int {
 		Town:     *town,
 		Unit:     *unit,
 		Rig:      *rig,
+	}, stdout, stderr)
+}
+
+// runPreflight parses the flags of the preflight command.
+func runPreflight(args []string, stdout, stderr io.Writer) int {
+	fs := newFlagSet("preflight", stderr)
+	state := fs.String("state", "", "town state directory")
+	rig := fs.String("rig", "", "rig whose gates are run")
+	timeout := fs.Duration("timeout", DefaultPreflightTimeout, "timeout of one gate execution")
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			fmt.Fprint(stdout, UsageText)
+			return ExitOK
+		}
+		return ExitUsage
+	}
+	if fs.NArg() > 0 {
+		fmt.Fprintf(stderr, "gt-bridge preflight: unexpected argument %q\n", fs.Arg(0))
+		return ExitUsage
+	}
+	return Preflight(context.Background(), preflightRunner(), PreflightOptions{
+		StateDir: *state,
+		Rig:      *rig,
+		Timeout:  *timeout,
 	}, stdout, stderr)
 }
 
