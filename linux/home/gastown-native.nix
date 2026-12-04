@@ -71,6 +71,11 @@ let
         jqPkg
         coreutilsPkg
         gnugrepPkg
+        pkgs.findutils
+        pkgs.gnused
+        pkgs.gawk
+        pkgs.diffutils
+        pkgs.gnumake
         pythonPkg
       ]
       ++ toolchain
