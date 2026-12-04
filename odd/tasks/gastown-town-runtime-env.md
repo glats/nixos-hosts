@@ -20,9 +20,9 @@ Branch: `feate/gastown` | Delivery: work-unit commits; then pull `--ff-only`, pu
 
 ## Tasks
 
-- [ ] T1 | S1, S2 | Depends: none | Route: inline | Replace the `mkSystemPath` list with the curated base from S2; evaluate `rog`; confirm the reimbursement PATH and the maquilinux PATH differ only by `go`.
-- [ ] T2 | S1, S3 | Depends: T1 | Route: inline | Evaluated-PATH regression check in `checks.x86_64-linux.lint` with passing and failing fixtures.
-- [ ] T3 | S1, S4 | Depends: T1 | Route: inline | `gt-bridge preflight` with tests through the public `gtnative.Main` interface (fake runner for clone, unit environment, gate execution, timeout, missing-command extraction, exit codes, scratch removal), help text and `docs/gastown.md`.
+- [x] T1 | S1, S2 | Depends: none | Route: inline | Replace the `mkSystemPath` list with the curated base from S2; evaluate `rog`; confirm the reimbursement PATH and the maquilinux PATH differ only by `go`.
+- [x] T2 | S1, S3 | Depends: T1 | Route: inline | Evaluated-PATH regression check in `checks.x86_64-linux.lint` with passing and failing fixtures.
+- [x] T3 | S1, S4 | Depends: T1 | Route: inline | `gt-bridge preflight` with tests through the public `gtnative.Main` interface (fake runner for clone, unit environment, gate execution, timeout, missing-command extraction, exit codes, scratch removal), help text and `docs/gastown.md`.
 - [ ] T4 | S1, S5 | Depends: T1, T2, T3 | Route: inline | Hand-off: user runs `nixos-build switch`; run the preflight on `reimbursement`; fix infrastructure findings in T1/T3 scope and rerun; classify the rest in `## Log`.
 - [ ] T5 | S1, S6 | Depends: T4 | Route: inline | Hand-off: user restarts the town; read one `main_branch_test` cycle and record the outcome.
 
@@ -35,3 +35,4 @@ Branch: `feate/gastown` | Delivery: work-unit commits; then pull `--ff-only`, pu
 - L5 (evidence): the daemon runs gates unsandboxed with the service environment (`exec.CommandContext(ctx, "sh", "-c", command)`, `cmd.Env = append(os.Environ(), "CI=true")`); agents run in `gt-bwrap-exec` (`--unshare-all --share-net --cap-drop ALL`, `/bin` and `/usr/bin` symlinked to `/run/current-system/sw/bin`, `TMPDIR=/tmp` tmpfs, `HOME` = agent home). The reimbursement project has no `flake.nix`/devShell, so the toolchain stays declared in this repository. Chromium is reachable inside the sandbox at `/run/current-system/sw/bin/chromium`, the project's default `BROWSER_PATH`.
 - L6 (out of scope, other session): refinery conflicts `rw-yy0`/`rw-cja` (T1/T3 branches), failing `portalcolmena` tests `rw-dx5`/`rw-mjs`, M13 dispatch, and `gastown-native-architecture` T8.
 - L7: the interrupted gate probe left `/tmp/opencode/gate.9zzd` (empty output after compilation started) and `/tmp/opencode/gate-path`; both removed. Next step: T1.
+- L8 (evidence): T1 `e492fef7` (reimbursement PATH has every required command, maquilinux only lacks go/gofmt; lint green). T3 `2aee02dd` (13 preflight tests through Main, 56 gtnative tests pass, vet and gofmt clean; scratch clone lives under GASTOWN_ROOT, not /tmp, because gt-bwrap-exec mounts a tmpfs on /tmp and the home). T2 `lint` commit: rule evaluates unit environments at flake level; mutation checks showed it fails on a dropped findutils. T2/T3 ran as delegated writers (user asked for subagents) with disjoint surfaces. `nix flake check --no-build` passes. Next: push, then T4 needs the user's `nixos-build switch`.
