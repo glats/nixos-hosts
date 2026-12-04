@@ -290,6 +290,14 @@
               builtins.filter (pkgs.lib.hasPrefix "GASTOWN_AGENTS_FILE=") (service.Service.Environment or [ ])
             )
           ) townServices;
+          nativeTownServices = pkgs.lib.filterAttrs (
+            name: _: builtins.match "gastown-town-.*" name != null
+          ) self.nixosConfigurations.rog.config.home-manager.users.glats.systemd.user.services;
+          nativeTownEnvironments = pkgs.writeText "gastown-town-environments.json" (
+            builtins.toJSON (
+              pkgs.lib.mapAttrs (_: service: service.Service.Environment or [ ]) nativeTownServices
+            )
+          );
         in
         pkgs.runCommand "nix-lint"
           {
@@ -407,6 +415,16 @@
                 status=1
               fi
             done
+
+            python3 ${./lint/gastown-town-path.py} ${nativeTownEnvironments} || status=1
+            python3 ${./lint/gastown-town-path.py} ${./lint/fixtures/gastown-town-path/valid.json} || {
+              echo "gastown-town-path rule rejects its valid fixture" >&2
+              status=1
+            }
+            if python3 ${./lint/gastown-town-path.py} ${./lint/fixtures/gastown-town-path/invalid-missing-commands.json} 2>/dev/null; then
+              echo "gastown-town-path rule accepts its invalid-missing-commands fixture" >&2
+              status=1
+            fi
 
             cp -r ${self}/pkgs/nixos-scripts go-source
             chmod -R u+w go-source
