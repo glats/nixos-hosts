@@ -66,6 +66,10 @@ func usage() {
   sudo test-shutdown campaign start <name>
                                      open a named series: every shutdown is
                                      measured by Wake-on-LAN, without the alarm
+  sudo test-shutdown -series <name> campaign boot
+                                     open a named series on the first boot that
+                                     does not find it in the history; its first
+                                     shutdown is not measured
 `)
 }
 
@@ -73,6 +77,7 @@ func main() {
 	dryRun := flag.Bool("n", false, "dry run: show the steps without applying them")
 	logPath := flag.String("log", shutdowntrial.DefaultLogPath, "trial history file")
 	relay := flag.String("wol-relay", "", "host:port of the Wake-on-LAN relay used to measure the last shutdown of a campaign chain")
+	series := flag.String("series", "", "name of the campaign series the campaign opens by itself on the first boot that does not find it in the history")
 	flag.Usage = usage
 	flag.Parse()
 
@@ -98,7 +103,7 @@ func main() {
 			os.Exit(2)
 		}
 		requireRoot()
-		campaign(log, ctx, args[1], *relay, args[2:])
+		campaign(log, ctx, args[1], *relay, *series, args[2:])
 	case args[0] == "result":
 		if len(args) < 2 {
 			usage()
@@ -224,7 +229,7 @@ func fail(err error) {
 	os.Exit(1)
 }
 
-func campaign(log *shutdowntrial.Log, ctx shutdowntrial.Context, sub, relay string, rest []string) {
+func campaign(log *shutdowntrial.Log, ctx shutdowntrial.Context, sub, relay, series string, rest []string) {
 	env := osSystem{}
 	c := shutdowncampaign.Ctx{
 		BootID: ctx.BootID,
@@ -261,6 +266,19 @@ func campaign(log *shutdowntrial.Log, ctx shutdowntrial.Context, sub, relay stri
 	case "shutdown":
 		err = shutdowncampaign.Shutdown(env, log, c, crumb)
 	case "boot":
+		if series != "" {
+			started, serr := shutdowncampaign.EnsureSeries(log, series, c)
+			if serr != nil {
+				err = serr
+				break
+			}
+			if started {
+				if err = clearCampaignState(); err != nil {
+					break
+				}
+				crumb(fmt.Sprintf("test-shutdown: campaign series %s started", series))
+			}
+		}
 		var e shutdowntrial.Entry
 		if e, err = shutdowncampaign.Boot(env, log, c); err == nil && e.Kind != "" {
 			crumb(fmt.Sprintf("test-shutdown: campaign boot reason=%s outcome=%s arm=%s", e.Reason, e.Outcome, e.Arm))
@@ -289,12 +307,7 @@ func campaign(log *shutdowntrial.Log, ctx shutdowntrial.Context, sub, relay stri
 		}
 		var e shutdowntrial.Entry
 		if e, err = shutdowncampaign.StartSeries(log, rest[0], c); err == nil {
-			for _, p := range []string{shutdowncampaign.PausePath, shutdowncampaign.ReportedPath} {
-				if rerr := os.Remove(p); rerr != nil && !os.IsNotExist(rerr) {
-					err = rerr
-					break
-				}
-			}
+			err = clearCampaignState()
 		}
 		if err == nil {
 			fmt.Printf("campaign series %s started: every shutdown is measured by Wake-on-LAN without the alarm\n", e.Note)
@@ -306,6 +319,15 @@ func campaign(log *shutdowntrial.Log, ctx shutdowntrial.Context, sub, relay stri
 	if err != nil {
 		fail(err)
 	}
+}
+
+func clearCampaignState() error {
+	for _, p := range []string{shutdowncampaign.PausePath, shutdowncampaign.ReportedPath} {
+		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	return nil
 }
 
 func brief(log *shutdowntrial.Log) {

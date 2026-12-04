@@ -109,6 +109,7 @@
   hardware.rog.s5-recovery.efiFallback.enable = true;
   hardware.rog.s5-recovery.campaign.enable = true;
   hardware.rog.s5-recovery.campaign.wolRelay = "samsung.lan:6667";
+  hardware.rog.s5-recovery.campaign.series = "ec-reset";
 
   boot.blacklistedKernelModules = [
     "asus_nb_wmi"

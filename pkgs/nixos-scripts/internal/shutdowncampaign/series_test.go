@@ -14,6 +14,10 @@ func seriesEntry(name string) shutdowntrial.Entry {
 	return shutdowntrial.Entry{Kind: "series", Trial: "campaign", Note: name}
 }
 
+func warmupEntry(name string) shutdowntrial.Entry {
+	return shutdowntrial.Entry{Kind: "series", Trial: "campaign", Note: name, Reason: "warmup"}
+}
+
 func TestStartSeriesRecordsTheName(t *testing.T) {
 	log := newLog(t)
 	e, err := StartSeries(log, "ec-reset", ctx("b1", 0))
@@ -221,5 +225,136 @@ func TestBriefInASeriesShowsLongAndShortCounts(t *testing.T) {
 	}
 	if len(line) > 60 {
 		t.Fatalf("too long (%d): %q", len(line), line)
+	}
+}
+
+func TestEnsureSeriesRecordsAWarmupSeriesOnce(t *testing.T) {
+	log := newLog(t)
+	started, err := EnsureSeries(log, "ec-reset", ctx("b1", 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !started {
+		t.Fatal("the first call did not start the series")
+	}
+	got, _ := log.Read()
+	if len(got) != 1 || got[0].Kind != "series" || got[0].Note != "ec-reset" || got[0].Reason != "warmup" || got[0].BootID != "b1" {
+		t.Fatalf("entries %+v", got)
+	}
+	started, err = EnsureSeries(log, "ec-reset", ctx("b2", 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if started {
+		t.Fatal("the second call started the series again")
+	}
+	if got, _ = log.Read(); len(got) != 1 {
+		t.Fatalf("entries %+v", got)
+	}
+}
+
+func TestEnsureSeriesStartsADifferentName(t *testing.T) {
+	log := seed(t, []shutdowntrial.Entry{seriesEntry("old")})
+	started, err := EnsureSeries(log, "ec-reset", ctx("b1", 0))
+	if err != nil || !started {
+		t.Fatalf("started %v err %v", started, err)
+	}
+	got, _ := log.Read()
+	if len(got) != 2 || got[1].Kind != "series" || got[1].Note != "ec-reset" || got[1].Reason != "warmup" {
+		t.Fatalf("entries %+v", got)
+	}
+	if CurrentSeries(got) != "ec-reset" {
+		t.Fatalf("current series %q", CurrentSeries(got))
+	}
+}
+
+func TestEnsureSeriesRecordsNothingForAnEmptyOrInvalidName(t *testing.T) {
+	log := newLog(t)
+	started, err := EnsureSeries(log, "", ctx("b1", 0))
+	if err != nil || started {
+		t.Fatalf("empty name: started %v err %v", started, err)
+	}
+	for _, name := range []string{"ec reset", "a/b"} {
+		started, err := EnsureSeries(log, name, ctx("b1", 0))
+		if err == nil || started {
+			t.Fatalf("%q: started %v err %v", name, started, err)
+		}
+	}
+	if got, _ := log.Read(); len(got) != 0 {
+		t.Fatalf("entries %+v", got)
+	}
+}
+
+func TestWarmupSeriesExcludesTheFirstShutdown(t *testing.T) {
+	wake := t0.Add(-70 * time.Second).Unix()
+	log := seed(t, []shutdowntrial.Entry{
+		warmupEntry("ec-reset"),
+		bootEntry("b0", "cold", "", "", ""),
+		armEntry("b0", ArmWol, wake),
+	})
+	e, err := Boot(newEnv(), log, ctx("b1", 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Reason != "wol" || e.Outcome != "unmeasured" || e.Arm != ArmWol {
+		t.Fatalf("entry %+v", e)
+	}
+}
+
+func TestWarmupSeriesMeasuresTheLaterShutdowns(t *testing.T) {
+	wake := t0.Add(-70 * time.Second).Unix()
+	log := seed(t, []shutdowntrial.Entry{
+		warmupEntry("ec-reset"),
+		bootEntry("b0", "cold", "", "", ""),
+		armEntry("b0", ArmWol, wake),
+		bootEntry("b1", "wol", "b0", ArmWol, "unmeasured"),
+		armEntry("b1", ArmWolShort, wake),
+	})
+	e, err := Boot(newEnv(), log, ctx("b2", 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Reason != "wol" || e.Outcome != "off" || e.Arm != ArmWolShort {
+		t.Fatalf("entry %+v", e)
+	}
+}
+
+func TestManualSeriesMeasuresTheFirstShutdown(t *testing.T) {
+	wake := t0.Add(-70 * time.Second).Unix()
+	log := seed(t, []shutdowntrial.Entry{
+		seriesEntry("ec-reset"),
+		bootEntry("b0", "cold", "", "", ""),
+		armEntry("b0", ArmWol, wake),
+	})
+	e, err := Boot(newEnv(), log, ctx("b1", 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Reason != "wol" || e.Outcome != "off" || e.Arm != ArmWol {
+		t.Fatalf("entry %+v", e)
+	}
+}
+
+func TestWarmupBootCountsAsUnmeasuredAndNotAsAWolSample(t *testing.T) {
+	wake := t0.Add(-70 * time.Second).Unix()
+	log := seed(t, []shutdowntrial.Entry{
+		warmupEntry("ec-reset"),
+		bootEntry("b0", "cold", "", "", ""),
+		armEntry("b0", ArmWol, wake),
+	})
+	e, err := Boot(newEnv(), log, ctx("b1", 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Outcome != "unmeasured" {
+		t.Fatalf("entry %+v", e)
+	}
+	entries, _ := log.Read()
+	r := Summarize(entries)
+	if r.Unmeasured != 1 || r.Wol.N != 0 || r.WolShort.N != 0 {
+		t.Fatalf("summary %+v", r)
+	}
+	if r.WolWakes != 1 {
+		t.Fatalf("summary %+v", r)
 	}
 }

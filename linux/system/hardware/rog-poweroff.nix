@@ -80,6 +80,18 @@ in
       '';
     };
 
+    campaign.series = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      example = "ec-reset";
+      description = ''
+        Name of the campaign series the campaign opens by itself on the first
+        boot that does not find it in the history. The series measures every
+        shutdown with Wake-on-LAN and no RTC alarm, and its first shutdown is
+        left out of the statistics. Requires campaign.wolRelay.
+      '';
+    };
+
     campaign.enable = lib.mkEnableOption ''
       the automatic poweroff A/B campaign: each poweroff is randomly a
       normal one or one that unloads the NVIDIA modules first, arms the RTC
@@ -102,6 +114,10 @@ in
       {
         assertion = !(cfg.efiFallback.enable && !cfg.diagnostics.enable);
         message = "hardware.rog.s5-recovery.efiFallback.enable requires diagnostics.enable";
+      }
+      {
+        assertion = !(cfg.campaign.series != "" && cfg.campaign.wolRelay == "");
+        message = "hardware.rog.s5-recovery.campaign.series requires campaign.wolRelay";
       }
     ];
 
@@ -206,6 +222,7 @@ in
           (
             "${pkgs.nixos-scripts}/bin/test-shutdown"
             + lib.optionalString (cfg.campaign.wolRelay != "") " -wol-relay ${cfg.campaign.wolRelay}"
+            + lib.optionalString (cfg.campaign.series != "") " -series ${cfg.campaign.series}"
             + " campaign boot"
           )
           "${pkgs.nixos-scripts}/bin/test-shutdown campaign report"

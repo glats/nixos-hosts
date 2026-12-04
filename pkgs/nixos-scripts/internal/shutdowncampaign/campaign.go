@@ -60,18 +60,41 @@ type Ctx struct {
 	RelayAddr string
 }
 
-func StartSeries(log *shutdowntrial.Log, name string, c Ctx) (shutdowntrial.Entry, error) {
+func recordSeries(log *shutdowntrial.Log, name, reason string, c Ctx) (shutdowntrial.Entry, error) {
 	if name == "" {
 		return shutdowntrial.Entry{}, errors.New("the series name must not be empty")
 	}
 	if strings.ContainsFunc(name, unicode.IsSpace) || strings.Contains(name, "/") {
 		return shutdowntrial.Entry{}, fmt.Errorf("the series name %q must not contain whitespace or a slash", name)
 	}
-	e := shutdowntrial.Entry{Kind: "series", Time: c.Now, BootID: c.BootID, Kernel: c.Kernel, Trial: "campaign", Note: name}
+	e := shutdowntrial.Entry{Kind: "series", Time: c.Now, BootID: c.BootID, Kernel: c.Kernel, Trial: "campaign", Note: name, Reason: reason}
 	if err := log.Append(e); err != nil {
 		return shutdowntrial.Entry{}, fmt.Errorf("record series: %w", err)
 	}
 	return e, nil
+}
+
+func StartSeries(log *shutdowntrial.Log, name string, c Ctx) (shutdowntrial.Entry, error) {
+	return recordSeries(log, name, "", c)
+}
+
+func EnsureSeries(log *shutdowntrial.Log, name string, c Ctx) (bool, error) {
+	if name == "" {
+		return false, nil
+	}
+	entries, err := log.Read()
+	if err != nil {
+		return false, fmt.Errorf("read history: %w", err)
+	}
+	for _, e := range entries {
+		if e.Kind == "series" && e.Note == name {
+			return false, nil
+		}
+	}
+	if _, err := recordSeries(log, name, "warmup", c); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func CurrentSeries(entries []shutdowntrial.Entry) string {
@@ -429,6 +452,25 @@ func lastUnresolvedArm(entries []shutdowntrial.Entry) *shutdowntrial.Entry {
 	return nil
 }
 
+func warmupPending(entries []shutdowntrial.Entry) bool {
+	si := -1
+	for i := len(entries) - 1; i >= 0; i-- {
+		if entries[i].Kind == "series" {
+			si = i
+			break
+		}
+	}
+	if si < 0 || entries[si].Reason != "warmup" {
+		return false
+	}
+	for _, later := range entries[si+1:] {
+		if later.Kind == "boot" && later.Resolves != "" {
+			return false
+		}
+	}
+	return true
+}
+
 func Boot(env Env, log *shutdowntrial.Log, c Ctx) (shutdowntrial.Entry, error) {
 	if exists(env, PausePath) {
 		return shutdowntrial.Entry{}, nil
@@ -461,6 +503,9 @@ func Boot(env Env, log *shutdowntrial.Log, c Ctx) (shutdowntrial.Entry, error) {
 			e.Outcome = "unmeasured"
 		default:
 			e.Outcome = "hung_or_unwoken"
+		}
+		if p.Kind == "arm" && warmupPending(entries) {
+			e.Outcome = "unmeasured"
 		}
 	}
 	return e, log.Append(e)
