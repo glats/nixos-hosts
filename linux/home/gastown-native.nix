@@ -64,20 +64,15 @@ let
         bwrapExec
         opencodePkg
         claudePkg
-        pkgs.bash
-        pkgs.git
         isolatedTmux
+        pkgs.git
         pkgs.procps
+        pkgs.which
+        pkgs.curl
         jqPkg
-        coreutilsPkg
-        gnugrepPkg
-        pkgs.findutils
-        pkgs.gnused
-        pkgs.gawk
-        pkgs.diffutils
-        pkgs.gnumake
         pythonPkg
       ]
+      ++ pkgs.stdenv.initialPath
       ++ toolchain
     );
 
