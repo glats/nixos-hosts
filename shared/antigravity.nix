@@ -199,6 +199,7 @@ in
 
     home.file.".gemini/AGENTS.md".text = lib.concatMapStringsSep "\n\n" builtins.readFile (
       config.home.ai-assets.ruleSources
+      ++ [ ./rules/gated-autonomy.md ]
       ++ config.home.ai-assets.agentsMdSources
       ++ [
         ./rules/antigravity-delegation.md
