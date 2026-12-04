@@ -86,7 +86,10 @@ in
       wake alarm, and the next boot records whether the machine really
       powered off. After an alarm wake with nobody logged in the machine
       powers off again, at most twice. Inspect with test-shutdown status;
-      stop with test-shutdown campaign pause
+      stop with test-shutdown campaign pause. A named series measures every
+      shutdown with Wake-on-LAN only, without the RTC alarm, comparing a long
+      uptime (the human shutdown) with a short one (the unattended cycles):
+      sudo test-shutdown campaign start <name>
     '';
   };
 

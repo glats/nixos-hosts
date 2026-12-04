@@ -63,6 +63,9 @@ func usage() {
                                      unknown removes it from the statistics
   sudo test-shutdown campaign pause|resume
                                      stop or restart the automatic campaign
+  sudo test-shutdown campaign start <name>
+                                     open a named series: every shutdown is
+                                     measured by Wake-on-LAN, without the alarm
 `)
 }
 
@@ -279,6 +282,23 @@ func campaign(log *shutdowntrial.Log, ctx shutdowntrial.Context, sub, relay stri
 		if err == nil {
 			fmt.Println("campaign resumed")
 		}
+	case "start":
+		if len(rest) < 1 {
+			usage()
+			os.Exit(2)
+		}
+		var e shutdowntrial.Entry
+		if e, err = shutdowncampaign.StartSeries(log, rest[0], c); err == nil {
+			for _, p := range []string{shutdowncampaign.PausePath, shutdowncampaign.ReportedPath} {
+				if rerr := os.Remove(p); rerr != nil && !os.IsNotExist(rerr) {
+					err = rerr
+					break
+				}
+			}
+		}
+		if err == nil {
+			fmt.Printf("campaign series %s started: every shutdown is measured by Wake-on-LAN without the alarm\n", e.Note)
+		}
 	default:
 		usage()
 		os.Exit(2)
@@ -319,4 +339,15 @@ func status(log *shutdowntrial.Log) {
 	fmt.Printf("  verdict: %s\n", r.Verdict)
 	fmt.Printf("  no-alarm (wol) measured=%d off=%d hung_or_unwoken=%d wol wakes=%d\n", r.Wol.N, r.Wol.Off, r.Wol.N-r.Wol.Off, r.WolWakes)
 	fmt.Printf("  wake verdict: %s\n", r.WakeVerdict)
+	if name := shutdowncampaign.CurrentSeries(entries); name != "" {
+		sr := shutdowncampaign.Summarize(shutdowncampaign.SeriesEntries(entries))
+		fmt.Printf("  series %s\n", name)
+		fmt.Printf("    long  measured=%d off=%d hung_or_unwoken=%d\n", sr.Wol.N, sr.Wol.Off, sr.Wol.N-sr.Wol.Off)
+		fmt.Printf("    short measured=%d off=%d hung_or_unwoken=%d\n", sr.WolShort.N, sr.WolShort.Off, sr.WolShort.N-sr.WolShort.Off)
+		if d := shutdowncampaign.DiagnoseSeries(sr); d.Conclusive {
+			fmt.Printf("    %s\n", d.Text)
+		} else {
+			fmt.Printf("    need at least %d per group\n", shutdowncampaign.MinSamples)
+		}
+	}
 }

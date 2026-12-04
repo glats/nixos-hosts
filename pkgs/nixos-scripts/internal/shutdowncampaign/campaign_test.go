@@ -819,7 +819,7 @@ func boots(spec ...any) []shutdowntrial.Entry {
 			reason, outcome := "cold", "hung_or_unwoken"
 			if j < off {
 				reason, outcome = "alarm", "off"
-				if arm == ArmWol {
+				if arm == ArmWol || arm == ArmWolShort {
 					reason = "wol"
 				}
 			}

@@ -7,16 +7,18 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/glats/nixos-scripts/internal/shutdowntrial"
 )
 
 const (
-	ArmNormal  = "normal"
-	ArmUnload  = "unload"
-	ArmNone    = "none"
-	ArmInvalid = "unload-failed"
-	ArmWol     = "wol"
+	ArmNormal   = "normal"
+	ArmUnload   = "unload"
+	ArmNone     = "none"
+	ArmInvalid  = "unload-failed"
+	ArmWol      = "wol"
+	ArmWolShort = "wol-short"
 
 	AlarmPath    = "/sys/class/rtc/rtc0/wakealarm"
 	PausePath    = "/var/lib/test-shutdown/campaign-paused"
@@ -56,6 +58,39 @@ type Ctx struct {
 	Now       time.Time
 	Rand      func(n int) int
 	RelayAddr string
+}
+
+func StartSeries(log *shutdowntrial.Log, name string, c Ctx) (shutdowntrial.Entry, error) {
+	if name == "" {
+		return shutdowntrial.Entry{}, errors.New("the series name must not be empty")
+	}
+	if strings.ContainsFunc(name, unicode.IsSpace) || strings.Contains(name, "/") {
+		return shutdowntrial.Entry{}, fmt.Errorf("the series name %q must not contain whitespace or a slash", name)
+	}
+	e := shutdowntrial.Entry{Kind: "series", Time: c.Now, BootID: c.BootID, Kernel: c.Kernel, Trial: "campaign", Note: name}
+	if err := log.Append(e); err != nil {
+		return shutdowntrial.Entry{}, fmt.Errorf("record series: %w", err)
+	}
+	return e, nil
+}
+
+func CurrentSeries(entries []shutdowntrial.Entry) string {
+	name := ""
+	for _, e := range entries {
+		if e.Kind == "series" {
+			name = e.Note
+		}
+	}
+	return name
+}
+
+func SeriesEntries(entries []shutdowntrial.Entry) []shutdowntrial.Entry {
+	for i := len(entries) - 1; i >= 0; i-- {
+		if entries[i].Kind == "series" {
+			return entries[i+1:]
+		}
+	}
+	return nil
 }
 
 func exists(env Env, path string) bool {
@@ -245,35 +280,52 @@ func Shutdown(env Env, log *shutdowntrial.Log, c Ctx, breadcrumb func(string)) e
 	entry := shutdowntrial.Entry{Kind: "arm", Time: c.Now, BootID: c.BootID, Kernel: c.Kernel, Trial: "campaign", Arm: ArmNone}
 	var errs []string
 	chain := chainLength(entries)
-	armed := false
-	if chain == 0 && c.RelayAddr != "" && wolDue(entries) {
-		if wake, err := requestWake(env, c, AlarmDelay); err != nil {
-			errs = append(errs, "relay: "+err.Error())
-		} else {
-			entry.Arm, entry.AlarmUnix, armed = ArmWol, wake, true
-			if err := env.WriteFile(AlarmPath, []byte("0")); err != nil {
-				errs = append(errs, "alarm: "+err.Error())
-			}
-		}
-	}
-	if !armed && chain < MaxChain {
-		entry.Arm = ChooseArm(entries, c.Rand)
-		if entry.Arm == ArmUnload {
-			if err := unload(env); err != nil {
-				entry.Arm = ArmInvalid
-				errs = append(errs, err.Error())
-			}
-		}
-		if unix, err := armAlarm(env, c.Now.Add(AlarmDelay)); err != nil {
-			errs = append(errs, "alarm: "+err.Error())
-		} else {
-			entry.AlarmUnix = unix
-		}
-		if chain >= 1 && c.RelayAddr != "" && !wolProven(entries) {
-			if wake, err := requestWake(env, c, CalDelay); err != nil {
-				errs = append(errs, "calibration: "+err.Error())
+	if CurrentSeries(entries) != "" {
+		if c.RelayAddr != "" && chain <= MaxChain {
+			if wake, err := requestWake(env, c, AlarmDelay); err != nil {
+				errs = append(errs, "relay: "+err.Error())
 			} else {
-				entry.WolUnix = wake
+				entry.Arm = ArmWol
+				if chain > 0 {
+					entry.Arm = ArmWolShort
+				}
+				entry.AlarmUnix = wake
+			}
+		}
+		if err := env.WriteFile(AlarmPath, []byte("0")); err != nil {
+			errs = append(errs, "alarm: "+err.Error())
+		}
+	} else {
+		armed := false
+		if chain == 0 && c.RelayAddr != "" && wolDue(entries) {
+			if wake, err := requestWake(env, c, AlarmDelay); err != nil {
+				errs = append(errs, "relay: "+err.Error())
+			} else {
+				entry.Arm, entry.AlarmUnix, armed = ArmWol, wake, true
+				if err := env.WriteFile(AlarmPath, []byte("0")); err != nil {
+					errs = append(errs, "alarm: "+err.Error())
+				}
+			}
+		}
+		if !armed && chain < MaxChain {
+			entry.Arm = ChooseArm(entries, c.Rand)
+			if entry.Arm == ArmUnload {
+				if err := unload(env); err != nil {
+					entry.Arm = ArmInvalid
+					errs = append(errs, err.Error())
+				}
+			}
+			if unix, err := armAlarm(env, c.Now.Add(AlarmDelay)); err != nil {
+				errs = append(errs, "alarm: "+err.Error())
+			} else {
+				entry.AlarmUnix = unix
+			}
+			if chain >= 1 && c.RelayAddr != "" && !wolProven(entries) {
+				if wake, err := requestWake(env, c, CalDelay); err != nil {
+					errs = append(errs, "calibration: "+err.Error())
+				} else {
+					entry.WolUnix = wake
+				}
 			}
 		}
 	}
@@ -402,10 +454,10 @@ func Boot(env Env, log *shutdowntrial.Log, c Ctx) (shutdowntrial.Entry, error) {
 			e.Reason, e.Outcome = "wol-cal", "off"
 		case inWindow(env, c.Now, p.AlarmUnix):
 			e.Reason, e.Outcome = "alarm", "off"
-			if p.Arm == ArmWol {
+			if p.Arm == ArmWol || p.Arm == ArmWolShort {
 				e.Reason = "wol"
 			}
-		case p.Arm == ArmWol && !relayConfirmedWake(env, c, p.BootID):
+		case (p.Arm == ArmWol || p.Arm == ArmWolShort) && !relayConfirmedWake(env, c, p.BootID):
 			e.Outcome = "unmeasured"
 		default:
 			e.Outcome = "hung_or_unwoken"
@@ -469,6 +521,7 @@ type Result struct {
 	Normal      ArmStats
 	Unload      ArmStats
 	Wol         ArmStats
+	WolShort    ArmStats
 	AlarmWakes  int
 	WolWakes    int
 	CalWakes    int
@@ -562,6 +615,8 @@ func Summarize(entries []shutdowntrial.Entry) Result {
 			st = &r.Unload
 		case ArmWol:
 			st = &r.Wol
+		case ArmWolShort:
+			st = &r.WolShort
 		case ArmInvalid:
 			r.Invalid++
 			continue
@@ -632,13 +687,17 @@ func fisher(a, b, c, d int) float64 {
 }
 
 const (
-	CodeDriver          = "driver-loaded"
-	CodeUnloadWorse     = "unload-worse"
-	CodeAlarmMasks      = "alarm-masks-hang"
-	CodeWolBetter       = "no-alarm-better"
-	CodeNotSeparated    = "not-separated"
-	CodeAlarmUnreliable = "alarm-unreliable"
-	CodeWolUnreliable   = "wol-unreliable"
+	CodeDriver             = "driver-loaded"
+	CodeUnloadWorse        = "unload-worse"
+	CodeAlarmMasks         = "alarm-masks-hang"
+	CodeWolBetter          = "no-alarm-better"
+	CodeNotSeparated       = "not-separated"
+	CodeAlarmUnreliable    = "alarm-unreliable"
+	CodeWolUnreliable      = "wol-unreliable"
+	CodeSeriesOff          = "series-off"
+	CodeUptime             = "uptime-matters"
+	CodeShortWorse         = "short-uptime-worse"
+	CodeUptimeNotSeparated = "uptime-not-separated"
 )
 
 type Diagnosis struct {
@@ -696,32 +755,81 @@ func Diagnose(r Result) Diagnosis {
 	return Diagnosis{}
 }
 
+func seriesCounts(r Result) string {
+	return fmt.Sprintf("long %d/%d off, short %d/%d off, wol wakes %d",
+		r.Wol.Off, r.Wol.N, r.WolShort.Off, r.WolShort.N, r.WolWakes)
+}
+
+func DiagnoseSeries(r Result) Diagnosis {
+	switch {
+	case r.Wol.N+r.WolShort.N >= 3 && r.WolWakes == 0:
+		return Diagnosis{true, CodeWolUnreliable, "Wake-on-LAN never woke the machine, so no shutdown in this series can be classified. " +
+			"Next: check that the relay host was up and the BIOS allows power-on by LAN, or run the relay on another host."}
+	}
+	if r.Wol.N < MinSamples || r.WolShort.N < MinSamples {
+		return Diagnosis{}
+	}
+	if r.Wol.Off == r.Wol.N && r.WolShort.Off == r.WolShort.N {
+		return Diagnosis{true, CodeSeriesOff, fmt.Sprintf("Every shutdown in the series powered off, so the poweroff path is not what fails (%s). "+
+			"Next: confirm three consecutive unattended nights (T5).", seriesCounts(r))}
+	}
+	p := fisher(r.WolShort.Off, r.WolShort.N-r.WolShort.Off, r.Wol.Off, r.Wol.N-r.Wol.Off)
+	if p < 0.05 {
+		if rate(r.WolShort) > rate(r.Wol) {
+			return Diagnosis{true, CodeUptime, fmt.Sprintf("Shutdowns with a short uptime power off more often than the ones with a long uptime (p=%.3f; %s). "+
+				"Next: find what a long session leaves behind: services, USB devices, thermal/fan state; workaround: reboot before powering off.", p, seriesCounts(r))}
+		}
+		return Diagnosis{true, CodeShortWorse, fmt.Sprintf("Shutdowns with a short uptime power off less often than the ones with a long uptime (p=%.3f; %s). "+
+			"Next: compare the state an unattended cycle leaves behind with the one of a long session, and repeat the series.", p, seriesCounts(r))}
+	}
+	return Diagnosis{true, CodeUptimeNotSeparated, fmt.Sprintf("The uptime does not separate the outcome (p=%.3f; %s). "+
+		"Next: power off outside NixOS after a long session, phase 3.", p, seriesCounts(r))}
+}
+
 func Report(env Env, log *shutdowntrial.Log, c Ctx, breadcrumb func(string)) (string, error) {
 	entries, err := log.Read()
 	if err != nil {
 		return "", err
 	}
-	d := Diagnose(Summarize(entries))
+	name := CurrentSeries(entries)
+	var d Diagnosis
+	if name != "" {
+		d = DiagnoseSeries(Summarize(SeriesEntries(entries)))
+	} else {
+		d = Diagnose(Summarize(entries))
+	}
 	if !d.Conclusive {
 		return "", nil
 	}
-	if prev, err := env.ReadFile(ReportedPath); err == nil && strings.TrimSpace(string(prev)) == d.Code {
+	code, header := d.Code, "Poweroff campaign result"
+	if name != "" {
+		code, header = name+"/"+d.Code, "Poweroff campaign result (series "+name+")"
+	}
+	if prev, err := env.ReadFile(ReportedPath); err == nil && strings.TrimSpace(string(prev)) == code {
 		return "", nil
 	}
-	text := fmt.Sprintf("Poweroff campaign result (%s)\nCode: %s\n\n%s\n\nThe campaign was paused. Resume with: sudo test-shutdown campaign resume\n",
-		c.Now.Format("2006-01-02 15:04"), d.Code, d.Text)
-	for _, w := range []struct{ path, data string }{{ReportPath, text}, {PausePath, ""}, {ReportedPath, d.Code}} {
+	text := fmt.Sprintf("%s (%s)\nCode: %s\n\n%s\n\nThe campaign was paused. Resume with: sudo test-shutdown campaign resume\n",
+		header, c.Now.Format("2006-01-02 15:04"), code, d.Text)
+	for _, w := range []struct{ path, data string }{{ReportPath, text}, {PausePath, ""}, {ReportedPath, code}} {
 		if err := env.WriteFile(w.path, []byte(w.data)); err != nil {
 			return "", fmt.Errorf("write %s: %w", w.path, err)
 		}
 	}
-	breadcrumb("test-shutdown: campaign conclusive code=" + d.Code)
+	breadcrumb("test-shutdown: campaign conclusive code=" + code)
 	return text, nil
 }
 
 func Brief(entries []shutdowntrial.Entry, paused bool, conclusion string) string {
 	if conclusion != "" {
 		return "RESULT: " + conclusion + " (see REPORT.txt)"
+	}
+	if name := CurrentSeries(entries); name != "" {
+		r := Summarize(SeriesEntries(entries))
+		line := fmt.Sprintf("series %s · long %d/%d · short %d/%d off", name, r.Wol.Off, r.Wol.N, r.WolShort.Off, r.WolShort.N)
+		if paused {
+			return "campaign paused · " + line
+		}
+		return line
 	}
 	r := Summarize(entries)
 	line := fmt.Sprintf("normal %d/%d · unload %d/%d · wol %d/%d off", r.Normal.Off, r.Normal.N, r.Unload.Off, r.Unload.N, r.Wol.Off, r.Wol.N)
