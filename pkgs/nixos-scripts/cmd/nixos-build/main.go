@@ -28,8 +28,10 @@ Flake: NIXOS_REPO, or the current git worktree when it belongs to the
 same repository (for example a herdr worktree).
 
 upgrade updates OpenCode (executable and npm closure), BrowserMCP, the quota
-plugin (within its major), GitHub release binaries, Gentle AI, Engram, other
-source packages and all flake inputs to their latest releases. It never builds
+plugin (within its major), GitHub release binaries, Gentle AI, Engram,
+Ponytail, other source packages and all flake inputs (including llm-agents for
+antigravity-cli, herdr and claude-code) to their latest releases, and checks
+whether a newer stable Gas Town release has been published. It never builds
 or activates; run check to validate and switch to build and activate. A new
 quota major, tinkertool and the nixpkgs overrides in overlays/ are updated by
 hand (see docs/software-updates.md).

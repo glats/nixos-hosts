@@ -23,9 +23,10 @@ Upgrade runs, in order:
 2. `npm install --package-lock-only --save-exact @browsermcp/mcp@latest` for BrowserMCP.
    The patched quota plugin follows the newest release of its current major (lock and `npmDepsHash` included) and reports a newer major without moving to it.
 3. The GitHub release binary updater (`leaf`, `relay-transport`, `findersearch`).
-4. The Gentle AI and Engram pinning (`gentle-ai-src` and `engram-src` in `flake.nix`, plus the coupled version literals).
-5. `nix flake update --flake <selected-worktree>` for every input.
-6. `nix-update --flake` from the repository root for `archify-skill` and `herdr`, plus `openfang` and `mcp-supermercados-cl` on Linux, and `--version=skip` (vendor hash only) for `gentle-ai` and `engram`.
+4. The Gentle AI, Engram, and Ponytail pinning (`gentle-ai-src`, `engram-src`, and `ponytail-src` in `flake.nix`, plus the coupled version literals).
+5. `nix flake update --flake <selected-worktree>` for every input (including `llm-agents` for `antigravity-cli`, `herdr`, and `claude-code`, served from `cache.numtide.com`).
+6. `nix-update --flake` from the repository root for `archify-skill`, plus `openfang` and `mcp-supermercados-cl` on Linux, and `--version=skip` (vendor hash only) for `gentle-ai` and `engram`.
+7. On Linux, a passive check for newer stable `gastownhall/gastown` releases (advisory notice only; `gastown` remains pinned until `T8`).
 
 It never builds derivations (beyond the fixed-output fetches `nix-update` needs to compute hashes), activates configurations, or pushes the Darwin system cache. A failed step reports its error and stops the following steps. The steps are not a transaction: after a failure, inspect `git diff` for already-updated files before retrying.
 
@@ -38,7 +39,11 @@ OpenCode's executable and its coupled npm closure advance together to the regist
 
 GitHub release binaries use the latest stable (non-prerelease) release from the GitHub API (`GITHUB_API_URL` overrides the base). Unauthenticated calls are limited to 60 per hour, so `nix-upgrade` takes `GITHUB_TOKEN`, `GH_TOKEN` or the login of `gh auth token` and passes it only to its child processes, including Nix's own input fetching through `NIX_CONFIG`; nothing is written to disk. Without any of them the run still works but can fall back to cached input revisions. Every platform hash is recomputed from the downloaded asset, in the representation the file already uses.
 
-Gentle AI and Engram inputs are pinned to the immutable commit of their latest stable release with a version tag (other tags such as Engram's `pi-v*` are skipped), never to a moving branch. The version literals that ship with Gentle AI are rewritten together. Their vendor hashes are recomputed afterwards. A newer release can require a newer Go toolchain or renderer changes than the pinned nixpkgs provides; the build then fails at validation, not at update time.
+Gentle AI, Engram, and Ponytail inputs are pinned to the immutable commit of their latest stable release with a version tag (other tags such as Engram's `pi-v*` are skipped), never to a moving branch. The version literals that ship with Gentle AI are rewritten together. Gentle AI and Engram vendor hashes are recomputed afterwards. A newer release can require a newer Go toolchain or renderer changes than the pinned nixpkgs provides; the build then fails at validation, not at update time.
+
+`antigravity-cli` (`agy`), `herdr`, and `claude-code` (unwrapped) come from the `llm-agents` flake input (`github:numtide/llm-agents.nix`, without `nixpkgs.follows` so `cache.numtide.com` binary cache hits are preserved) and advance with `nix flake update`.
+
+`gastown`, `beads`, and `dolt` stay pinned locally until a stable `gastownhall/gastown` release tag contains `466aa41c` (`T8` in `odd/tasks/gastown-native-architecture.md`); on Linux, `nix-upgrade` prints a passive notice if a newer stable `gastown` release is published.
 
 BrowserMCP follows the latest `@browsermcp/mcp` release, because the Chrome extension updates itself and rejects an older server. Its transitive dependencies come from the package's own ranges through the lock. The 2.x server needs no patches: it advertises only tools, shares one per-user daemon between sessions, and uses ports 9010 to 9012. OpenCode starts `mcp-server-browsermcp` as a plain local MCP; the detached daemon outlives the sessions and exits when idle, so no broker or service is needed. Floating flake inputs move to their latest revision.
 

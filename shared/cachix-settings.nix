@@ -6,6 +6,7 @@
     "https://nixpkgs-unfree.cachix.org"
     "https://cache.flox.dev"
     "https://nixpkgs.cachix.org"
+    "https://cache.numtide.com"
   ];
 
   trusted-public-keys = [
@@ -15,5 +16,6 @@
     "nixpkgs-unfree.cachix.org-1:hqvoInulhbV4nJ9yJOEr+4wxhDV4xq2d1DK7S6Nj6rs="
     "flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs="
     "nixpkgs.cachix.org-1:q91R6hxbwFvDqTSDKwDAV4T5PxqXGxswD8vhONFMeOE="
+    "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
   ];
 }

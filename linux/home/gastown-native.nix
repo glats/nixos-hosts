@@ -1,6 +1,5 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
@@ -31,12 +30,7 @@ let
   scriptsPkg = pkgs.nixos-scripts;
   bwrapPkg = pkgs.bubblewrap;
   opencodePkg = pkgs.opencode;
-  claudeUnwrapped =
-    inputs.claude-code-nix.packages.${pkgs.stdenv.hostPlatform.system}.default
-      or (pkgs.callPackage "${inputs.claude-code-nix}/package.nix" { });
-  claudePkg = pkgs.callPackage ../../pkgs/claude-code {
-    claude-code-unwrapped = claudeUnwrapped;
-  };
+  claudePkg = pkgs.claude-code;
 
   bridgePkg = pkgs.runCommand "gastown-native-gt-bridge" { } ''
     mkdir -p "$out/bin"

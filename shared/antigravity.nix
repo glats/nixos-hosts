@@ -7,18 +7,24 @@
 
 let
   cfg = config.home.antigravity;
-  agy = pkgs.callPackage ../pkgs/antigravity-cli/package.nix { };
-  agyWithHerdr = agy.overrideAttrs (previous: {
-    nativeBuildInputs = previous.nativeBuildInputs ++ [ pkgs.makeWrapper ];
-    postFixup = ''
-      wrapProgram "$out/bin/agy" --prefix PATH : "${
-        lib.makeBinPath [
-          pkgs.python3
-          pkgs.bash
-        ]
-      }"
+  agy = pkgs.antigravity-cli;
+  agyWithHerdr = pkgs.stdenvNoCC.mkDerivation {
+    pname = "antigravity-cli-wrapped";
+    version = agy.version or "unknown";
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    dontUnpack = true;
+    installPhase = ''
+      mkdir -p "$out/bin"
+      makeWrapper ${agy}/bin/agy "$out/bin/agy" \
+        --prefix PATH : "${
+          lib.makeBinPath [
+            pkgs.python3
+            pkgs.bash
+          ]
+        }"
     '';
-  });
+    meta = agy.meta or { };
+  };
   herdrHookPath = "${config.home.homeDirectory}/.gemini/config/hooks/herdr-agent-state.sh";
   herdrHookCommand = "bash '${lib.replaceStrings [ "'" ] [ "'\\''" ] herdrHookPath}' session";
   safety = import ./ai-safety.nix;

@@ -57,6 +57,7 @@ in
     opencode
     leaf
     herdr
+    antigravity-cli
     claude-code
     ;
 }

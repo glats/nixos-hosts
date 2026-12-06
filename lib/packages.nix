@@ -5,12 +5,12 @@
 }:
 let
   linuxPkgs = pkgsFor "x86_64-linux";
-  darwinPkgs = pkgsFor "x86_64-darwin";
   aarch64DarwinPkgs = pkgsFor "aarch64-darwin";
 
   commonPackages =
     pkgs:
     let
+      llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
       self = rec {
         nixos-scripts = pkgs.callPackage ../pkgs/nixos-scripts { };
         gentle-ai = pkgs.callPackage ../pkgs/gentle-ai {
@@ -48,16 +48,10 @@ let
         opencode-quota-patched = pkgs.callPackage ../pkgs/opencode-quota-patched { };
         opencode = pkgs.callPackage ../pkgs/opencode { };
         leaf = pkgs.callPackage ../pkgs/leaf { };
-        herdr = pkgs.callPackage ../pkgs/herdr { };
+        herdr = llmAgents.herdr;
+        antigravity-cli = llmAgents.antigravity-cli;
         claude-code = pkgs.callPackage ../pkgs/claude-code {
-          # claude-code-nix exports no x86_64-darwin package: its
-          # nix-systems/default input lists only aarch64-darwin,
-          # aarch64-linux and x86_64-linux, even though its package.nix
-          # supports the darwin-x64 binary. Build that package directly for
-          # the systems the flake does not export.
-          claude-code-unwrapped =
-            inputs.claude-code-nix.packages.${pkgs.stdenv.hostPlatform.system}.default
-              or (pkgs.callPackage "${inputs.claude-code-nix}/package.nix" { });
+          claude-code-unwrapped = llmAgents.claude-code;
         };
         inherit (pkgs) rtk;
       };
@@ -81,13 +75,11 @@ let
     };
   };
 
-  darwinPackages = commonPackages darwinPkgs;
   aarch64DarwinPackages = commonPackages aarch64DarwinPkgs;
 in
 {
   inherit
     linuxPackages
-    darwinPackages
     aarch64DarwinPackages
     ;
 }

@@ -85,9 +85,8 @@
       flake = false;
     };
 
-    claude-code-nix = {
-      url = "github:sadjow/claude-code-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix";
     };
 
     engram-src = {
@@ -189,7 +188,6 @@
       };
       inherit (packages)
         linuxPackages
-        darwinPackages
         aarch64DarwinPackages
         ;
 
@@ -239,7 +237,6 @@
     {
       packages.x86_64-linux = linuxPackages;
 
-      packages.x86_64-darwin = darwinPackages;
       packages.aarch64-darwin = aarch64DarwinPackages;
 
       apps.x86_64-linux = {

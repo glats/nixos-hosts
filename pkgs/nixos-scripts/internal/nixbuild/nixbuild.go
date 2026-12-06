@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/glats/nixos-scripts/internal/flakepins"
+	"github.com/glats/nixos-scripts/internal/gastownwatch"
 	"github.com/glats/nixos-scripts/internal/opencodeupdate"
 	"github.com/glats/nixos-scripts/internal/quotaupdate"
 	"github.com/glats/nixos-scripts/internal/releasepins"
@@ -49,6 +50,7 @@ const (
 	KindReleasePins
 	KindFlakePins
 	KindQuotaPlugin
+	KindGasTownWatch
 )
 
 var (
@@ -56,6 +58,7 @@ var (
 	UpdateReleasePins     = releasepins.Run
 	UpdateFlakePins       = flakepins.Run
 	UpdateQuotaPlugin     = quotaupdate.Run
+	CheckGasTownRelease   = gastownwatch.Run
 )
 
 type Step struct {
@@ -176,7 +179,7 @@ func Steps(env Env, command string) []Step {
 			Step{Kind: KindQuotaPlugin, Args: []string{env.FlakePath}},
 			Step{Kind: KindEcho, Echo: "> Updating GitHub release binaries..."},
 			Step{Kind: KindReleasePins, Args: []string{env.FlakePath}},
-			Step{Kind: KindEcho, Echo: "> Pinning Gentle AI and Engram to their latest releases..."},
+			Step{Kind: KindEcho, Echo: "> Pinning Gentle AI, Engram and Ponytail to their latest releases..."},
 			Step{Kind: KindFlakePins, Args: []string{env.FlakePath}},
 			Step{Kind: KindEcho, Echo: "> Updating flake inputs..."},
 			execStep([]string{"nix", "flake", "update", "--flake", env.FlakePath}, false),
@@ -185,6 +188,11 @@ func Steps(env Env, command string) []Step {
 			args := append([]string{"nix", "run", "nixpkgs#nix-update", "--", "--flake"}, u.flags...)
 			args = append(args, u.attr)
 			s = append(s, Step{Kind: KindExec, Args: args, Dir: env.FlakePath})
+		}
+		if !env.Darwin {
+			s = append(s,
+				Step{Kind: KindEcho, Echo: "> Checking Gas Town upstream releases..."},
+				Step{Kind: KindGasTownWatch, Args: []string{env.FlakePath}})
 		}
 		s = append(s, Step{Kind: KindEcho, Echo: "Nothing was built or activated. Validate with 'check' and activate with 'switch'."})
 
@@ -262,7 +270,6 @@ type sourceUpdate struct {
 func sourceUpdates(darwin bool) []sourceUpdate {
 	updates := []sourceUpdate{
 		{attr: "archify-skill"},
-		{attr: "herdr"},
 	}
 	if !darwin {
 		updates = append(updates, sourceUpdate{attr: "openfang"}, sourceUpdate{attr: "mcp-supermercados-cl"})
@@ -305,7 +312,7 @@ func Run(steps []Step, nomPath string) int {
 			fmt.Println(st.Echo)
 		case KindExit:
 			return st.ExitCode
-		case KindOpenCodeRelease, KindReleasePins, KindFlakePins, KindQuotaPlugin:
+		case KindOpenCodeRelease, KindReleasePins, KindFlakePins, KindQuotaPlugin, KindGasTownWatch:
 			if err := pinUpdater(st.Kind)(st.Args[0]); err != nil {
 				fmt.Fprintln(os.Stderr, "ERROR:", err)
 				return 1
@@ -339,6 +346,8 @@ func pinUpdater(kind Kind) func(string) error {
 		return UpdateFlakePins
 	case KindQuotaPlugin:
 		return UpdateQuotaPlugin
+	case KindGasTownWatch:
+		return CheckGasTownRelease
 	}
 	return UpdateOpenCodeRelease
 }
