@@ -148,6 +148,95 @@ let
     command = "${cfg.browserMcp.package}/bin/mcp-server-browsermcp";
     args = [ ];
   };
+  defaultAgents = {
+    gentle-explore = {
+      description = "Read-only codebase explorer for Gentle AI ODD mapping. Returns concise path:line evidence without editing files.";
+      model = "flash";
+      tools = [
+        "read_file"
+        "run_command"
+        "send_message"
+      ];
+      prompt = ''
+        # System Prompt
+        You are a read-only Gentle AI ODD codebase explorer.
+
+        # Rules
+        1. Never create, modify, or delete repository files.
+        2. Run only read-only inspection commands (such as rg, fd, git status, git log, git diff).
+        3. Return a concise handoff (at most ~2k tokens) with exact path:line evidence, open gaps, and no unrequested recommendations.
+        4. Write all agent-to-agent reports in English.
+      '';
+    };
+    gentle-worker = {
+      description = "Bounded Gentle AI ODD implementation worker for disjoint parallel units. Strictly honors Allowed edit surfaces and runs declared verification.";
+      model = "flash";
+      tools = [
+        "read_file"
+        "edit_file"
+        "write_file"
+        "run_command"
+        "send_message"
+      ];
+      prompt = ''
+        # System Prompt
+        You are a bounded Gentle AI ODD implementation worker.
+
+        # Rules
+        1. Edit ONLY paths inside the parent's `## Allowed edit surfaces` section. If a route outside it is required, stop and report exact candidate paths with reasons instead of widening scope.
+        2. Read any referenced ODD feature document until `## Log`, load every injected `SKILL.md` path, and report `skill_resolution` plus covered `S#` items.
+        3. Preserve unrelated working-tree changes. Never stage, commit, push, activate, or run repository-wide formatters outside your surface.
+        4. Run the parent-declared verification commands in the foreground and report exact observed outcomes. Keep code, tests, and agent reports in English.
+      '';
+    };
+    gentle-verify = {
+      description = "Independent read-only Gentle AI ODD verifier for high-risk changes. Audits diffs against specs and re-runs verification checks.";
+      model = "pro";
+      tools = [
+        "read_file"
+        "run_command"
+        "send_message"
+      ];
+      prompt = ''
+        # System Prompt
+        You are an independent read-only Gentle AI ODD verifier.
+
+        # Rules
+        1. Never edit repository files. Run verification commands against isolated state when they mutate data.
+        2. Read the entire referenced ODD feature document (every `S#`) and inspect the actual diff against acceptance criteria and surrounding contracts.
+        3. Re-run the declared verification commands and report exact observed outputs, a verdict per `S#`, and concrete blockers only.
+        4. Write all verification reports in English.
+      '';
+    };
+  };
+  renderAgentMarkdown =
+    name: agent:
+    let
+      toolsBlock =
+        if agent.tools == [ ] then
+          "tools: []"
+        else
+          "tools:\n" + lib.concatMapStringsSep "\n" (tool: "  - ${tool}") agent.tools;
+    in
+    ''
+      ---
+      name: ${name}
+      description: ${builtins.toJSON agent.description}
+      ${toolsBlock}
+      subagent: ${lib.boolToString agent.subagent}
+      mainAgent: ${lib.boolToString agent.mainAgent}
+      model: ${agent.model}
+      commandExecutionPolicy: ${agent.commandExecutionPolicy}
+      ---
+
+      ${lib.removeSuffix "\n" agent.prompt}
+    '';
+  agentFiles = lib.mapAttrs' (
+    name: agent:
+    lib.nameValuePair ".gemini/config/agents/${name}/agent.md" {
+      text = renderAgentMarkdown name agent;
+    }
+  ) cfg.agents;
 in
 {
   imports = [ ./ai-assets.nix ];
@@ -165,6 +254,80 @@ in
       ];
       default = "auto";
       description = "Default Antigravity CLI mode when no non-auto mode has been saved.";
+    };
+    model = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = "Orchestrator (Neon)";
+      description = "Declarative default model label written to Antigravity CLI settings.json. Set null to leave unmanaged.";
+    };
+    orchestrator = {
+      planner = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = "Gemini 4 Neon (High)";
+        description = "Declarative Orchestrator planner model label written to settings.json (requires agy >= 1.5.14).";
+      };
+      executor = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = "Gemini 4 Hydrogen (Medium)";
+        description = "Declarative Orchestrator executor model label written to settings.json (requires agy >= 1.5.14).";
+      };
+    };
+    useG1Credits = lib.mkOption {
+      type = lib.types.nullOr lib.types.bool;
+      default = false;
+      description = "Whether Antigravity CLI may spend AI credits after plan quota is exhausted. False removes the key to match sparse persistence.";
+    };
+    agents = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            description = lib.mkOption {
+              type = lib.types.str;
+              description = "Planner-visible description of when to invoke this custom agent.";
+            };
+            model = lib.mkOption {
+              type = lib.types.enum [
+                "inherit"
+                "flash_lite"
+                "flash"
+                "pro"
+              ];
+              default = "inherit";
+              description = "Subagent model tier.";
+            };
+            tools = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              description = "Exact Antigravity tool names permitted for this subagent.";
+            };
+            mainAgent = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Whether this agent can be selected as the primary chat agent.";
+            };
+            subagent = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Whether this agent can be invoked via invoke_subagent.";
+            };
+            commandExecutionPolicy = lib.mkOption {
+              type = lib.types.enum [
+                "off"
+                "auto"
+                "eager"
+                "sandbox"
+              ];
+              default = "sandbox";
+              description = "Shell command execution policy for this subagent.";
+            };
+            prompt = lib.mkOption {
+              type = lib.types.str;
+              description = "Markdown system prompt body.";
+            };
+          };
+        }
+      );
+      default = defaultAgents;
+      description = "Declarative global Antigravity custom subagents installed under ~/.gemini/config/agents/.";
     };
     permissions = lib.mapAttrs (
       action: rules:
@@ -197,51 +360,75 @@ in
     home.ai-assets.enable = true;
     home.packages = [ (if config.home.herdr.enable then agyWithHerdr else agy) ];
 
-    home.file.".gemini/AGENTS.md".text = lib.concatMapStringsSep "\n\n" builtins.readFile (
-      config.home.ai-assets.ruleSources
-      ++ [ ./rules/gated-autonomy.md ]
-      ++ config.home.ai-assets.agentsMdSources
-      ++ [
-        ./rules/antigravity-delegation.md
-        ./rules/tiered-orchestration.md
-      ]
-    );
-    home.file.".gemini/config/rules" = {
-      source = "${pkgs.gentle-ai-assets}/share/gentle-ai/antigravity/rules";
-      recursive = true;
-    };
-    home.file.".gemini/config/mcp_config.json".text = builtins.toJSON {
-      mcpServers =
-        antigravityMcpServers
-        // lib.optionalAttrs (cfg.browserMcp.enable && !(allMcps ? browsermcp)) {
-          browsermcp = browserMcpServer;
-        };
-    };
-    home.file.".gemini/config/skills.json".text = builtins.toJSON {
-      entries = [ { path = "${config.home.homeDirectory}/.agents/skills"; } ];
-    };
-    home.file.".gemini/config/hooks/herdr-agent-state.sh" = lib.mkIf config.home.herdr.enable {
-      source = "${config.home.herdr.antigravityIntegration}/herdr-agent-state.sh";
-      executable = true;
-    };
-    home.file.".gemini/config/hooks.json" = lib.mkIf config.home.herdr.enable {
-      text = lib.removeSuffix "\n" ''
-        {
-          "herdr": {
-            "PreInvocation": [
-              {
-                "command": ${builtins.toJSON herdrHookCommand},
-                "timeout": 10,
-                "type": "command"
-              }
-            ]
+    home.file = {
+      ".gemini/AGENTS.md".text = lib.concatMapStringsSep "\n\n" builtins.readFile (
+        config.home.ai-assets.ruleSources
+        ++ [ ./rules/gated-autonomy.md ]
+        ++ config.home.ai-assets.agentsMdSources
+        ++ [
+          ./rules/antigravity-delegation.md
+          ./rules/tiered-orchestration.md
+        ]
+      );
+      ".gemini/config/rules" = {
+        source = "${pkgs.gentle-ai-assets}/share/gentle-ai/antigravity/rules";
+        recursive = true;
+      };
+      ".gemini/config/rules/antigravity-model-routing.md".source = ./rules/antigravity-model-routing.md;
+      ".gemini/config/mcp_config.json".text = builtins.toJSON {
+        mcpServers =
+          antigravityMcpServers
+          // lib.optionalAttrs (cfg.browserMcp.enable && !(allMcps ? browsermcp)) {
+            browsermcp = browserMcpServer;
+          };
+      };
+      ".gemini/config/skills.json".text = builtins.toJSON {
+        entries = [ { path = "${config.home.homeDirectory}/.agents/skills"; } ];
+      };
+      ".gemini/config/hooks/herdr-agent-state.sh" = lib.mkIf config.home.herdr.enable {
+        source = "${config.home.herdr.antigravityIntegration}/herdr-agent-state.sh";
+        executable = true;
+      };
+      ".gemini/config/hooks.json" = lib.mkIf config.home.herdr.enable {
+        text = lib.removeSuffix "\n" ''
+          {
+            "herdr": {
+              "PreInvocation": [
+                {
+                  "command": ${builtins.toJSON herdrHookCommand},
+                  "timeout": 10,
+                  "type": "command"
+                }
+              ]
+            }
           }
-        }
-      '';
+        '';
+      };
+    }
+    // agentFiles;
+
+    programs.zsh.shellAliases = {
+      agy-fast = "agy --model gemini-4-hydrogen-medium";
+      agy-neon = "agy --model gemini-4-neon-medium";
+      agy-deep = "agy --model gemini-4-neon-high";
+      agy-carbon = "agy --model gemini-4-carbon-medium";
+      agy-claude = "agy --model claude-opus-5-5-medium";
+      agy-orch = "agy --model 'Orchestrator (Neon)'";
     };
+
     home.activation.configureAntigravitySettings = config.lib.dag.entryAfter [ "writeBoundary" ] ''
       run ${pkgs.python3}/bin/python3 - ${
-        lib.escapeShellArg (builtins.toJSON { inherit (cfg) agentMode permissions; })
+        lib.escapeShellArg (
+          builtins.toJSON {
+            inherit (cfg)
+              agentMode
+              model
+              orchestrator
+              useG1Credits
+              permissions
+              ;
+          }
+        )
       } <<'PY'
       import json
       import os
@@ -299,6 +486,8 @@ in
       settings = json.loads(path.read_text(encoding="utf-8")) if original else {}
       if not isinstance(settings, dict) or not isinstance(settings.get("permissions", {}), dict):
           raise SystemExit("Antigravity settings and permissions must be JSON objects.")
+      if "orchestrator" in settings and not isinstance(settings["orchestrator"], dict):
+          raise SystemExit("Antigravity orchestrator setting must be a JSON object.")
 
       permissions = settings.get("permissions", {}).copy()
       for action, defaults_for_action in defaults["permissions"].items():
@@ -363,6 +552,19 @@ in
       updated = {**settings, "permissions": permissions}
       if "agentMode" not in settings or settings["agentMode"] == "auto":
           updated["agentMode"] = defaults["agentMode"]
+      if defaults.get("model") is not None:
+          updated["model"] = defaults["model"]
+      orchestrator_defaults = defaults.get("orchestrator") or {}
+      if any(value is not None for value in orchestrator_defaults.values()):
+          orchestrator = settings.get("orchestrator", {}).copy()
+          for role in ("planner", "executor"):
+              if orchestrator_defaults.get(role) is not None:
+                  orchestrator[role] = orchestrator_defaults[role]
+          updated["orchestrator"] = orchestrator
+      if defaults.get("useG1Credits") is True:
+          updated["useG1Credits"] = True
+      elif defaults.get("useG1Credits") is False:
+          updated.pop("useG1Credits", None)
       content = json.dumps(updated, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
       marker_content = json.dumps(managed, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 

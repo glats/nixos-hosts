@@ -586,6 +586,11 @@
         inherit inputs self;
       };
 
+      checks.x86_64-linux.antigravity-settings = import ./checks/antigravity-settings {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        inherit self;
+      };
+
       nixosConfigurations = {
         rog = mkNixosHost {
           hostname = "rog";
