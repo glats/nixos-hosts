@@ -1647,6 +1647,40 @@
         "type": "github"
       }
     },
+    "prowlarr-qbt-plugin-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795383940,
+        "narHash": "sha256-vENni85Aokg7n3s/d605WbayrDek9JG58Itv4sLZQUk=",
+        "owner": "MANCrimSon",
+        "repo": "prowlarr-qbittorrent-plugin",
+        "rev": "1212c5a850eaa6c6abb5807dfb97f36626958b25",
+        "type": "github"
+      },
+      "original": {
+        "owner": "MANCrimSon",
+        "repo": "prowlarr-qbittorrent-plugin",
+        "rev": "1212c5a850eaa6c6abb5807dfb97f36626958b25",
+        "type": "github"
+      }
+    },
+    "qbittorrent-search-plugins-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796207232,
+        "narHash": "sha256-RKurTKdj1wwoFUYHJQ+G6od3BvJiuUOj/5ObpCwYn9g=",
+        "owner": "qbittorrent",
+        "repo": "search-plugins",
+        "rev": "6b870a96072709b5c112f65b2c5ee9e4661b3af6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "qbittorrent",
+        "repo": "search-plugins",
+        "rev": "6b870a96072709b5c112f65b2c5ee9e4661b3af6",
+        "type": "github"
+      }
+    },
     "romharbor": {
       "inputs": {
         "nixpkgs": [
@@ -1690,6 +1724,8 @@
         "openlogi": "openlogi",
         "pipewire-module-xrdp-src": "pipewire-module-xrdp-src",
         "ponytail-src": "ponytail-src",
+        "prowlarr-qbt-plugin-src": "prowlarr-qbt-plugin-src",
+        "qbittorrent-search-plugins-src": "qbittorrent-search-plugins-src",
         "romharbor": "romharbor",
         "socratic-tutor-src": "socratic-tutor-src",
         "sonic-de": "sonic-de",
