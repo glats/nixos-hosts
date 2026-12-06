@@ -12,6 +12,7 @@ let
 
   managedFilenames =
     map (engine: "${engine}.py") cfg.officialEngines
+    ++ map (name: "${name}.py") (builtins.attrNames cfg.extraPlugins)
     ++ lib.optionals prowlarrEnabled [
       "prowlarr.py"
       "prowlarr.png"
@@ -30,6 +31,10 @@ let
       engine:
       ''cp "${inputs.qbittorrent-search-plugins-src}/nova3/engines/${engine}.py" "$out/${engine}.py"''
     ) cfg.officialEngines
+    + "\n"
+    + lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (name: src: ''cp "${src}" "$out/${name}.py"'') cfg.extraPlugins
+    )
     + "\n"
     + lib.optionalString prowlarrEnabled ''
       cp "${inputs.prowlarr-qbt-plugin-src}/prowlarr.py" "$out/prowlarr.py"
@@ -129,11 +134,63 @@ in
       default = [
         "piratebay"
         "torrentscsv"
-        "limetorrents"
-        "solidtorrents"
-        "torlock"
       ];
       description = "Official engine module names from qbittorrent/search-plugins to install.";
+    };
+
+    extraPlugins = lib.mkOption {
+      type = lib.types.attrsOf lib.types.path;
+      default = {
+        internetarchive = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/OyunErbabi/qBittorrent-Internet-Archive-Search-Plugin/3aa532ebdb4692ee3bd34340dc82923b6ad0f182/internetarchive.py";
+          hash = "sha256-PhljB4za9fhxkRNCFXHMR5QLonHdjwt/3ZbYKM/KMo0=";
+        };
+        bitsearch = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/BurningMop/qBittorrent-Search-Plugins/2b67ecd620d17a0e96805fca1fb1d350b0801da6/bitsearch.py";
+          hash = "sha256-IbhW8C68woSXoCBTnoDTR9XfW24taZfULLX52QqyqJU=";
+        };
+        snowfl = pkgs.fetchurl {
+          url = "https://github.com/ChocoTonic/snowfl/releases/download/v2.1/snowfl.py";
+          hash = "sha256-WOF+QVkN02LL7g8Uj4lrK3K8q6YZz9XZ2jZz2+jGlCw=";
+        };
+        rutor = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/imDMG/qBt_SE/a53fe22e8810c65a45cde8ccf4b61fa2647bf7e2/engines/rutor.py";
+          hash = "sha256-HPnFwwKtje++bduQvL31bMkFtJUXuSM2GLD1olKEWRM=";
+        };
+        nyaasi = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/MadeOfMagicAndWires/qBit-plugins/f84b6cb5efe38f60f9d64c718392fd2ae41383a3/engines/nyaasi.py";
+          hash = "sha256-izjet9IthsPWQwDNWNVYECYOphuWsP1VLDdIIB3kTkY=";
+        };
+        fitgirl_repacks = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/afalvarezsite/qbtFitGirl-search/23f997e2904837b8ebdef0d2306b3cfd94d13820/fitgirl_repacks.py";
+          hash = "sha256-Y8Nl2n2RvEXwqG/nH5m5s/llvmS4k+u0A3jZd1IP2yY=";
+        };
+        jackettless = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/gusperroni/jackettless/7de0d1a5db27310b2b6bc32861c7677f504702d0/jackettless.py";
+          hash = "sha256-9BEJafBV6DqJznipwQqqxq0f1RlHuAKVO2Yqjw4ANMc=";
+        };
+        yts = pkgs.fetchurl {
+          url = "https://codeberg.org/lazulyra/qbit-plugins/raw/commit/2537f6ddeeea10a8580c1ff0a49769941c5edc38/yts/yts.py";
+          hash = "sha256-ywZjGbX2CSYhsh3rxDA9k3us0r2u9kPxdApRYUXL+54=";
+        };
+        animetosho = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/Phlexis96/qBitTorrent-animetosho-search-plugin/beaf4808db7454a5d0c4528cece5ee0e629eaa04/animetosho.py";
+          hash = "sha256-eK8BnL8sCzFfLGuHdUHqQEg+TEggmwb51MnplBz+9tk=";
+        };
+        nekobt = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/tolotp/qbittorrent-search-plugins-de-busqueda/b70fafa9f6615d9ddb327eaeeaa5594dfcc97c35/Plugins/nekobt.py";
+          hash = "sha256-KaumUzLxmCMgjBGG1DZrXZCfDKtAQ6aHbyBOQXgZlko=";
+        };
+        subsplease = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/kli885/qBittorent-SubsPlease-Search-Plugin/6eb410d60d92d631b63aeafd4c9cd4f3daba5972/subsplease.py";
+          hash = "sha256-M0j/kHawPDTOhxUll//gA0zh4ZJSDXmxVJUqqGK/whw=";
+        };
+        acgrip = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/nishizhen/qBit-search-plugins/6e362686b67f6d77ce2229fb46056aabc39497f1/acgrip.py";
+          hash = "sha256-gcUQgNVhDqfu/MJ0k1XRWsghdDdSRaGAUpT3M9tJKKU=";
+        };
+      };
+      description = "Additional pinned qBittorrent search plugin scripts keyed by module name.";
     };
 
     prowlarr = {

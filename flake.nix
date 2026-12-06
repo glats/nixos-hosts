@@ -635,13 +635,6 @@
           };
           testSyncScript =
             testEval.config.systemd.services.qbittorrent-search-plugins.serviceConfig.ExecStart;
-          engines = [
-            "piratebay"
-            "torrentscsv"
-            "limetorrents"
-            "solidtorrents"
-            "torlock"
-          ];
         in
         assert rogAssertions;
         pkgs.runCommand "qbittorrent-search-plugins-check"
@@ -658,11 +651,33 @@
             mkdir -p "$TMPDIR/nova3/engines"
             cp "${pkgs.qbittorrent-nox.src}/src/searchengine/nova3/"*.py "$TMPDIR/nova3/"
             touch "$TMPDIR/nova3/__init__.py" "$TMPDIR/nova3/engines/__init__.py"
-            ${lib.concatMapStringsSep "\n" (
-              engine:
-              ''cp "${inputs.qbittorrent-search-plugins-src}/nova3/engines/${engine}.py" "$TMPDIR/nova3/engines/${engine}.py"''
-            ) engines}
-            cp "${inputs.prowlarr-qbt-plugin-src}/prowlarr.py" "$TMPDIR/nova3/engines/prowlarr.py"
+
+            touch "$TMPDIR/nova3/engines/manual_custom.py"
+            for retired in limetorrents.py solidtorrents.py torlock.py; do
+              touch "$TMPDIR/nova3/engines/$retired"
+              printf '%s\n' "$retired" >> "$TMPDIR/nova3/engines/.managed-plugins"
+            done
+
+            ENGINES_DIR="$TMPDIR/nova3/engines" SKIP_CHOWN=1 ${testSyncScript}
+
+            for expected_file in acgrip.py animetosho.py bitsearch.py fitgirl_repacks.py internetarchive.py jackettless.py nekobt.py nyaasi.py piratebay.py prowlarr.py prowlarr.png prowlarr.json rutor.py snowfl.py subsplease.py torrentscsv.py yts.py manual_custom.py; do
+              test -f "$TMPDIR/nova3/engines/$expected_file"
+            done
+            for retired in limetorrents.py solidtorrents.py torlock.py; do
+              test ! -e "$TMPDIR/nova3/engines/$retired"
+            done
+
+            mode=$(stat -c '%a' "$TMPDIR/nova3/engines/prowlarr.json")
+            test "$mode" = "600"
+
+            jq -e '
+              .url == "http://127.0.0.1:9696" and
+              .api_key == "test-prowlarr-key" and
+              .filter_usenet == true and
+              .thread_count == 10
+            ' "$TMPDIR/nova3/engines/prowlarr.json" > /dev/null
+
+            rm -f "$TMPDIR/nova3/engines/manual_custom.py"
 
             caps_out="$TMPDIR/capabilities.xml"
             caps_err="$TMPDIR/capabilities.err"
@@ -678,7 +693,23 @@
 
             root = ET.parse(sys.argv[1]).getroot()
             assert root.tag == "capabilities", root.tag
-            expected = {"limetorrents", "piratebay", "prowlarr", "solidtorrents", "torlock", "torrentscsv"}
+            expected = {
+                "acgrip",
+                "animetosho",
+                "bitsearch",
+                "fitgirl_repacks",
+                "internetarchive",
+                "jackettless",
+                "nekobt",
+                "nyaasi",
+                "piratebay",
+                "prowlarr",
+                "rutor",
+                "snowfl",
+                "subsplease",
+                "torrentscsv",
+                "yts",
+            }
             found = {child.tag: child for child in root}
             assert expected.issubset(found.keys()), f"missing engines: {expected - set(found.keys())}"
             for name in expected:
@@ -688,28 +719,6 @@
                 assert title, f"{name}: empty <name>"
                 assert url, f"{name}: empty <url>"
             PY
-
-            mkdir -p "$TMPDIR/test-engines"
-            touch "$TMPDIR/test-engines/manual_custom.py"
-            touch "$TMPDIR/test-engines/stale_plugin.py"
-            printf 'stale_plugin.py\n' > "$TMPDIR/test-engines/.managed-plugins"
-
-            ENGINES_DIR="$TMPDIR/test-engines" SKIP_CHOWN=1 ${testSyncScript}
-
-            for expected_file in piratebay.py torrentscsv.py limetorrents.py solidtorrents.py torlock.py prowlarr.py prowlarr.png prowlarr.json manual_custom.py; do
-              test -f "$TMPDIR/test-engines/$expected_file"
-            done
-            test ! -e "$TMPDIR/test-engines/stale_plugin.py"
-
-            mode=$(stat -c '%a' "$TMPDIR/test-engines/prowlarr.json")
-            test "$mode" = "600"
-
-            jq -e '
-              .url == "http://127.0.0.1:9696" and
-              .api_key == "test-prowlarr-key" and
-              .filter_usenet == true and
-              .thread_count == 10
-            ' "$TMPDIR/test-engines/prowlarr.json" > /dev/null
 
             touch "$out"
           '';
