@@ -1,10 +1,10 @@
 ---
 name: tool-adoption
-description: "Trigger: new tool, CLI, MCP, worth it, tool exploration, try tools, coexist, replace, consolidate. Evaluate fit and learning without a replacement bias."
+description: "Trigger: new tool, CLI, MCP, worth it, tool exploration, try tools, coexist, replace, consolidate. Evaluate fit and evolution without status-quo or novelty bias."
 license: MIT
 metadata:
   author: "glats"
-  version: "1.4"
+  version: "1.5"
 ---
 
 ## Activation Contract
@@ -16,12 +16,19 @@ current tools. Explore before proposing or installing.
 ## Hard Rules
 
 - Follow the user's goal: replace, consolidate, add capability, learn, or
-  coexist. Ask only when an unresolved choice changes the next safe step.
-- Name the baseline and what stays unchanged. Mark unmeasured costs unknown;
-  judge new capabilities against the goal, not only today's workflow.
+  coexist. The user's standing preference is to evolve the stack rather than
+  preserve it; when no goal is stated, ask whether the candidate moves the stack
+  forward, not whether today's workflow needs it. Ask only when an unresolved
+  choice changes the next safe step.
+- Judge baseline and candidate symmetrically. The incumbent earns no default
+  win: familiarity, sunk configuration, and existing integration are switching
+  costs to weigh, not evidence of fit. Novelty is not evidence either.
+- Staying has costs too. Name the cost of `keep`: missed capability, upstream
+  trajectory and maintenance health, ecosystem momentum, and accumulated glue.
+  Mark unmeasured costs unknown on both sides.
 - Value learning and user-accepted parallel maintenance. Retiring assets is a
-  benefit, not a prerequisite; novelty alone is not proof. `keep` and `reject`
-  remain successful outcomes.
+  benefit, not a prerequisite. `keep` is a verdict that needs evidence like any
+  other, not the default when evidence is incomplete.
 - Distinguish isolated or complementary stacks from overlapping tools sharing
   state or authority. Name ownership, recurring costs, permissions, and exit;
   do not veto coexistence solely because it adds maintenance.
@@ -35,7 +42,8 @@ current tools. Explore before proposing or installing.
 
 | Finding | Decision |
 | --- | --- |
-| Replacement goal; evidence beats baseline and cost is accepted | `replace`, narrowly, reversibly, and pinned. |
+| Replacement goal; candidate matches required workflow and is ahead on capability or trajectory, switching cost accepted | `replace`, reversibly and pinned; a staged migration is fine. |
+| Baseline is stagnating, losing upstream momentum, or accumulating glue | Propose a migration trial of the strongest candidate, even without a request to replace. |
 | Consolidation goal; retires multiple assets without losing required capability | `consolidate`; report savings. |
 | New capability or intentional coexistence serves the goal | Propose `hybrid`; name each role, isolation or shared boundary, owner, cost, and exit. |
 | User wants exploration, or value/composition is unmeasured | Propose an isolated trial, even with documentation or overlapping features; do not demand proven superiority first. |
@@ -53,8 +61,9 @@ current tools. Explore before proposing or installing.
    services, and Go-only helpers under `pkgs/nixos-scripts/`. Check target hosts
    first; report Linux and arm64-darwin coverage without requiring every host
    for a deliberately host-scoped pilot.
-4. Compare workflow, capability, learning, maintenance, and exit costs. State
-   where the baseline wins. Use `references/isolated-trial.md` for approved
+4. Compare workflow, capability, learning, maintenance, trajectory, and exit
+   costs for both sides. State where the baseline wins and where the candidate
+   wins, and the cost of staying. Use `references/isolated-trial.md` for approved
    experiments; findings never authorize adoption.
 5. Delegate a read-only explorer only beyond the bounded mapping budget.
    Compare package-only, isolated pilot, managed integration, and no change
@@ -69,7 +78,8 @@ Return the user's goal, canonical source, baseline, evidence and unknowns,
 and one provisional or supported verdict: `replace`, `consolidate`, `hybrid`,
 `keep`, `defer`, or `reject`. Include benefits, costs, boundaries, integration
 class, affected paths/hosts, and the smallest next step with required approval.
-Give re-entry conditions for baseline-winning `keep` or blocked `defer` decisions.
+For `keep`, name the cost of staying and the re-entry conditions that would
+flip the verdict; give re-entry conditions for blocked `defer` decisions too.
 A trial is an instrument, not adoption; name its learning question and exit.
 
 ## References

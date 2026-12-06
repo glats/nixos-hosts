@@ -14,20 +14,31 @@ import (
 // handler. It keeps the package hermetic: no real git, bd, gt, systemctl,
 // tmux or journalctl process is ever started by a test.
 type fakeRunner struct {
-	mu       sync.Mutex
-	calls    []Command
-	handler  func(Command) (Result, error)
+	mu sync.Mutex
+	// calls holds every recorded command.
+	calls []Command
+	// handler answers a command.
+	handler func(Command) (Result, error)
+	// handlerCtx answers a command that needs the context, for example a
+	// gate that waits for its timeout.
+	handlerCtx func(context.Context, Command) (Result, error)
+	// lookPath resolves an executable.
 	lookPath func(string) (string, error)
 }
 
 func (f *fakeRunner) Run(ctx context.Context, cmd Command) (Result, error) {
 	f.mu.Lock()
 	f.calls = append(f.calls, cmd)
+	handler := f.handler
+	handlerCtx := f.handlerCtx
 	f.mu.Unlock()
-	if f.handler == nil {
-		return Result{ExitCode: 127}, fmt.Errorf("unexpected command: %s", cmd)
+	switch {
+	case handlerCtx != nil:
+		return handlerCtx(ctx, cmd)
+	case handler != nil:
+		return handler(cmd)
 	}
-	return f.handler(cmd)
+	return Result{ExitCode: 127}, fmt.Errorf("unexpected command: %s", cmd)
 }
 
 // LookPath resolves an executable the way the real runner does.

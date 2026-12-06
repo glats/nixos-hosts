@@ -15,6 +15,7 @@ const (
 	gaNewCommit = "2dba7784114fff57864519c4c0d067e952a8c98b"
 	gaTagObj    = "ee20d2dded25c8e1f1071f92ff73f1e357f36071"
 	enNewCommit = "98912f811c90428e83a6aac99fa439bedb4b268f"
+	ptNewCommit = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
 )
 
 const flakeFixture = `{
@@ -26,6 +27,11 @@ const flakeFixture = `{
 
     engram-src = {
       url = "github:Gentleman-Programming/engram/main";
+      flake = false;
+    };
+
+    ponytail-src = {
+      url = "github:DietrichGebert/ponytail/v5.3.2";
       flake = false;
     };
   };
@@ -42,6 +48,11 @@ const lockFixture = `{
     "engram-src": {
       "locked": {
         "rev": "old-engram-rev"
+      }
+    },
+    "ponytail-src": {
+      "locked": {
+        "rev": "old-ponytail-rev"
       }
     }
   }
@@ -157,6 +168,12 @@ func fullRoutes() map[string]any {
 		},
 		"/repos/Gentleman-Programming/engram/git/ref/tags/v3.6.0": map[string]any{
 			"object": map[string]any{"type": "commit", "sha": enNewCommit},
+		},
+		"/repos/DietrichGebert/ponytail/releases": []map[string]any{
+			{"tag_name": "v5.3.3"},
+		},
+		"/repos/DietrichGebert/ponytail/git/ref/tags/v5.3.3": map[string]any{
+			"object": map[string]any{"type": "commit", "sha": ptNewCommit},
 		},
 	}
 }
@@ -419,5 +436,29 @@ func TestNonSemverNewestStableTagIsSkipped(t *testing.T) {
 	}
 	if got := read(t, root, "flake.nix"); !strings.Contains(got, enNewCommit) {
 		t.Fatalf("engram not pinned to the v3.6.0 commit:\n%s", got)
+	}
+}
+
+func TestTagPinnedPonytailInputRewrittenIgnoringPrereleases(t *testing.T) {
+	srv := githubServer(t, map[string]any{
+		"/repos/DietrichGebert/ponytail/releases": []map[string]any{
+			{"tag_name": "v5.4.0-rc.1", "prerelease": true},
+			{"tag_name": "v5.5.0", "draft": true},
+			{"tag_name": "v5.3.3"},
+		},
+	})
+	defer srv.Close()
+	root := fixtureRoot(t)
+
+	if err := Update(root, srv.URL, srv.Client()); err != nil {
+		t.Fatal(err)
+	}
+
+	flake := read(t, root, "flake.nix")
+	if !strings.Contains(flake, `github:DietrichGebert/ponytail/`+ptNewCommit+`"`) {
+		t.Fatalf("ponytail-src not pinned to v5.3.3 commit:\n%s", flake)
+	}
+	if strings.Contains(flake, "ponytail/v5.3.2") || strings.Contains(flake, "v5.4.0-rc.1") || strings.Contains(flake, "v5.5.0") {
+		t.Fatalf("old tag or prerelease/draft leaked into flake.nix:\n%s", flake)
 	}
 }

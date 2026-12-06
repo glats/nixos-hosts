@@ -10,7 +10,7 @@ the running system on this host.
 | --- | --- |
 | `gt` 1.2.1 pinned at `466aa41c` (`gastownhall/gastown`), `bd` 1.0.5, `dolt` 2.6.0 | Available today (`pkgs/gastown`, `pkgs/beads`, `pkgs/dolt`); the `gt` wrapper puts `bd`, `dolt`, `git` and `tmux` on `PATH` |
 | OpenCode `deny` guardrails and the RTK `gt` exclusion | In place (T4) |
-| `gt-bridge` (`protect`, `dispatch`, `status`) | In place (T5) |
+| `gt-bridge` (`protect`, `dispatch`, `status`, `preflight`) | In place (T5); `preflight` added with the town runtime environment |
 | `home.gastown.providerProfile`, `home.gastown.towns.*`, `gastown-town-<name>.service`, `gt-bwrap-exec` | In place (T6) |
 | End-to-end smoke run | Passed 7/7 on a disposable town (T6b, T6c) |
 | Former campaigns `maquilinux` and `reimbursement` | Migrated to native towns under `home.gastown.towns.*` (autostart off); the retired code path is gone |
@@ -27,6 +27,7 @@ the running system on this host.
 | Handoff OpenCode → Gas Town | `gt-bridge dispatch` + OpenCode skills | Fast-forwards `origin.git` from `repo` (fails closed on divergence), reads only the explicit `Depends:` field, creates `bd` beads + `bd dep add` + `gt convoy create --merge mr` + `gt sling --no-convoy` for ready beads, then exits |
 | Execution and dependency order | Native `gt` daemon + polecats | One foreground `gt daemon run`; its heartbeat keeps Deacon, Witness, Refinery and Mayor alive (`internal/daemon/daemon.go:853-946`). `gt up` is not used, so there is no dual-daemon race |
 | Merge gate and protected paths | Native `gt` refinery + read-only `gt-bridge protect` | Refinery reads `merge_queue` from `<rig>/config.json` and runs the declared `checks` (`pre-merge`) and `gt-bridge protect` (`post-squash`) |
+| Gate readiness before a restart | Read-only `gt-bridge preflight` | Runs every merge-queue gate in the daemon context and in the sandbox context, in a scratch clone of the mirror, and reports every missing command at once |
 | Sandbox isolation | `gt-bwrap-exec` (wrapper on `PATH`) | Wraps every role in `bwrap` without `TMUX`, `SSH_AUTH_SOCK` or the host `$HOME`; pins `HOME` and all `XDG_*`; mounts `polecat-odd.md` read-only |
 | Tmux socket and cgroup lifecycle | systemd unit (`TMUX_TMPDIR`) + native socket derivation | Each town sets `TMUX_TMPDIR=<state>/tmux` and leaves `GT_TMUX_SOCKET` unset, so `gt` derives a unique per-town socket from the town path (`internal/session/registry.go:125-133`); `KillMode = "control-group"` keeps the server inside the unit |
 | Model and provider selection | Nix (`home.gastown.providerProfile`) | Synced on every start, after `gt doctor --fix`, into `town/settings/config.json` (`role_agents`, `disabled_patrols`) and `agents.json` (`env.OPENCODE_CONFIG_CONTENT`); `Unit.X-RestartIfChanged = false` keeps running polecats alive across `switch` |
@@ -171,6 +172,44 @@ read-only — it compares `git diff --name-only origin/<base>..HEAD` and never
 resets anything. The rollback belongs to the refinery's own
 `git reset --hard origin/<base>` when a gate fails
 (`internal/refinery/engineer.go:679-683`).
+
+### The preflight: prove the gates before the town runs them
+
+`gt-bridge preflight` runs the real merge-queue gates of a town before the
+town runs them. It reads the gates of the rig from
+`<state>/town/<rig>/config.json` (`merge_queue.gates`), reads the environment
+the unit declares (`systemctl --user show -p Environment
+gastown-town-<name>`, which answers the environment after a `switch` and
+before a restart), clones the mirror `<state>/origin.git` branch `main` into a
+scratch directory outside every repository and runs every gate there in both
+execution contexts:
+
+- **daemon** — the environment of the unit, `CI=true` and the real `HOME`,
+  unsandboxed, exactly like the daemon runs them;
+- **sandbox** — the same environment through `gt-bwrap-exec`, exactly like the
+  agents and the refinery run them.
+
+The scratch directory lives under the root of the town
+(`GASTOWN_ROOT`), because `gt-bwrap-exec` binds that root into the sandbox and
+hides the rest of the file system: a clone outside it would not exist for the
+sandbox context. It never lands in the state of the town
+(`GASTOWN_ROOT/towns/<name>`) and it is removed on every exit.
+
+```sh
+gt-bridge preflight --state ~/.local/state/gastown/towns/reimbursement
+```
+
+Every gate runs with its own timeout (10 minutes by default,
+`--timeout <dur>`). The preflight continues after a failure and prints one
+line per gate and context (`pass`, `fail exit=<n>` or `timeout`), every
+missing command the output reports (`command not found`, `executable file not
+found in $PATH`) and the last 20 output lines of each failure. It exits 0 only
+when every gate passed in both contexts, 1 otherwise and 64 on a usage error.
+
+Run it **after every `nixos-build switch` that touches a town, before
+restarting the town**. It turns "the town failed again, one tool at a time"
+into one report of everything that is missing. It never writes to the town
+state, to `origin.git`, to beads or to a project checkout.
 
 ### Observability
 

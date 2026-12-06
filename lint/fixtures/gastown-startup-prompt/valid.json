@@ -1,0 +1,1 @@
+{"agents":{"opencode":{"command":"gt-bwrap-exec","args":["opencode","--standalone","--auto"],"prompt_mode":"arg"},"claude":{"command":"gt-bwrap-exec","args":["claude","--model","haiku"],"prompt_mode":"arg"}}}

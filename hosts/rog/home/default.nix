@@ -14,39 +14,42 @@ baseModules
   ../../../linux/home/gastown-native.nix
   ../../../linux/home/webcam.nix
 
-  {
-    home.opencode.activeProviderName = "personal";
-    home.opencode.compactionBuffer = "15%";
-    home.gastown.towns.maquilinux = {
-      autostart = false;
-      repo = "/home/glats/Project/maquilinux";
-      doltPort = 45902;
-      maxPolecats = 2;
-      checks = [
-        "USER=agent bats tests/*.bats"
-        "for f in mql scripts/*.sh lib/*.sh; do [ -f \"$f\" ] && { bash -n \"$f\" || exit 1; }; done"
-      ];
-    };
-    home.gastown.towns.reimbursement = {
-      autostart = false;
-      repo = "/home/glats/Project/reimbursement-web";
-      doltPort = 45912;
-      maxPolecats = 2;
-      checks = [ "sh scripts/check" ];
-      protect = [
-        "AGENTS.md"
-        "README.md"
-        "docs/provenance.md"
-        "Makefile"
-        ".golangci.yml"
-        "scripts/check"
-        "scripts/test-check.sh"
-        "scripts/test-check-contracts.sh"
-        "internal/architecture/boundaries_test.go"
-      ];
-    };
-    home.ghostty.xrdp-optimized = true;
-  }
+  (
+    { pkgs, ... }:
+    {
+      home.opencode.activeProviderName = "anthropic-openai";
+      home.opencode.compactionBuffer = "70%";
+      home.gastown.towns.maquilinux = {
+        autostart = false;
+        repo = "/home/glats/Project/maquilinux";
+        doltPort = 45902;
+        maxPolecats = 2;
+        checks = [
+          "USER=agent bats tests/*.bats"
+          "for f in mql scripts/*.sh lib/*.sh; do [ -f \"$f\" ] && { bash -n \"$f\" || exit 1; }; done"
+        ];
+      };
+      home.gastown.towns.reimbursement = {
+        repo = "/home/glats/Project/reimbursement-web";
+        doltPort = 45912;
+        maxPolecats = 2;
+        checks = [ "sh scripts/check" ];
+        toolchain = [ pkgs.go ];
+        protect = [
+          "AGENTS.md"
+          "README.md"
+          "docs/provenance.md"
+          "Makefile"
+          ".golangci.yml"
+          "scripts/check"
+          "scripts/test-check.sh"
+          "scripts/test-check-contracts.sh"
+          "internal/architecture/boundaries_test.go"
+        ];
+      };
+      home.ghostty.xrdp-optimized = true;
+    }
+  )
 
   ({ config, ... }: {
     home.file."Guacamole".source = config.lib.file.mkOutOfStoreSymlink "/srv/glats/guacamole/drive";

@@ -70,6 +70,7 @@ let
     lib.concatMapStringsSep "\n\n" builtins.readFile (
       [ "${pkgs.gentle-ai-assets}/share/gentle-ai/generic/persona-neutral.md" ]
       ++ config.home.ai-assets.ruleSources
+      ++ [ ../rules/gated-autonomy.md ]
       ++ config.home.ai-assets.agentsMdSources
     )
   );

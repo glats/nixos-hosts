@@ -32,7 +32,7 @@ class RenderTest(unittest.TestCase):
 
     def test_artist_slots_and_links_match_source(self):
         scripts = Path(__file__).resolve().parent
-        source = (scripts.parent / "lolla-chile-2027.md").read_text(encoding="utf-8")
+        source = (scripts.parent / "shared" / "assets" / "lolla" / "lolla-chile-2027.md").read_text(encoding="utf-8")
         html = subprocess.check_output(
             [sys.executable, scripts / "render-lolla.py"], text=True
         )

@@ -8,19 +8,39 @@ let
       hang) trap "" TERM; while :; do sleep 1; done ;;
     esac
   '';
-  activation =
-    (import ../../shared/gh-default-account.nix {
-      config.home.github.defaultAccount = "glats";
-      config.home.github.defaultAccountFile = null;
+  lib = pkgs.lib;
+  evaluated = lib.evalModules {
+    specialArgs = {
       pkgs = pkgs // {
         gh = fakeGh;
       };
-      lib = pkgs.lib // {
+      lib = lib // {
         hm.dag.entryAfter = _: text: text;
       };
-    }).config.home.activation.ghDefaultAccount;
-  script = pkgs.writeShellScript "test-gh-default-account" activation;
+    };
+    modules = [
+      ../../shared/gh-default-account.nix
+      {
+        options.home.activation = lib.mkOption { type = lib.types.attrs; };
+        options.systemd.user.services = lib.mkOption { type = lib.types.attrsOf lib.types.attrs; };
+        config.home.github.defaultAccount = "glats";
+        config.home.github.defaultAccountFile = null;
+      }
+    ];
+  };
+  service = evaluated.config.systemd.user.services.gh-default-account;
+  script = pkgs.writeShellScript "test-gh-default-account" evaluated.config.home.activation.ghDefaultAccount;
 in
+assert
+  !pkgs.stdenv.hostPlatform.isLinux
+  || lib.assertMsg (
+    (service.Unit.StartLimitIntervalSec or null) == "infinity"
+    && (service.Unit.StartLimitBurst or null) == 6
+    && service.Service.Type == "oneshot"
+    && service.Service.Restart == "on-failure"
+    && service.Service.RestartSec == "60s"
+    && service.Install.WantedBy == [ "default.target" ]
+  ) "gh-default-account.service must allow one start and at most five 60-second failure retries.";
 pkgs.runCommand "gh-default-account-check" { } ''
   ${pkgs.bash}/bin/bash ${./test.sh} ${script} ${pkgs.coreutils}/bin/timeout ${pkgs.bash}/bin/bash ${
     if pkgs.stdenv.hostPlatform.isLinux then "linux" else ""

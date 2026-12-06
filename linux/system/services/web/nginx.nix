@@ -11,7 +11,7 @@ let
 
   lollaSite = pkgs.runCommand "lolla-chile-2027" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     mkdir -p "$out"
-    python3 ${../../../../scripts/render-lolla.py} ${../../../../lolla-chile-2027.md} > "$out/index.html"
+    python3 ${../../../../scripts/render-lolla.py} ${../../../../shared/assets/lolla/lolla-chile-2027.md} > "$out/index.html"
   '';
 
   maquiRepoVhost = acmeHost: {

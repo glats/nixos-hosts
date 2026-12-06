@@ -75,14 +75,18 @@
       flake = false;
     };
 
+    socratic-tutor-src = {
+      url = "github:janestreet/agent_skills/master";
+      flake = false;
+    };
+
     ponytail-src = {
       url = "github:DietrichGebert/ponytail/v5.3.2";
       flake = false;
     };
 
-    claude-code-nix = {
-      url = "github:sadjow/claude-code-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix";
     };
 
     engram-src = {
@@ -136,6 +140,16 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    qbittorrent-search-plugins-src = {
+      url = "github:qbittorrent/search-plugins/6b870a96072709b5c112f65b2c5ee9e4661b3af6";
+      flake = false;
+    };
+
+    prowlarr-qbt-plugin-src = {
+      url = "github:MANCrimSon/prowlarr-qbittorrent-plugin/1212c5a850eaa6c6abb5807dfb97f36626958b25";
+      flake = false;
+    };
+
   };
 
   outputs =
@@ -174,7 +188,6 @@
       };
       inherit (packages)
         linuxPackages
-        darwinPackages
         aarch64DarwinPackages
         ;
 
@@ -224,7 +237,6 @@
     {
       packages.x86_64-linux = linuxPackages;
 
-      packages.x86_64-darwin = darwinPackages;
       packages.aarch64-darwin = aarch64DarwinPackages;
 
       apps.x86_64-linux = {
@@ -278,6 +290,21 @@
         let
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
           summary = self.checks.x86_64-linux.lint-summary;
+          townServices = builtins.attrValues self.homeConfigurations.rog.config.systemd.user.services;
+          agentFiles = builtins.concatMap (
+            service:
+            map (pkgs.lib.removePrefix "GASTOWN_AGENTS_FILE=") (
+              builtins.filter (pkgs.lib.hasPrefix "GASTOWN_AGENTS_FILE=") (service.Service.Environment or [ ])
+            )
+          ) townServices;
+          nativeTownServices = pkgs.lib.filterAttrs (
+            name: _: builtins.match "gastown-town-.*" name != null
+          ) self.nixosConfigurations.rog.config.home-manager.users.glats.systemd.user.services;
+          nativeTownEnvironments = pkgs.writeText "gastown-town-environments.json" (
+            builtins.toJSON (
+              pkgs.lib.mapAttrs (_: service: service.Service.Environment or [ ]) nativeTownServices
+            )
+          );
         in
         pkgs.runCommand "nix-lint"
           {
@@ -386,6 +413,25 @@
                 status=1
               fi
             done
+
+            python3 ${./lint/gastown-startup-prompt.py} ${pkgs.lib.escapeShellArgs agentFiles} || status=1
+            python3 ${./lint/gastown-startup-prompt.py} ${./lint/fixtures/gastown-startup-prompt/valid.json} || status=1
+            for fixture in invalid-dropped invalid-static-flag; do
+              if python3 ${./lint/gastown-startup-prompt.py} ${./lint/fixtures/gastown-startup-prompt}/"$fixture.json" 2>/dev/null; then
+                echo "gastown-startup-prompt rule accepts its $fixture fixture" >&2
+                status=1
+              fi
+            done
+
+            python3 ${./lint/gastown-town-path.py} ${nativeTownEnvironments} || status=1
+            python3 ${./lint/gastown-town-path.py} ${./lint/fixtures/gastown-town-path/valid.json} || {
+              echo "gastown-town-path rule rejects its valid fixture" >&2
+              status=1
+            }
+            if python3 ${./lint/gastown-town-path.py} ${./lint/fixtures/gastown-town-path/invalid-missing-commands.json} 2>/dev/null; then
+              echo "gastown-town-path rule accepts its invalid-missing-commands fixture" >&2
+              status=1
+            fi
 
             cp -r ${self}/pkgs/nixos-scripts go-source
             chmod -R u+w go-source
@@ -546,6 +592,127 @@
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
         inherit inputs self;
       };
+
+      checks.x86_64-linux.antigravity-settings = import ./checks/antigravity-settings {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        inherit self;
+      };
+
+      checks.x86_64-linux.qbittorrent-search-plugins =
+        let
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          lib = pkgs.lib;
+          rogCfg = self.nixosConfigurations.rog.config;
+          syncCfg = rogCfg.systemd.services.qbittorrent-search-plugins;
+          rogAssertions =
+            assert lib.assertMsg (
+              rogCfg.services.qbittorrent.serverConfig == { }
+            ) "rog: services.qbittorrent.serverConfig must remain empty to preserve WebUI config";
+            assert lib.assertMsg (lib.any (
+              p: (p.pname or "") == "python3"
+            ) rogCfg.systemd.services.qbittorrent.path) "rog: qbittorrent service path must include python3";
+            assert lib.assertMsg (
+              (rogCfg.systemd.services ? qbittorrent-search-plugins)
+              && lib.elem "qbittorrent.service" (syncCfg.before or [ ])
+              && lib.elem "qbittorrent.service" (syncCfg.requiredBy or [ ])
+            ) "rog: qbittorrent-search-plugins must run before and be requiredBy qbittorrent.service";
+            assert lib.assertMsg
+              (lib.elem "d /srv/glats/qbittorrent/qBittorrent/data/nova3/engines 0775 qbittorrent media -" rogCfg.systemd.tmpfiles.rules)
+              "rog: tmpfiles must provision nova3/engines directory";
+            true;
+          testEval = nixpkgs.lib.nixosSystem {
+            system = "x86_64-linux";
+            specialArgs = { inherit inputs; };
+            modules = [
+              ./linux/system/services/media/qbittorrent.nix
+              {
+                users.groups.media = { };
+                system.stateVersion = "25.05";
+                my.qbittorrent.searchPlugins.prowlarr.apiKeyFile =
+                  pkgs.writeText "test-prowlarr-key" "test-prowlarr-key\n";
+              }
+            ];
+          };
+          testSyncScript =
+            testEval.config.systemd.services.qbittorrent-search-plugins.serviceConfig.ExecStart;
+          engines = [
+            "piratebay"
+            "torrentscsv"
+            "limetorrents"
+            "solidtorrents"
+            "torlock"
+          ];
+        in
+        assert rogAssertions;
+        pkgs.runCommand "qbittorrent-search-plugins-check"
+          {
+            nativeBuildInputs = [
+              pkgs.coreutils
+              pkgs.jq
+              pkgs.python3
+            ];
+          }
+          ''
+            set -euo pipefail
+
+            mkdir -p "$TMPDIR/nova3/engines"
+            cp "${pkgs.qbittorrent-nox.src}/src/searchengine/nova3/"*.py "$TMPDIR/nova3/"
+            touch "$TMPDIR/nova3/__init__.py" "$TMPDIR/nova3/engines/__init__.py"
+            ${lib.concatMapStringsSep "\n" (
+              engine:
+              ''cp "${inputs.qbittorrent-search-plugins-src}/nova3/engines/${engine}.py" "$TMPDIR/nova3/engines/${engine}.py"''
+            ) engines}
+            cp "${inputs.prowlarr-qbt-plugin-src}/prowlarr.py" "$TMPDIR/nova3/engines/prowlarr.py"
+
+            caps_out="$TMPDIR/capabilities.xml"
+            caps_err="$TMPDIR/capabilities.err"
+            python3 -I -X utf8 "$TMPDIR/nova3/nova2.py" --capabilities > "$caps_out" 2> "$caps_err"
+            if [ -s "$caps_err" ]; then
+              cat "$caps_err" >&2
+              exit 1
+            fi
+
+            python3 - "$caps_out" <<'PY'
+            import sys
+            import xml.etree.ElementTree as ET
+
+            root = ET.parse(sys.argv[1]).getroot()
+            assert root.tag == "capabilities", root.tag
+            expected = {"limetorrents", "piratebay", "prowlarr", "solidtorrents", "torlock", "torrentscsv"}
+            found = {child.tag: child for child in root}
+            assert expected.issubset(found.keys()), f"missing engines: {expected - set(found.keys())}"
+            for name in expected:
+                elem = found[name]
+                title = (elem.findtext("name") or "").strip()
+                url = (elem.findtext("url") or "").strip()
+                assert title, f"{name}: empty <name>"
+                assert url, f"{name}: empty <url>"
+            PY
+
+            mkdir -p "$TMPDIR/test-engines"
+            touch "$TMPDIR/test-engines/manual_custom.py"
+            touch "$TMPDIR/test-engines/stale_plugin.py"
+            printf 'stale_plugin.py\n' > "$TMPDIR/test-engines/.managed-plugins"
+
+            ENGINES_DIR="$TMPDIR/test-engines" SKIP_CHOWN=1 ${testSyncScript}
+
+            for expected_file in piratebay.py torrentscsv.py limetorrents.py solidtorrents.py torlock.py prowlarr.py prowlarr.png prowlarr.json manual_custom.py; do
+              test -f "$TMPDIR/test-engines/$expected_file"
+            done
+            test ! -e "$TMPDIR/test-engines/stale_plugin.py"
+
+            mode=$(stat -c '%a' "$TMPDIR/test-engines/prowlarr.json")
+            test "$mode" = "600"
+
+            jq -e '
+              .url == "http://127.0.0.1:9696" and
+              .api_key == "test-prowlarr-key" and
+              .filter_usenet == true and
+              .thread_count == 10
+            ' "$TMPDIR/test-engines/prowlarr.json" > /dev/null
+
+            touch "$out"
+          '';
 
       nixosConfigurations = {
         rog = mkNixosHost {

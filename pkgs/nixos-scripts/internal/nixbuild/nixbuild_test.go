@@ -442,27 +442,32 @@ func upgradeSteps(root string, darwin bool) []Step {
 		{Kind: KindQuotaPlugin, Args: []string{root}},
 		echo("> Updating GitHub release binaries..."),
 		{Kind: KindReleasePins, Args: []string{root}},
-		echo("> Pinning Gentle AI and Engram to their latest releases..."),
+		echo("> Pinning Gentle AI, Engram and Ponytail to their latest releases..."),
 		{Kind: KindFlakePins, Args: []string{root}},
 		echo("> Updating flake inputs..."),
 		ex("nix", "flake", "update", "--flake", root),
 		echo("> Updating source packages and vendor hashes..."),
 		nixUpdate(root, "archify-skill"),
-		nixUpdate(root, "herdr"),
 	}
 	if !darwin {
 		steps = append(steps, nixUpdate(root, "openfang"), nixUpdate(root, "mcp-supermercados-cl"))
 	}
-	return append(steps,
+	steps = append(steps,
 		nixUpdate(root, "gentle-ai", "--version=skip"),
-		nixUpdate(root, "engram", "--version=skip"),
+		nixUpdate(root, "engram", "--version=skip"))
+	if !darwin {
+		steps = append(steps,
+			echo("> Checking Gas Town upstream releases..."),
+			Step{Kind: KindGasTownWatch, Args: []string{root}})
+	}
+	return append(steps,
 		echo("Nothing was built or activated. Validate with 'check' and activate with 'switch'."))
 }
 
 func stubOpenCodeRelease(t *testing.T, err error) *[]string {
 	t.Helper()
 	var roots []string
-	old, oldRelease, oldFlake, oldQuota := UpdateOpenCodeRelease, UpdateReleasePins, UpdateFlakePins, UpdateQuotaPlugin
+	old, oldRelease, oldFlake, oldQuota, oldGasTown := UpdateOpenCodeRelease, UpdateReleasePins, UpdateFlakePins, UpdateQuotaPlugin, CheckGasTownRelease
 	UpdateOpenCodeRelease = func(root string) error {
 		roots = append(roots, root)
 		return err
@@ -470,8 +475,9 @@ func stubOpenCodeRelease(t *testing.T, err error) *[]string {
 	UpdateReleasePins = func(string) error { return nil }
 	UpdateFlakePins = func(string) error { return nil }
 	UpdateQuotaPlugin = func(string) error { return nil }
+	CheckGasTownRelease = func(string) error { return nil }
 	t.Cleanup(func() {
-		UpdateOpenCodeRelease, UpdateReleasePins, UpdateFlakePins, UpdateQuotaPlugin = old, oldRelease, oldFlake, oldQuota
+		UpdateOpenCodeRelease, UpdateReleasePins, UpdateFlakePins, UpdateQuotaPlugin, CheckGasTownRelease = old, oldRelease, oldFlake, oldQuota, oldGasTown
 	})
 	return &roots
 }

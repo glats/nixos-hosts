@@ -1,6 +1,5 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
@@ -25,18 +24,13 @@ let
   stateRoot = "${homeDir}/.local/state/gastown";
   agentHome = "${stateRoot}/agent-home";
 
-  gastownPkg = pkgs.gastown;
+  gastownPkg = pkgs.gastown.override { tmux = isolatedTmux; };
   beadsPkg = pkgs.callPackage ../../pkgs/beads { };
   doltPkg = pkgs.callPackage ../../pkgs/dolt { };
   scriptsPkg = pkgs.nixos-scripts;
   bwrapPkg = pkgs.bubblewrap;
   opencodePkg = pkgs.opencode;
-  claudeUnwrapped =
-    inputs.claude-code-nix.packages.${pkgs.stdenv.hostPlatform.system}.default
-      or (pkgs.callPackage "${inputs.claude-code-nix}/package.nix" { });
-  claudePkg = pkgs.callPackage ../../pkgs/claude-code {
-    claude-code-unwrapped = claudeUnwrapped;
-  };
+  claudePkg = pkgs.claude-code;
 
   bridgePkg = pkgs.runCommand "gastown-native-gt-bridge" { } ''
     mkdir -p "$out/bin"
@@ -48,22 +42,33 @@ let
   jqPkg = pkgs.jq;
   pythonPkg = pkgs.python3;
 
-  systemPath = lib.makeBinPath [
-    gastownPkg
-    beadsPkg
-    doltPkg
-    bridgePkg
-    bwrapPkg
-    bwrapExec
-    opencodePkg
-    claudePkg
-    pkgs.git
-    pkgs.tmux
-    jqPkg
-    coreutilsPkg
-    gnugrepPkg
-    pythonPkg
-  ];
+  isolatedTmux = pkgs.writeShellScriptBin "tmux" ''
+    exec ${pkgs.tmux}/bin/tmux -f /dev/null "$@"
+  '';
+
+  mkSystemPath =
+    toolchain:
+    lib.makeBinPath (
+      [
+        gastownPkg
+        beadsPkg
+        doltPkg
+        bridgePkg
+        bwrapPkg
+        bwrapExec
+        opencodePkg
+        claudePkg
+        isolatedTmux
+        pkgs.git
+        pkgs.procps
+        pkgs.which
+        pkgs.curl
+        jqPkg
+        pythonPkg
+      ]
+      ++ pkgs.stdenv.initialPath
+      ++ toolchain
+    );
 
   contractFile = "${../../shared/assets/gastown/polecat-odd.md}";
 
@@ -215,7 +220,7 @@ let
               OPENCODE_PERMISSION = "{\"*\":\"allow\"}";
               OPENCODE_CONFIG_CONTENT = builtins.toJSON (opencodeConfig provider model);
             };
-            prompt_mode = "none";
+            prompt_mode = "arg";
             ready_delay_ms = 8000;
             instructions_file = "AGENTS.md";
           };
@@ -326,6 +331,15 @@ let
       # headless patrol never stops at onboarding, theme or workspace trust.
       # The project is the physical working directory Claude Code will see.
       ${scriptsPkg}/bin/gt-bwrap-prepare "$agent_home" "$(pwd -P)" || true
+
+      if [ "$1" = opencode ] && [ "$#" -gt 3 ]; then
+        last="''${!#}"
+        case "$last" in
+          -*) ;;
+          *[[:space:]]*) set -- "''${@:1:$(($# - 1))}" --prompt "$last" ;;
+          *) ;;
+        esac
+      fi
 
       exec ${bwrapPkg}/bin/bwrap "''${bwrap_args[@]}" -- "$@"
     '';
@@ -637,6 +651,21 @@ let
 
           ${gastownPkg}/bin/gt dolt start
 
+          dolt_ready=0
+          for _ in $(seq 1 60); do
+            if (exec 3<>"/dev/tcp/127.0.0.1/$dolt_port") 2>/dev/null; then
+              dolt_ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$dolt_ready" -ne 1 ]; then
+            echo "gastown-town-$town: Dolt did not accept connections on port $dolt_port within 60s" >&2
+            exit 1
+          fi
+
+          rm -f -- /tmp/beads-circuit/beads-dolt-circuit-127-0-0-1-"$dolt_port"-*.json
+
           exec ${gastownPkg}/bin/gt daemon run
         '';
       };
@@ -645,6 +674,7 @@ let
         name = "gastown-town-${name}-down";
         runtimeInputs = [
           coreutilsPkg
+          isolatedTmux
         ];
         text = ''
           town_root=${lib.escapeShellArg townRoot}
@@ -652,7 +682,14 @@ let
             exit 0
           fi
           cd "$town_root"
-          exec ${gastownPkg}/bin/gt down --quiet
+          status=0
+          ${gastownPkg}/bin/gt down --quiet || status=$?
+          for socket in ${lib.escapeShellArg state}/tmux/tmux-*/*; do
+            if [ -S "$socket" ]; then
+              tmux -S "$socket" kill-server 2>/dev/null || true
+            fi
+          done
+          exit "$status"
         '';
       };
     in
@@ -761,6 +798,11 @@ let
         default = [ ];
         description = "Commands the refinery runs before the merge (pre-merge gates).";
       };
+      toolchain = mkOption {
+        type = types.listOf types.package;
+        default = [ ];
+        description = "Packages put on the PATH of the town service and of its agent sandboxes, so the town gates and agents can run the project's own tooling.";
+      };
       protect = mkOption {
         type = types.listOf types.str;
         default = [ ];
@@ -860,11 +902,11 @@ in
                 "GASTOWN_AGENT_HOME=${agentHome}"
                 "GASTOWN_TOWN_STATE=${town.state}"
                 "GASTOWN_POLECAT_CONTRACT=${contractFile}"
-                "GASTOWN_SYSTEM_PATH=${systemPath}"
+                "GASTOWN_SYSTEM_PATH=${mkSystemPath town.cfgTown.toolchain}"
                 "GASTOWN_AGENTS_FILE=${town.agentsJson}"
                 "GASTOWN_TOWN_SETTINGS_FILE=${town.townSettingsJson}"
                 "GASTOWN_RIG_SETTINGS_FILE=${town.rigSettingsJson}"
-                "PATH=${systemPath}"
+                "PATH=${mkSystemPath town.cfgTown.toolchain}"
                 "TMUX_TMPDIR=${town.state}/tmux"
               ]
               ++ lib.optional (

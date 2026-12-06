@@ -57,6 +57,12 @@ var inputs = []input{
 		repo:  "engram",
 		urlRe: regexp.MustCompile(`github:Gentleman-Programming/engram/([^"]+)`),
 	},
+	{
+		name:  "ponytail-src",
+		owner: "DietrichGebert",
+		repo:  "ponytail",
+		urlRe: regexp.MustCompile(`github:DietrichGebert/ponytail/([^"]+)`),
+	},
 }
 
 type release struct {
