@@ -17,7 +17,7 @@ baseModules
   (
     { pkgs, ... }:
     {
-      home.opencode.activeProviderName = "personal";
+      home.opencode.activeProviderName = "anthropic-openai";
       home.opencode.compactionBuffer = "70%";
       home.gastown.towns.maquilinux = {
         autostart = false;
