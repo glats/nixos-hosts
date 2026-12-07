@@ -73,9 +73,7 @@ let
   contractFile = "${../../shared/assets/gastown/polecat-odd.md}";
 
   patrolRole = "gastown-patrol";
-  profileModels =
-    lib.attrValues (providers.activeProvider.roles or { })
-    ++ lib.concatLists (lib.attrValues (providers.activeProvider.tiers or { }));
+  profileModels = lib.attrValues (providers.activeProvider.roles or { });
   patrolModel =
     if lib.any (lib.hasPrefix "anthropic/") profileModels then
       "anthropic/claude-haiku-5-5"

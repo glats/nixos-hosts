@@ -107,11 +107,11 @@ executes, and the user switches the session model.
   mid-tier model or below.
 - The rendered root `model` follows the profile's `gentle-orchestrator`, so new
   sessions start on the big tier.
-- A profile may carry `tiers` (`big`, `mid`, `low`), one model per provider and tier, in
-  fallback order. Native Gas Town roles map through `shared/opencode/providers-base.nix`
-  (`mayor` → `gentle-ai-explore`, polecats → `gentle-ai-worker`, patrols → Haiku), driven
-  by `home.gastown.providerProfile`; the tier assignments here are unaffected. A model enters
-  `low` only after it passes the same gates as a worker (`gpt-6-luna` stays rejected).
+- Profiles define only `roles` (no separate `tiers` list). Native Gas Town roles map
+  through `shared/opencode/providers-base.nix` (`mayor` → `gentle-ai-explore`,
+  polecats → `gentle-ai-worker`, patrols → Haiku when any role uses Anthropic), driven
+  by `home.gastown.providerProfile`. A low-tier model enters worker roles only after it
+  passes the same gates as a worker (`gpt-6-luna` stays rejected).
 - Verify uses a different model family than the profile's writer roles when
   the profile has more than one provider; single-provider profiles record the
   gap instead.

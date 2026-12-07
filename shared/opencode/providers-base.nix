@@ -72,22 +72,6 @@ let
   providers = [
     {
       name = "personal";
-      tiers = {
-        big = [
-          "anthropic/claude-opus-5-5"
-          "openai/gpt-6-astra"
-        ];
-        mid = [
-          "openai/gpt-6.2-astra"
-          "anthropic/claude-sonnet-5-5"
-          "ollama-cloud/deepseek-v4-pro"
-        ];
-        low = [
-          "openai/gpt-6.2-sol"
-          "anthropic/claude-haiku-5-5"
-          "ollama-cloud/minimax-m3.1-flash"
-        ];
-      };
       roles = {
         gentle-orchestrator = "anthropic/claude-sonnet-5-5";
         gentle-ai-explore = "ollama-cloud/deepseek-v4-pro";
@@ -107,17 +91,6 @@ let
     }
     {
       name = "anthropic";
-      tiers = {
-        big = [
-          "anthropic/claude-opus-5-5"
-        ];
-        mid = [
-          "anthropic/claude-sonnet-5-5"
-        ];
-        low = [
-          "anthropic/claude-haiku-5-5"
-        ];
-      };
       roles = {
         gentle-orchestrator = "anthropic/claude-opus-5-5";
         gentle-ai-explore = "anthropic/claude-sonnet-5-5";
@@ -137,17 +110,6 @@ let
     }
     {
       name = "anthropic-ollama";
-      tiers = {
-        big = [ "anthropic/claude-opus-5-5" ];
-        mid = [
-          "anthropic/claude-sonnet-5-5"
-          "ollama-cloud/deepseek-v4-pro"
-        ];
-        low = [
-          "ollama-cloud/minimax-m3.1-flash"
-          "anthropic/claude-haiku-5-5"
-        ];
-      };
       roles = {
         gentle-orchestrator = "anthropic/claude-sonnet-5-5";
         gentle-ai-explore = "ollama-cloud/deepseek-v4-pro";
@@ -167,17 +129,6 @@ let
     }
     {
       name = "openai-ollama";
-      tiers = {
-        big = [ "openai/gpt-6-astra" ];
-        mid = [
-          "openai/gpt-6.2-sol"
-          "ollama-cloud/deepseek-v4-pro"
-        ];
-        low = [
-          "ollama-cloud/minimax-m3.1-flash"
-          "openai/gpt-6.2-sol"
-        ];
-      };
       roles = {
         gentle-orchestrator = "openai/gpt-6.2-sol";
         gentle-ai-explore = "ollama-cloud/deepseek-v4-pro";
@@ -197,20 +148,6 @@ let
     }
     {
       name = "anthropic-openai";
-      tiers = {
-        big = [
-          "anthropic/claude-opus-5-5"
-          "openai/gpt-6-astra"
-        ];
-        mid = [
-          "anthropic/claude-sonnet-5-5"
-          "openai/gpt-6.2-sol"
-        ];
-        low = [
-          "anthropic/claude-haiku-5-5"
-          "openai/gpt-6.2-sol"
-        ];
-      };
       roles = {
         gentle-orchestrator = "anthropic/claude-sonnet-5-5";
         gentle-ai-explore = "anthropic/claude-sonnet-5-5";
@@ -230,14 +167,6 @@ let
     }
     {
       name = "openai";
-      tiers = {
-        big = [ "openai/gpt-6-astra" ];
-        mid = [
-          "openai/gpt-6.2-astra"
-          "openai/gpt-6.2-sol"
-        ];
-        low = [ "openai/gpt-6.2-sol" ];
-      };
       roles = {
         gentle-orchestrator = "openai/gpt-6.2-sol";
         gentle-ai-explore = "openai/gpt-6.2-sol";
@@ -257,11 +186,6 @@ let
     }
     {
       name = "ollama-cloud";
-      tiers = {
-        big = [ "ollama-cloud/deepseek-v4-pro" ];
-        mid = [ "ollama-cloud/deepseek-v4-pro" ];
-        low = [ "ollama-cloud/minimax-m3.1-flash" ];
-      };
       roles = {
         gentle-orchestrator = "ollama-cloud/deepseek-v4-pro";
         gentle-ai-explore = "ollama-cloud/deepseek-v4-pro";
