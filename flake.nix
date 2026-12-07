@@ -66,7 +66,7 @@
     };
 
     gentle-ai-src = {
-      url = "github:Gentleman-Programming/gentle-ai/d64b1c1baa22cf34d3a8da29050d57103a07cf6a";
+      url = "github:Gentleman-Programming/gentle-ai/413c4f92db4f12c539ad57b9e17aeae41aa9b183";
       flake = false;
     };
 
@@ -81,7 +81,7 @@
     };
 
     ponytail-src = {
-      url = "github:DietrichGebert/ponytail/v5.3.2";
+      url = "github:DietrichGebert/ponytail/7801d061243d7b753bad0e0b3c057cd250b11755";
       flake = false;
     };
 

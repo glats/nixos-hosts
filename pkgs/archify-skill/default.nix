@@ -6,17 +6,17 @@
 
 buildNpmPackage (finalAttrs: {
   pname = "archify-skill";
-  version = "3.3.1";
+  version = "3.3.5";
 
   src = fetchFromGitHub {
     owner = "tt-a1i";
     repo = "archify";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-D8TPxxEmkeFrreN/vbmfvyHGKDef0cTzUIAXUrfBA60=";
+    hash = "sha256-rJXjW2LITWJIToZsDeKgWZUXdbKPsLjlPyCbOYSjhuo=";
   };
 
   sourceRoot = "source/archify";
-  npmDepsHash = "sha256-93zNihmjw4OAUPqyFhUJMauraM6VzJgaA71jtvQPr18=";
+  npmDepsHash = "sha256-BNJ/DjqkzGcP7kYOiY0PxZhkFd16opf8k4zHS+5DYTs=";
   dontNpmBuild = true;
 
   installPhase = ''
