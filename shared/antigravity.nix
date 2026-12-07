@@ -83,23 +83,48 @@ let
       "gh issue view"
       "gh issue list"
     ];
-    ask = commandRules (
-      gitRules [
-        "git push"
-        "git commit"
-        "git rebase"
-        "git branch -D"
-      ]
-      ++ map (flag: "rm ${flag}") safety.recursiveRmFlags
-      ++ safety.remoteCommands
-      ++ [
-        "find -delete"
-        "regex:find .* -delete"
-        "regex:find[[:space:]].*-delete([[:space:]].*)?"
-        "npm publish"
-        "regex:(${lib.concatStringsSep "|" safety.databaseClients})[[:space:]].*(?i:${sql}).*"
-      ]
-    );
+    ask =
+      commandRules (
+        gitRules [
+          "git push"
+          "git commit"
+          "git rebase"
+          "git branch -D"
+        ]
+        ++ map (flag: "rm ${flag}") safety.recursiveRmFlags
+        ++ safety.remoteCommands
+        ++ [
+          "find -delete"
+          "regex:find .* -delete"
+          "regex:find[[:space:]].*-delete([[:space:]].*)?"
+          "npm publish"
+          "nixos-build"
+          "nixos-rebuild"
+          "darwin-rebuild"
+          "gh pr merge"
+          "gh pr create"
+          "regex:(${lib.concatStringsSep "|" safety.databaseClients})[[:space:]].*(?i:${sql}).*"
+        ]
+      )
+      ++
+        lib.concatMap
+          (
+            server:
+            map (tool: "mcp(${server}/${tool})") (
+              safety.githubWriteTools
+              ++ [
+                "create_repository"
+                "fork_repository"
+                "sub_issue_write"
+                "assign_copilot_to_issue"
+                "request_copilot_review"
+              ]
+            )
+          )
+          [
+            "github-personal"
+            "github-work"
+          ];
     deny =
       commandRules (
         map (flag: "rm ${flag}") forceRmFlags

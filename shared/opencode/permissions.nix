@@ -26,6 +26,7 @@ let
   gitRules =
     git:
     map ask [
+      "${git}commit *"
       "${git}push"
       "${git}push *"
       "${git}rebase *"
@@ -114,7 +115,6 @@ let
 
   bashRules =
     recursiveRm "" safety.recursiveRmFlags
-    ++ recursiveRm "sudo " safety.sudoRmFlags
     ++
       concatMap
         (prefix: [
@@ -124,9 +124,19 @@ let
         ])
         [
           ""
-          "sudo "
         ]
     ++ concatMap gitRules safety.gitPrefixes
+    ++ concatMap (prefix: [
+      (deny "${prefix}sudo *")
+      (ask "${prefix}nixos-build *")
+      (rule "allow" "${prefix}nixos-build build *")
+      (rule "allow" "${prefix}nixos-build check *")
+      (rule "allow" "${prefix}nixos-build dry *")
+      (ask "${prefix}nixos-rebuild *")
+      (ask "${prefix}darwin-rebuild *")
+      (ask "${prefix}gh pr merge *")
+      (ask "${prefix}gh pr create *")
+    ]) commandPathPrefixes
     ++ map ask [
       "npm publish"
       "npm publish *"
@@ -159,12 +169,17 @@ let
     bash = {
       "*" = "allow";
       "sops*" = "deny";
-      "git commit *" = "ask";
     }
     // listToAttrs (bashRules ++ gastownRules);
     read = pathRules;
     edit = editPathRules;
-  };
+  }
+  // listToAttrs (
+    concatMap (server: map (tool: ask "${server}_${tool}") safety.githubWriteTools) [
+      "github-personal"
+      "github-work"
+    ]
+  );
 in
 {
   options.home.opencode.permissions = mkOption {

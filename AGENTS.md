@@ -1,5 +1,7 @@
 # NixOS Multi-Host Configuration
 
+Delivery: verified local work-unit commits on approved feature branches; ask before commits on master/main; push, PR, merge, activation and deploy require separate user authorization.
+
 ## Repository Facts
 
 - Hosts: `rog` (MATE, XRDP, NVIDIA, home server), `thinkcentre` (headless, XRDP), `t14` (ThinkPad, Omarchy/Hyprland), `samsung` (Samsung tablet PC, GNOME), and `macm5` (Apple Silicon, nix-darwin).
@@ -34,7 +36,8 @@
 - `nixos-build` selects the local platform and host; use `safe`, `dry`, `boot`, `test`, `upgrade`, or `check` for the corresponding operation.
 - Format touched Nix files with `nix fmt -- <path>`.
 - Evaluate host-scoped changes with `nix eval .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`, `nix eval .#homeConfigurations.<host>.activationPackage.drvPath`, or `nix eval .#darwinConfigurations.<host>.config.system.build.toplevel.drvPath`.
-- Lint: run `nix build .#checks.x86_64-linux.lint` (or `nix flake check`, or `nixos-build check`) before calling a change done, and fix every new finding; never silence a rule. It runs `statix`, `deadnix`, custom structural rules under `lint/`, `gofmt -l`, and `go vet`. Existing Nix findings are recorded in `lint/baseline.txt`: never add to the baseline, and remove entries only after a cleanup. Whenever the user makes an observation or correction about a verifiable structural or recurring pattern, create a new deterministic rule under `lint/` with a passing and a failing fixture and wire it into `checks.x86_64-linux.lint`; propose the rule and wait for approval first only when enabling it requires refactoring existing code.
+- Lint: run `nix build .#checks.x86_64-linux.lint` (or `nix flake check`, or `nixos-build check`) before calling a change done, and fix every new finding; never silence a rule. It runs `statix`, `deadnix`, custom structural rules under `lint/`, `gofmt -l`, and `go vet`. Existing Nix findings are recorded in `lint/baseline.txt`: never add to the baseline, and remove entries only after a cleanup.
+- After a user review, record a first non-structural correction verbatim in the active feature's `## Log`, without creating a permanent rule. Harden a pattern when it recurs in at least two distinct sessions, has high impact (data, secrets, publishing or deployment), or is a clear structural defect the user asks to prevent. Prefer design, API or type constraints; then deterministic tests or lint with passing and failing fixtures and an actionable error; then runtime permissions for user-owned actions. Use a short context note only for non-mechanical patterns restated at least three times. Ask before expanding scope or refactoring existing code to enable a check; never weaken existing gates.
 - Shared changes require `nix flake check --no-build`; it does not evaluate Darwin or standalone Home Manager configurations, so evaluate those targets separately.
 - Test Go operational binaries with `go -C pkgs/nixos-scripts test ./...`; deployment uses the Nix-built `nixos-scripts` derivation.
 - Run supported commands directly; RTK rewrites supported commands automatically. Use `git status -sb` when ahead/behind state matters.

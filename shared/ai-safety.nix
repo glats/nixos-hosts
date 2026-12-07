@@ -43,6 +43,21 @@
     "git "
     "git -C * "
   ];
+  githubWriteTools = [
+    "add_comment_to_pending_review"
+    "add_issue_comment"
+    "add_reply_to_pull_request_comment"
+    "create_branch"
+    "create_or_update_file"
+    "create_pull_request"
+    "delete_file"
+    "issue_write"
+    "merge_pull_request"
+    "pull_request_review_write"
+    "push_files"
+    "update_pull_request"
+    "update_pull_request_branch"
+  ];
   pushForceClusters = [
     "-uf"
     "-fu"
