@@ -616,6 +616,9 @@
               && lib.elem "qbittorrent.service" (syncCfg.before or [ ])
               && lib.elem "qbittorrent.service" (syncCfg.requiredBy or [ ])
             ) "rog: qbittorrent-search-plugins must run before and be requiredBy qbittorrent.service";
+            assert lib.assertMsg (lib.any (x: lib.hasInfix "qbittorrent-managed-search-plugins" (toString x)) (
+              rogCfg.systemd.services.qbittorrent.restartTriggers or [ ]
+            )) "rog: qbittorrent service must restart when managed search plugins change";
             assert lib.assertMsg
               (lib.elem "d /srv/glats/qbittorrent/qBittorrent/data/nova3/engines 0775 qbittorrent media -" rogCfg.systemd.tmpfiles.rules)
               "rog: tmpfiles must provision nova3/engines directory";

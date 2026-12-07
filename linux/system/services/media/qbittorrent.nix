@@ -285,6 +285,7 @@ in
       systemd.services.qbittorrent = {
         path = [ pkgs.python3 ];
         after = lib.mkIf prowlarrEnabled [ "prowlarr.service" ];
+        restartTriggers = [ managedPluginsDir ];
       };
 
       systemd.services.qbittorrent-search-plugins = {
