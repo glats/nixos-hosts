@@ -1,0 +1,1 @@
+OpenCode-only skill fixture.

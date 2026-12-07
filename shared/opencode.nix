@@ -183,6 +183,42 @@ in
       description = "Additional MCP servers merged only into OpenCode's runtime configuration.";
     };
 
+    extraSkillSources = mkOption {
+      type = types.listOf types.path;
+      default = [ ];
+      description = "Additional skill sources appended only to OpenCode's skills tree.";
+    };
+
+    extraAgentsMdSources = mkOption {
+      type = types.listOf types.path;
+      default = [ ];
+      description = "Additional AGENTS.md sources appended only to OpenCode's AGENTS.md.";
+    };
+
+    extraPermissionRules = mkOption {
+      type = types.listOf (
+        types.submodule {
+          options = {
+            action = mkOption {
+              type = types.str;
+            };
+            resource = mkOption {
+              type = types.str;
+            };
+            effect = mkOption {
+              type = types.enum [
+                "allow"
+                "ask"
+                "deny"
+              ];
+            };
+          };
+        }
+      );
+      default = [ ];
+      description = "Additional OpenCode permission rules appended after defaults.";
+    };
+
     quotaPlugin = mkOption {
       type = types.nullOr types.package;
       default = pkgs.callPackage ../pkgs/opencode-quota-patched { };

@@ -598,6 +598,11 @@
         inherit self;
       };
 
+      checks.x86_64-linux.opencode-extra-options = import ./checks/opencode-extra-options {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        inherit self;
+      };
+
       checks.x86_64-linux.qbittorrent-search-plugins =
         let
           pkgs = nixpkgs.legacyPackages.x86_64-linux;

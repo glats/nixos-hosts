@@ -43,5 +43,5 @@ let
 in
 {
   inherit rules;
-  global = mcpDenies ++ rules cfg.permissions;
+  global = mcpDenies ++ rules cfg.permissions ++ cfg.extraPermissionRules;
 }

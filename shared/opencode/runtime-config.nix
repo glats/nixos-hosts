@@ -72,6 +72,7 @@ let
       ++ config.home.ai-assets.ruleSources
       ++ [ ../rules/gated-autonomy.md ]
       ++ config.home.ai-assets.agentsMdSources
+      ++ cfg.extraAgentsMdSources
     )
   );
   v2ManagedPlugins = {
@@ -109,11 +110,17 @@ let
     cp ${herdrAssets}/herdr-tui-session.js "$out/"
     cp ${herdrAssets}/herdr-opencode/tui.js "$out/herdr-opencode/"
   '';
+  skillEntries = map (source: {
+    target = "skills";
+    inherit source;
+  }) config.home.ai-assets.skillSources;
+  extraSkillEntries = map (source: {
+    target = "skills";
+    inherit source;
+  }) cfg.extraSkillSources;
   entries =
-    (map (source: {
-      target = "skills";
-      inherit source;
-    }) config.home.ai-assets.skillSources)
+    skillEntries
+    ++ extraSkillEntries
     ++ (map (source: {
       target = "commands";
       inherit source;
@@ -135,9 +142,7 @@ let
       }
     ]
   );
-  openfangAssets = assetTrees.tree "openfang-owned-skills" (
-    lib.filter (entry: entry.target == "skills") entries
-  );
+  openfangAssets = assetTrees.tree "openfang-owned-skills" skillEntries;
 
   providerAllowlist = lib.unique (providers.providerAllowlist ++ cfg.extraAllowedProviders);
 
