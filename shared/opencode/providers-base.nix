@@ -282,19 +282,19 @@ let
     {
       name = "work";
       roles = {
-        gentle-orchestrator = "anthropic/claude-opus-5-5";
-        gentle-ai-explore = "github-copilot/claude-sonnet-5.5";
-        gentle-ai-worker = "github-copilot/claude-haiku-5.5";
-        gentle-ai-verify = "github-copilot/gpt-6.2-sol";
-        jd-judge-a = "github-copilot/gpt-6.2-sol";
-        jd-judge-b = "github-copilot/gpt-6.2-sol";
-        jd-fix-agent = "github-copilot/claude-haiku-5.5";
-        review-readability = "github-copilot/gpt-6.2-sol";
-        review-refuter = "github-copilot/gpt-6.2-sol";
-        review-reliability = "github-copilot/gpt-6.2-sol";
-        review-resilience = "github-copilot/gpt-6.2-sol";
-        review-risk = "github-copilot/gpt-6.2-sol";
-        review-validator = "github-copilot/gpt-6.2-sol";
+        gentle-orchestrator = "anthropic/claude-sonnet-5-5";
+        gentle-ai-explore = "github-copilot/auto";
+        gentle-ai-worker = "github-copilot/auto";
+        gentle-ai-verify = "github-copilot/auto";
+        jd-judge-a = "anthropic/claude-sonnet-5-5";
+        jd-judge-b = "anthropic/claude-sonnet-5-5";
+        jd-fix-agent = "github-copilot/auto";
+        review-readability = "anthropic/claude-sonnet-5-5";
+        review-refuter = "anthropic/claude-sonnet-5-5";
+        review-reliability = "anthropic/claude-sonnet-5-5";
+        review-resilience = "anthropic/claude-sonnet-5-5";
+        review-risk = "anthropic/claude-sonnet-5-5";
+        review-validator = "anthropic/claude-sonnet-5-5";
         neutral = "anthropic/claude-opus-5-5";
       };
     }
