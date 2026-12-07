@@ -21,7 +21,6 @@ Upgrade runs, in order:
 
 1. The OpenCode release update, then `npm install --package-lock-only --save-exact` for OpenCode's closure.
 2. `npm install --package-lock-only --save-exact @browsermcp/mcp@latest` for BrowserMCP.
-   The patched quota plugin follows the newest release of its current major (lock and `npmDepsHash` included) and reports a newer major without moving to it.
 3. The GitHub release binary updater (`leaf`, `relay-transport`, `findersearch`).
 4. The Gentle AI, Engram, and Ponytail pinning (`gentle-ai-src`, `engram-src`, and `ponytail-src` in `flake.nix`, plus the coupled version literals).
 5. `nix flake update --flake <selected-worktree>` for every input (including `llm-agents` for `antigravity-cli`, `herdr`, and `claude-code`, served from `cache.numtide.com`).
@@ -47,7 +46,7 @@ Gentle AI, Engram, and Ponytail inputs are pinned to the immutable commit of the
 
 BrowserMCP follows the latest `@browsermcp/mcp` release, because the Chrome extension updates itself and rejects an older server. Its transitive dependencies come from the package's own ranges through the lock. The 2.x server needs no patches: it advertises only tools, shares one per-user daemon between sessions, and uses ports 9010 to 9012. OpenCode starts `mcp-server-browsermcp` as a plain local MCP; the detached daemon outlives the sessions and exits when idle, so no broker or service is needed. Floating flake inputs move to their latest revision.
 
-Not updated by `nix-upgrade`: a new major release of the quota plugin (the local `enterprise-spend-limit` and `response-headers` patches do not apply to 6.x and must be rebased first; the plugin is vendored with the host's `@opencode/plugin` runtime), `tinkertool` (the vendor serves its DMG from a form that needs a POST request, so it has no stable URL to follow), `rog-efi-poweroff` (local code with no upstream source), and the deliberate nixpkgs overrides in `overlays/` (`teams-for-linux`, `symbola`, `afdko`, and the Darwin patches). A refreshed `nixpkgs` can retire pinned choices (for example a kernel marked end of life), so run `nixos-build check` and a build before activating; Gentle AI is certified against a specific OpenCode release in `docs/gentle-ai-update.md`.
+Not updated by `nix-upgrade`: `tinkertool` (the vendor serves its DMG from a form that needs a POST request, so it has no stable URL to follow), `rog-efi-poweroff` (local code with no upstream source), and the deliberate nixpkgs overrides in `overlays/` (`teams-for-linux`, `symbola`, `afdko`, and the Darwin patches). A refreshed `nixpkgs` can retire pinned choices (for example a kernel marked end of life), so run `nixos-build check` and a build before activating; Gentle AI is certified against a specific OpenCode release in `docs/gentle-ai-update.md`.
 
 ## Packaging and validation
 

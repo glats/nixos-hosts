@@ -18,7 +18,6 @@ baseModules
     { pkgs, ... }:
     {
       home.opencode.activeProviderName = "anthropic-openai";
-      home.opencode.compactionBuffer = "70%";
       home.gastown.towns.maquilinux = {
         autostart = false;
         repo = "/home/glats/Project/maquilinux";

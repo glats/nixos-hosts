@@ -45,7 +45,6 @@ let
         };
         opencode-npm-packages-v2 = pkgs.callPackage ../pkgs/opencode-npm-packages-v2 { };
         browsermcp-v2 = pkgs.callPackage ../pkgs/browsermcp-v2 { };
-        opencode-quota-patched = pkgs.callPackage ../pkgs/opencode-quota-patched { };
         opencode = pkgs.callPackage ../pkgs/opencode { };
         leaf = pkgs.callPackage ../pkgs/leaf { };
         herdr = llmAgents.herdr;

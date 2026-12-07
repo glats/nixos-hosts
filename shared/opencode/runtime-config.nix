@@ -149,7 +149,6 @@ let
           package = "opencode-claude-subscription@0.1.4";
           options.claudeCodeVersion = pkgs.claude-code.version;
         }
-        (if cfg.quotaPlugin == null then "@slkiser/opencode-quota@5.0.3" else "${cfg.quotaPlugin}")
       ];
       model = providers.getModelForRole "gentle-orchestrator" providers.activeProvider;
       default_agent = "gentle-orchestrator";
@@ -193,18 +192,10 @@ in
     text = builtins.toJSON {
       "$schema" = "https://opencode.ai/cli.json";
       plugins = [ "./herdr-opencode" ];
+      session.sidebar = "hide";
     };
   };
   home.file.".config/opencode/tui.jsonc".source = "${herdrAssets}/tui.jsonc";
-  home.file.".config/opencode/opencode-quota/quota-toast.jsonc" = {
-    force = true;
-    text = builtins.toJSON {
-      enabledProviders = "auto";
-      tuiSidebarPanel.enabled = true;
-      enableToast = false;
-      tuiCompactStatus.enabled = false;
-    };
-  };
   home.activation.cleanupOpencodeCliBackup = config.lib.dag.entryBefore [ "linkGeneration" ] ''
     ${pkgs.coreutils}/bin/rm -f "${runtimeDir}/cli.json.backup"
   '';

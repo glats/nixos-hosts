@@ -159,7 +159,7 @@ in
 
     compactionBuffer = mkOption {
       type = types.nullOr types.str;
-      default = null;
+      default = "70%";
       example = "80%";
       description = ''
         OpenCode `compaction.buffer`: share of each model's context window kept
@@ -181,16 +181,6 @@ in
       type = types.attrsOf (types.submodule { freeformType = types.attrs; });
       default = { };
       description = "Additional MCP servers merged only into OpenCode's runtime configuration.";
-    };
-
-    quotaPlugin = mkOption {
-      type = types.nullOr types.package;
-      default = pkgs.callPackage ../pkgs/opencode-quota-patched { };
-      description = ''
-        Local opencode-quota plugin directory loaded instead of the npm
-        `@slkiser/opencode-quota@5.0.3` spec. Defaults to the pinned package
-        with passive Anthropic response-header quota. null keeps the npm spec.
-      '';
     };
 
     disabledTools = mkOption {
