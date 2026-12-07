@@ -49,6 +49,7 @@ func TestUpgradeCLI(t *testing.T) {
 		nixbuild.UpdateReleasePins = logCall("releasepins")
 		nixbuild.UpdateFlakePins = logCall("flakepins")
 		nixbuild.UpdateQuotaPlugin = logCall("quota")
+		nixbuild.CheckGasTownRelease = logCall("gastownwatch")
 		os.Args = []string{"nixos-build", os.Getenv("PROBE_COMMAND")}
 		main()
 		return
@@ -71,6 +72,11 @@ func TestUpgradeCLI(t *testing.T) {
 	}))
 	defer broken.Close()
 
+	extraLinuxCalls := ""
+	if runtime.GOOS != "darwin" {
+		extraLinuxCalls = "gastownwatch ROOT\n"
+	}
+
 	for _, tc := range []struct {
 		name, command, registry, npmCode, nixCode string
 		code                                      int
@@ -81,7 +87,7 @@ func TestUpgradeCLI(t *testing.T) {
 		{"opencode failure", "upgrade", broken.URL, "0", "0", 1, "", "ERROR: @opencode/plugin@latest: registry returned 500 Internal Server Error\n", false, false},
 		{"npm failure", "upgrade", registry.URL, "9", "0", 9, "npm\n", "native-npm-error\n", true, false},
 		{"flake failure", "upgrade", registry.URL, "0", "7", 7, "npm\nnpm\nquota ROOT\nreleasepins ROOT\nflakepins ROOT\nnix flake\n", "native-nix-error\n", true, true},
-		{"success", "upgrade", registry.URL, "0", "0", 0, "npm\nnpm\nquota ROOT\nreleasepins ROOT\nflakepins ROOT\nnix flake\n" + strings.Repeat("nix run /repo\n", upgradeNixRunCount()), "", true, true},
+		{"success", "upgrade", registry.URL, "0", "0", 0, "npm\nnpm\nquota ROOT\nreleasepins ROOT\nflakepins ROOT\nnix flake\n" + strings.Repeat("nix run /repo\n", upgradeNixRunCount()) + extraLinuxCalls, "", true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()

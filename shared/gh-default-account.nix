@@ -28,9 +28,10 @@ in
       if the command fails or exceeds five seconds, with a two-second
       forced-termination grace period. On Linux, activation only attempts the
       switch when a user session bus exists (so boot-time activation never
-      waits on a locked keyring); a user service retries the switch every minute
-      until the keyring is available, which may only happen at graphical login
-      on hosts with lingering enabled.
+      waits on a locked keyring). The Linux user service attempts the switch
+      once and retries at most five times, waiting 60 seconds after each
+      failure before retrying. If the retries are exhausted, you can still
+      run `gh auth switch` manually after unlocking the keyring.
 
       Example per-host override:
         { home.github.defaultAccount = "glats"; }
@@ -88,7 +89,8 @@ in
       systemd.user.services.gh-default-account = lib.mkIf isLinux {
         Unit = {
           Description = "Select the default GitHub CLI account once the keyring is available";
-          StartLimitIntervalSec = 0;
+          StartLimitIntervalSec = "infinity";
+          StartLimitBurst = 6;
         };
         Service = {
           Type = "oneshot";

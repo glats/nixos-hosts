@@ -177,6 +177,12 @@ in
       '';
     };
 
+    extraMcps = mkOption {
+      type = types.attrsOf (types.submodule { freeformType = types.attrs; });
+      default = { };
+      description = "Additional MCP servers merged only into OpenCode's runtime configuration.";
+    };
+
     quotaPlugin = mkOption {
       type = types.nullOr types.package;
       default = pkgs.callPackage ../pkgs/opencode-quota-patched { };

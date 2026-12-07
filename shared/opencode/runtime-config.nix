@@ -19,7 +19,7 @@ let
     "${pkgs.ponytail-assets}/share/ponytail/commands"
   ];
 
-  allMcps = config.home.ai-assets.mcps // config.home.ai-assets.extraMcps;
+  allMcps = config.home.ai-assets.mcps // config.home.ai-assets.extraMcps // cfg.extraMcps;
 
   proxyScrubEnv = {
     HTTPS_PROXY = "";

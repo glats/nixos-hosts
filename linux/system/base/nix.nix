@@ -39,6 +39,7 @@
       "https://nixpkgs-unfree.cachix.org"
       "https://cache.flox.dev"
       "https://nixpkgs.cachix.org"
+      "https://cache.numtide.com"
     ];
 
   };

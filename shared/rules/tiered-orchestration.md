@@ -7,10 +7,12 @@ planning and executing, and never stops to ask for a compaction or a model
 switch.
 
 When the user turns it on, two model tiers share one session. The big tier
-(`claude-opus-5-5`, `gpt-6-astra`) builds the base and inspects the work; the
-mid tier (`claude-sonnet-5-5`, `gpt-6.1-sol`) executes it. The user switches
-the session model; you never switch it yourself. Subagents always run on their
-configured mid-tier or lower models, whichever tier is orchestrating.
+(`claude-opus-5-5`, `gpt-6-astra`, `gemini-4-carbon`, `gemini-4-neon` high)
+builds the base and inspects the work; the mid tier (`claude-sonnet-5-5`,
+`gpt-6.1-sol`, `gemini-4-neon` medium, `gemini-4-hydrogen`) executes it. The
+user switches the session model; you never switch it yourself. Subagents always
+run on their configured mid-tier or lower models, whichever tier is
+orchestrating.
 
 On the big tier:
 
