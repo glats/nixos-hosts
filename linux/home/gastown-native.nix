@@ -252,6 +252,152 @@ let
         pass
   '';
 
+  openaiCredentialHelper = pkgs.writeText "gastown-native-openai-cred.py" ''
+    import os
+    import sqlite3
+    import subprocess
+    import sys
+    import urllib.parse
+
+    QUERY = (
+        "SELECT id, integration_id, label, value, connector_id, method_id, active, time_created, time_updated "
+        "FROM credential "
+        "WHERE (integration_id = 'openai' OR lower(label) = 'openai') "
+        "AND active = 1 AND length(trim(value)) > 0 "
+        "ORDER BY time_updated DESC LIMIT 1"
+    )
+
+
+    def ro_uri(db_path):
+        return "file:" + urllib.parse.quote(db_path, safe="/") + "?mode=ro"
+
+
+    def read_active(db_path):
+        if not db_path or not os.path.isfile(db_path):
+            return None
+        try:
+            con = sqlite3.connect(ro_uri(db_path), uri=True, timeout=5.0)
+            try:
+                return con.execute(QUERY).fetchone()
+            finally:
+                con.close()
+        except Exception:
+            return None
+
+
+    def has_credential_table(db_path):
+        if not db_path or not os.path.isfile(db_path):
+            return False
+        try:
+            con = sqlite3.connect(ro_uri(db_path), uri=True, timeout=5.0)
+            try:
+                row = con.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'credential'"
+                ).fetchone()
+                return row is not None
+            finally:
+                con.close()
+        except Exception:
+            return False
+
+
+    def init_agent_db(opencode_bin, agent_home):
+        for sub in (".local/share", ".config", ".local/state", ".cache"):
+            os.makedirs(os.path.join(agent_home, sub), exist_ok=True)
+        env = dict(os.environ)
+        env["HOME"] = agent_home
+        env["XDG_DATA_HOME"] = os.path.join(agent_home, ".local/share")
+        env["XDG_CONFIG_HOME"] = os.path.join(agent_home, ".config")
+        env["XDG_STATE_HOME"] = os.path.join(agent_home, ".local/state")
+        env["XDG_CACHE_HOME"] = os.path.join(agent_home, ".cache")
+        subprocess.run(
+            [opencode_bin, "--standalone", "auth", "list"],
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+
+
+    def cmd_check(paths):
+        for path in paths:
+            if read_active(path) is not None:
+                return 0
+        return 1
+
+
+    def cmd_sync(desktop_db, agent_db, opencode_bin, agent_home):
+        desktop_row = read_active(desktop_db)
+        if desktop_row is None:
+            return 0
+        if not has_credential_table(agent_db):
+            init_agent_db(opencode_bin, agent_home)
+        if not has_credential_table(agent_db):
+            return 1
+        agent_row = read_active(agent_db)
+        if agent_row is not None and (agent_row[8] or 0) >= (desktop_row[8] or 0):
+            return 0
+        con = sqlite3.connect(agent_db, timeout=15.0, isolation_level=None)
+        try:
+            con.execute("BEGIN IMMEDIATE")
+            con.execute(
+                "UPDATE credential SET active = 0 "
+                "WHERE (integration_id = 'openai' OR lower(label) = 'openai') AND id != ?",
+                (desktop_row[0],),
+            )
+            con.execute(
+                "INSERT INTO credential "
+                "(id, integration_id, label, value, connector_id, method_id, active, time_created, time_updated) "
+                "VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET "
+                "integration_id = excluded.integration_id, "
+                "label = excluded.label, "
+                "value = excluded.value, "
+                "connector_id = excluded.connector_id, "
+                "method_id = excluded.method_id, "
+                "active = 1, "
+                "time_created = excluded.time_created, "
+                "time_updated = excluded.time_updated",
+                (
+                    desktop_row[0],
+                    desktop_row[1],
+                    desktop_row[2],
+                    desktop_row[3],
+                    desktop_row[4],
+                    desktop_row[5],
+                    desktop_row[7],
+                    desktop_row[8],
+                ),
+            )
+            con.commit()
+        except Exception:
+            try:
+                con.rollback()
+            except Exception:
+                pass
+            raise
+        finally:
+            con.close()
+        os.chmod(agent_db, 0o600)
+        return 0
+
+
+    def main():
+        if len(sys.argv) < 3:
+            return 2
+        mode = sys.argv[1]
+        if mode == "check":
+            return cmd_check(sys.argv[2:])
+        if mode == "sync" and len(sys.argv) == 6:
+            return cmd_sync(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
+        return 2
+
+
+    if __name__ == "__main__":
+        sys.exit(main())
+  '';
+
   secretPath =
     name:
     if config ? sops && config.sops.secrets ? ${name} then config.sops.secrets.${name}.path else "";
@@ -367,7 +513,7 @@ let
         "$XDG_CACHE_HOME"
 
       echo "gastown-agent-login: signing in to $provider with the isolated agent home $HOME" >&2
-      exec ${opencodePkg}/bin/opencode auth login "$provider"
+      exec ${opencodePkg}/bin/opencode --standalone auth login "$provider"
     '';
   };
 
@@ -412,6 +558,7 @@ let
         map (model: (splitModel model).provider) (lib.attrValues resolvedRoles)
       );
       usesAnthropic = lib.elem "anthropic" usedProviders;
+      usesOpenAI = lib.elem "openai" usedProviders;
 
       agentsJson = pkgs.writeText "gastown-agents-${name}.json" (
         builtins.toJSON {
@@ -484,7 +631,8 @@ let
           repo=${lib.escapeShellArg cfgTown.repo}
           dolt_port=${lib.escapeShellArg (toString cfgTown.doltPort)}
           profile=${lib.escapeShellArg cfg.providerProfile}
-          agent_home=${lib.escapeShellArg agentHome}
+          agent_home="''${GASTOWN_AGENT_HOME-${lib.escapeShellArg agentHome}}"
+          desktop_opencode_db="''${OPENCODE_DESKTOP_DB-$HOME/.local/share/opencode/opencode.db}"
           providers=${lib.escapeShellArg (lib.concatStringsSep " " usedProviders)}
           agents_file="''${GASTOWN_AGENTS_FILE-${lib.escapeShellArg agentsJson}}"
           town_settings_file="''${GASTOWN_TOWN_SETTINGS_FILE-${lib.escapeShellArg townSettingsJson}}"
@@ -531,6 +679,15 @@ let
                 fi
               fi
             ''}
+            ${lib.optionalString usesOpenAI ''
+              if [ "''${1:-}" != "--read-only" ]; then
+                ${pythonPkg}/bin/python3 ${openaiCredentialHelper} sync \
+                  "$desktop_opencode_db" \
+                  "$agent_home/.local/share/opencode/opencode.db" \
+                  ${opencodePkg}/bin/opencode \
+                  "$agent_home" || true
+              fi
+            ''}
           }
 
           preflight() {
@@ -556,8 +713,16 @@ let
                   fi
                   ;;
                 openai)
-                  if [ ! -s "$agent_home/.local/share/opencode/opencode.db" ]; then
-                    echo "gastown-town-$town: the $profile profile uses openai but the isolated agent home has no login; run gastown-agent-login once" >&2
+                  if [ "''${1:-}" = "--read-only" ]; then
+                    if ! ${pythonPkg}/bin/python3 ${openaiCredentialHelper} check \
+                      "$agent_home/.local/share/opencode/opencode.db" \
+                      "$desktop_opencode_db"; then
+                      echo "gastown-town-$town: the $profile profile uses openai but neither the isolated agent home nor desktop OpenCode has an active OpenAI credential; sign in with opencode or run gastown-agent-login openai" >&2
+                      missing=1
+                    fi
+                  elif ! ${pythonPkg}/bin/python3 ${openaiCredentialHelper} check \
+                    "$agent_home/.local/share/opencode/opencode.db"; then
+                    echo "gastown-town-$town: the $profile profile uses openai but the isolated agent home has no active OpenAI credential; sign in with opencode or run gastown-agent-login openai" >&2
                     missing=1
                   fi
                   ;;
@@ -592,8 +757,8 @@ let
           }
 
           if [ "''${1:-}" = "--preflight-only" ]; then
-            load_credentials
-            preflight
+            load_credentials --read-only
+            preflight --read-only
             echo "gastown-town-$town: credentials for profile $profile are present" >&2
             exit 0
           fi

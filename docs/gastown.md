@@ -96,9 +96,11 @@ All native towns share one isolated home, `~/.local/state/gastown/agent-home`.
 `HOME`, `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and
 `XDG_CACHE_HOME` are pinned inside it, in the sandbox wrapper and in the
 one-time login, so a host `XDG_*` override can never leak in and the desktop
-OpenCode database (`~/.local/share/opencode/`) is never touched. The OpenAI
-sign-in happens once, through that pinned environment: run `gastown-agent-login`
-once.
+OpenCode database (`~/.local/share/opencode/`) is never mounted inside polecat
+sandboxes. When a profile uses `openai`, the town launcher syncs the active
+OpenAI credential from desktop OpenCode into `agent-home` on startup (without
+overwriting a fresher token already in `agent-home`); if desktop OpenCode is not
+signed in, run `gastown-agent-login openai` once.
 
 The smoke run exercises two concurrent polecats against the same `agent-home` to
 catch OAuth or SQLite refresh races. If a race appears, the fallback is a
