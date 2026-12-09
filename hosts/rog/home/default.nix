@@ -29,6 +29,7 @@ baseModules
         ];
       };
       home.gastown.towns.reimbursement = {
+        autostart = false;
         repo = "/home/glats/Project/reimbursement-web";
         doltPort = 45912;
         maxPolecats = 2;
