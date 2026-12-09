@@ -48,3 +48,38 @@ Product: direct a new or existing project by conversation. Give OpenCode the int
 | D1: declarative host setup | Nix declares campaign settings. On a clean host, prepare missing state; on a used host, preserve progress, `STOP` and manual start. Verify the host configuration without activating it. | [Host foundation, T3–T4](tasks/gastown-host-foundation.md) |
 
 The diagnosis sets the next improvement; it does not remove lint or Nix from the foundation. First prove the conversation works in text using the [existing campaign loop](tasks/swarm-campaigns.md). Mobile voice is a later interface to that same flow. The phone channel (campaign T7) stays on standby; no app or transport is selected. Provider chains and the [subscription study](tasks/subscription-plan-evaluation.md) stay in their existing ledgers. No campaign launch or host activation is part of this handoff.
+
+## Personal project delivery evolution on rog
+
+Product: ship personal projects on `rog` (`maquilinux`, `reimbursement-web`, and future repos) starting even from a rough title, involving the operator only in high-leverage decisions (architecture, UX/usage, data model), keeping unattended background progress available, and pooling multiple ~$20 subscriptions without manual rate-limit juggling—while preserving `opencode`/`agy` + `gentle-ai` for small and medium work.
+
+Feature owner: `odd/tasks/rog-project-delivery-evolution.md`
+
+| Track | Scope | Parallelism | Status |
+| --- | --- | --- | --- |
+| Track A (`T1`) | Low-ceremony title-to-delivery runbook (`agy` + `opencode`/`gentle-ai` + scoped background Gas Town) | Independent | done (runbook `docs/personal-project-delivery-workflow.md`) |
+| Track B (`T2`, `T4`, `T5`) | Isolated `oh-my-pi` (`omp`) pilot (`retry.fallbackChains`, `ask`/`advisor`/`task`) and conditional hybrid Nix integration | `T2` parallel with `T1`/`T3` | done: pilot blueprint, live trial (provisional `hybrid`), module built, activation pending the user |
+| Track C (`T3`) | Read-only `agy` ACP/MCP planning bridge check (extending Engram `#5799`) | Independent | done: conditional go, headless `agy -p` route only |
+| Phase 2 (`T6`, `T7`) | Conditional subscription-capable local router study and final stack alignment with `rog-butler` | After `T1`, `T3`, `T4` | done: router `defer`, stack roles below |
+
+Boundaries: `rog` is the primary host (check `macm5` compatibility if `T5` adopts `omp` declaratively). `odd/tasks/rog-butler.md` (`opencode serve` desktop butler) stays in its own ledger. Autolith (`lambda-symbolics/autolith` v0.75.0) is deferred with no trial until Anthropic OAuth/ACP (`#257`/`#268`) and OpenAI-compatible compaction (`#279`) are resolved; Hermes Agent stays in its D2 butler slot (its official Google Neon OAuth requires Google AI Ultra, not $20 Pro, and it lacks Claude Pro OAuth).
+
+### Final stack roles (plan closed 2026-12-08)
+
+| Component | Role | State |
+| --- | --- | --- |
+| `agy` | Planning and architecture turns; headless `agy -p` as a subprocess is allowed by the primary-source ToS | Active, unchanged |
+| `opencode` + `gentle-ai` (ODD, subagents, review, `judgment-day`) | Small and medium deliveries | Active, intact in parallel |
+| `omp` (`home.omp`, `docs/omp.md`) | Hybrid harness for delivery from a rough title; declarative roles with cross-provider failover | Built, enabled for `rog` in the configuration, not activated |
+| Gas Town (`home.gastown.towns.*`, `gt-bridge dispatch`) | Pre-sliced, check-backed background work | Kept in parallel until real `omp` deliveries show whether it can retire |
+| `rog-butler` | Independent on `opencode serve` ([ledger](tasks/rog-butler.md)) | Unchanged |
+| Local subscription router, incl. `omp auth-gateway serve` | Shared quota across clients | `defer` |
+| Autolith | Neurosymbolic agent | `defer`, no trial |
+| Hermes Agent | `rog-butler` D2 option | Future only |
+
+Re-entry criteria:
+
+- Router or `omp auth-gateway serve`: a user-run probe shows cross-provider failover on a real usage-limit 429 for a role alias in `serve` mode; multi-client quota pain persists after weeks of `omp` use; Anthropic and Antigravity credentials stay outside any gateway.
+- Autolith: native Anthropic OAuth/ACP (`#257`/`#268`) and the OpenAI-compatible compaction forced-tool-choice fix (`#279`).
+- Hermes: Google AI Ultra eligibility for the official Google plugin and Claude Pro OAuth support (`#5814`).
+- Retiring Gas Town: `omp` deliveries with background and architectural-question handling that match its notifications.
