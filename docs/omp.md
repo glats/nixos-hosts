@@ -9,7 +9,7 @@ The module is `shared/omp.nix`; it is registered in both shared module lists but
 
 - `~/.omp/agent/AGENTS.md`: shared rule sources and `agentsMdSources`, plus `shared/rules/omp-delegation.md`.
 - `~/.omp/agent/RULES.md`: short sticky rules (`authorization.md`, `code-comments.md`) that task subagents also receive.
-- `~/.omp/agent/mcp.json`: enabled `home.ai-assets` MCP servers, `{env:X}` rewritten to `${X}`.
+- `~/.omp/agent/mcp.json`: enabled `home.ai-assets` MCP servers (`{env:X}` rewritten to `${X}`) plus the pinned `browsermcp` server (`home.omp.browserMcp`).
 - Skills: nothing to deploy; `omp` discovers `~/.agents/skills` natively (the `agents` provider).
 - Model roles and fallback chains (`home.omp.settings`), including provider-wide chains
   (`ollama-cloud/*`, `anthropic/*`, `openai-codex/*`) so an exhausted provider hops to another one.

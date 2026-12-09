@@ -31,6 +31,12 @@ let
       // lib.optionalAttrs ((mcp.headers or { }) != { }) { headers = convertValues mcp.headers; }
   ) enabledMcps;
 
+  browserMcpServer = {
+    type = "stdio";
+    command = "${cfg.browserMcp.package}/bin/mcp-server-browsermcp";
+    args = [ ];
+  };
+
   secretFile =
     name: lib.optionalString (config.sops.secrets ? ${name}) config.sops.secrets.${name}.path;
   secretEnv = lib.filterAttrs (_env: path: path != "") (
@@ -173,6 +179,19 @@ in
       };
       description = "Environment variable to sops secret name. The wrapper reads the file at launch; absent secrets are skipped.";
     };
+
+    browserMcp = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable the pinned BrowserMCP server as an omp MCP.";
+      };
+      package = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.browsermcp-v2;
+        description = "Pinned BrowserMCP package.";
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -193,7 +212,11 @@ in
       recursive = true;
     };
     home.file.".omp/agent/mcp.json".text = builtins.toJSON {
-      mcpServers = ompMcpServers;
+      mcpServers =
+        ompMcpServers
+        // lib.optionalAttrs (cfg.browserMcp.enable && !(allMcps ? browsermcp)) {
+          browsermcp = browserMcpServer;
+        };
     };
   };
 }
