@@ -125,6 +125,12 @@ in
       type = lib.types.attrsOf lib.types.anything;
       default = {
         modelRoles = lib.mapAttrs (_role: spec: spec.primary) roles;
+        symbolPreset = "nerd";
+        composer.shape = "pi";
+        theme = {
+          dark = "titanium";
+          light = "light";
+        };
         advisor.enabled = false;
         disabledProviders = [ "groq" ];
         ask.timeout = 0;
