@@ -6,6 +6,7 @@ in
 baseModules
 ++ [
   ../../../darwin/home/opencode/provider.nix
+  { home.omp.enable = true; }
   (
     { pkgs, ... }:
     let

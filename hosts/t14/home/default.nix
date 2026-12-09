@@ -15,5 +15,6 @@ builtins.filter (m: !builtins.elem m excluded) base
   ../../../linux/home/remote-desktop.nix
   { home.opencode.activeProviderName = "personal"; }
   { home.workProfile.enable = false; }
+  { home.omp.enable = true; }
   inputs.hyprdynamicmonitors.homeManagerModules.default
 ]

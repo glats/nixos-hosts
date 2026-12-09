@@ -13,4 +13,5 @@ baseModules
 
   { home.opencode.activeProviderName = "personal"; }
   { home.ghostty.xrdp-optimized = true; }
+  { home.omp.enable = true; }
 ]
