@@ -48,6 +48,7 @@ baseModules
         ];
       };
       home.omp.enable = true;
+      home.omp.environment.PI_NO_SYNC_OUTPUT = "1";
       home.ghostty.xrdp-optimized = true;
     }
   )
