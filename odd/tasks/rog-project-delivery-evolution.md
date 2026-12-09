@@ -156,3 +156,7 @@ S7. Agent-agnostic, parallelizable execution contract. User: “bien generamos u
 - **Master drift fixed in my docs**: master replaced `gastown-run swarm/campaign` and `home.gastown.campaigns` with `gt-bridge dispatch` and `home.gastown.towns.*`; `docs/personal-project-delivery-workflow.md` sections 2 and 3 and the roadmap's stack table were rewritten for that. `## Specs` S3 still names `linux/home/gastown-campaigns.nix` as originally quoted; it is historical.
 - **Re-verified after the merge**: `nix fmt`, `nix flake check --no-build` "all checks passed", lint build clean, `nix eval` of `rog` and `t14` OK, Darwin `omp` package eval OK, `home-manager.users.glats.home.path` builds. New files again carry `git add -N`.
 - **Repo rule noted**: master's `AGENTS.md` now has `Delivery: verified local work-unit commits on approved feature branches`. No commit was made, because the user has not named this branch as approved for commits.
+
+### L17 — 2026-12-08: Local commits on `feate/autolith`
+- **User (verbatim)**: "si . commit en este worktree cierto?"
+- **Commits** (signed, local only; no push, PR or switch): `5b2889ff` T5 (and the T2/T5 module, rules, commands, `docs/omp.md`); `44606a3e` T1 and T2 documents (`docs/personal-project-delivery-workflow.md`, `docs/omp-pilot.md`); `37392630` the plan, roadmap (T6, T7) and the `antigravity-orchestrator.md` ToS update. T3, T4 and T6 are log-only tasks held by the plan commit.
