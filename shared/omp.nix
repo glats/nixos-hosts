@@ -83,34 +83,57 @@ let
     plan = chain "anthropic/claude-opus-5-5:high" [
       "openai-codex/gpt-6.2-astra"
       "openai-codex/gpt-6.2-sol"
+      "ollama-cloud/deepseek-v4-pro"
+      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "nvidia/moonshotai/kimi-k3.1-pro"
     ];
-    advisor = chain "anthropic/claude-sonnet-5-5" [ "openai-codex/gpt-6.2-sol" ];
+    advisor = chain "anthropic/claude-sonnet-5-5" [
+      "openai-codex/gpt-6.2-astra"
+      "openai-codex/gpt-6.2-sol"
+      "ollama-cloud/deepseek-v4-pro"
+      "nvidia/deepseek-ai/deepseek-v4-pro"
+    ];
     default = chain "openai-codex/gpt-6.2-sol" [
       "anthropic/claude-sonnet-5-5"
       "ollama-cloud/deepseek-v4-pro"
+      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
     ];
-    task = chain "openai-codex/gpt-6.2-sol" [
+    task = chain "ollama-cloud/deepseek-v4-pro" [
+      "ollama-cloud/minimax-m3.1-flash"
+      "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
-      "ollama-cloud/minimax-m3.1-flash"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "nvidia/minimaxai/minimax-m3.1-flash"
     ];
-    smol = chain "openai-codex/gpt-6.1-terra" [
+    smol = chain "ollama-cloud/minimax-m3.1-flash" [
+      "openai-codex/gpt-6.1-terra"
       "anthropic/claude-haiku-5-5"
-      "ollama-cloud/minimax-m3.1-flash"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
     ];
   };
   providerChains = {
     "ollama-cloud/*" = [
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "nvidia/deepseek-ai/deepseek-v4-pro"
     ];
     "anthropic/*" = [
       "openai-codex/gpt-6.2-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
+      "nvidia/deepseek-ai/deepseek-v4-pro"
     ];
     "openai-codex/*" = [
       "anthropic/claude-sonnet-5-5"
-      "anthropic/claude-opus-5-5"
+      "ollama-cloud/deepseek-v4-pro"
+      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+    ];
+    "nvidia/*" = [
+      "openai-codex/gpt-6.2-sol"
+      "anthropic/claude-sonnet-5-5"
       "ollama-cloud/deepseek-v4-pro"
     ];
   };
@@ -174,6 +197,7 @@ in
       type = lib.types.attrsOf lib.types.str;
       default = {
         OLLAMA_API_KEY = "opencode/ollama_api_key";
+        OLLAMA_CLOUD_API_KEY = "opencode/ollama_api_key";
         NVIDIA_API_KEY = "opencode/nvidia_api_key";
         CONTEXT7_API_KEY = "opencode/context7_api_key";
       };

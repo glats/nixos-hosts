@@ -12,16 +12,18 @@ The module is `shared/omp.nix`; it is registered in both shared module lists but
 - `~/.omp/agent/mcp.json`: enabled `home.ai-assets` MCP servers (`{env:X}` rewritten to `${X}`) plus the pinned `browsermcp` server (`home.omp.browserMcp`).
 - Skills: nothing to deploy; `omp` discovers `~/.agents/skills` natively (the `agents` provider).
 - Model roles and fallback chains (`home.omp.settings`), including provider-wide chains
-  (`ollama-cloud/*`, `anthropic/*`, `openai-codex/*`) so an exhausted provider hops to another one.
-  Planning runs on Anthropic Opus (`plan`, `:high`); `default`, `task` and `smol` run on OpenAI Codex, so
-  execution does not drain the Anthropic 5-hour bucket. `advisor` uses Sonnet and is off by default; turn it
-  on per session with `/advisor`. `groq` is in `disabledProviders` so a stray `GROQ_API_KEY` never becomes a fallback.
+  (`ollama-cloud/*`, `anthropic/*`, `openai-codex/*`, `nvidia/*`) so an exhausted provider hops to another one.
+  Depth/efficacy roles stay on paid tiers first (`plan` on Anthropic Opus `:high`, `advisor` on Sonnet off by
+  default via `/advisor`, `default` on OpenAI Codex `gpt-6.2-sol`), while apply/worker roles (`task` on
+  `ollama-cloud/deepseek-v4-pro`, `smol` on `ollama-cloud/minimax-m3.1-flash`) draw from Ollama Cloud first and
+  fall back to OpenAI Codex, Anthropic, and finally curated NVIDIA NIM models (`deepseek-v4-pro`,
+  `nemotron-3-ultra-550b-a55b`, `kimi-k3.1-pro`, `minimax-m3.1-flash`). Every role has a distinct primary
+  selector so fallback chains stay unambiguous. `groq` stays in `disabledProviders`.
 - Commands `~/.omp/agent/commands/kickoff.md` (title to v1 slice via `ask`) and `deliver.md` (checks and review
   before any `omp commit`), from `shared/omp/commands/`. The shared rule `shared/rules/guided-delivery.md`
   (in `home.ai-assets.ruleSources`) applies to every harness that reads the shared rules.
-- API keys: the wrapper exports `OLLAMA_API_KEY`, `NVIDIA_API_KEY` and `CONTEXT7_API_KEY` from the
-  sops-nix secret files at launch. Add `github-copilot` or `nvidia` models to `home.omp.settings`
-  once their IDs are confirmed with `omp models`; sign in to OAuth providers with `/login`.
+- API keys: the wrapper exports `OLLAMA_API_KEY`, `OLLAMA_CLOUD_API_KEY`, `NVIDIA_API_KEY` and `CONTEXT7_API_KEY`
+  from the sops-nix secret files at launch. Sign in to OAuth providers with `/login`.
 
 ## Editing settings without a rebuild
 
