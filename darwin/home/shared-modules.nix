@@ -29,6 +29,7 @@
   ../../shared/claude-code.nix
   ../../shared/claude-code-profile.nix
   ../../shared/antigravity.nix
+  ../../shared/omp.nix
   ../../shared/shell-gpt.nix
   { home.shell-gpt.enable = true; }
   ../../shared/sops.nix

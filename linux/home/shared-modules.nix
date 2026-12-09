@@ -31,6 +31,7 @@
   ../../shared/codex.nix
   { home.codex.enable = true; }
   ../../shared/antigravity.nix
+  ../../shared/omp.nix
   ../../shared/shell-gpt.nix
   { home.shell-gpt.enable = true; }
   ./ssh.nix

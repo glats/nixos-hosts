@@ -1,0 +1,193 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  cfg = config.home.omp;
+  localConfig = "~/.omp/local.yml";
+
+  allMcps = config.home.ai-assets.mcps // config.home.ai-assets.extraMcps;
+  enabledMcps = lib.filterAttrs (_name: mcp: mcp.enabled or false) allMcps;
+  envReference = builtins.replaceStrings [ "{env:" ] [ "\${" ];
+  convertValues = lib.mapAttrs (_name: value: envReference (toString value));
+
+  ompMcpServers = lib.mapAttrs (
+    _name: mcp:
+    if mcp.type == "local" then
+      {
+        type = "stdio";
+        command = builtins.head mcp.command;
+        args = builtins.tail mcp.command;
+      }
+      // lib.optionalAttrs (mcp ? environment) { env = convertValues mcp.environment; }
+    else
+      {
+        type = "http";
+        inherit (mcp) url;
+      }
+      // lib.optionalAttrs ((mcp.headers or { }) != { }) { headers = convertValues mcp.headers; }
+  ) enabledMcps;
+
+  secretFile =
+    name: lib.optionalString (config.sops.secrets ? ${name}) config.sops.secrets.${name}.path;
+  secretEnv = lib.filterAttrs (_env: path: path != "") (
+    lib.mapAttrs (_env: secretFile) cfg.secretEnvFiles
+  );
+
+  declarativeConfig = pkgs.writeText "omp-declarative.yml" (builtins.toJSON cfg.settings);
+
+  launchOverlay = ''
+    local_config="$HOME/.omp/local.yml"
+    if [ ! -e "$local_config" ]; then
+      mkdir -p "$(dirname "$local_config")"
+      echo "# Mutable hot overrides for omp; outranks the declarative overlay." > "$local_config"
+    fi
+    export PI_CONFIG_FILES="''${PI_CONFIG_FILES-${declarativeConfig}:$local_config}"
+  '';
+
+  secretLaunch = lib.mapAttrsToList (
+    env: path: ''if [ -r ${path} ]; then export ${env}="$(< ${path})"; fi''
+  ) secretEnv;
+
+  wrapped = pkgs.symlinkJoin {
+    name = "${cfg.package.name}-wrapped";
+    inherit (cfg.package) meta;
+    paths = [ cfg.package ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/omp \
+        ${
+          lib.concatMapStringsSep " " (snippet: "--run ${lib.escapeShellArg snippet}") (
+            [ launchOverlay ] ++ secretLaunch
+          )
+        } \
+        ${lib.concatStringsSep " " (
+          lib.mapAttrsToList (
+            name: value: "--set-default ${name} ${lib.escapeShellArg value}"
+          ) cfg.environment
+        )}
+    '';
+  };
+
+  chain = primary: fallbacks: { inherit primary fallbacks; };
+  roles = {
+    plan = chain "anthropic/claude-opus-5-5:high" [
+      "openai-codex/gpt-6.2-astra"
+      "openai-codex/gpt-6.2-sol"
+    ];
+    advisor = chain "anthropic/claude-sonnet-5-5" [ "openai-codex/gpt-6.2-sol" ];
+    default = chain "openai-codex/gpt-6.2-sol" [
+      "anthropic/claude-sonnet-5-5"
+      "ollama-cloud/deepseek-v4-pro"
+    ];
+    task = chain "openai-codex/gpt-6.2-sol" [
+      "anthropic/claude-sonnet-5-5"
+      "ollama-cloud/minimax-m3.1-flash"
+    ];
+    smol = chain "openai-codex/gpt-6.1-terra" [
+      "anthropic/claude-haiku-5-5"
+      "ollama-cloud/minimax-m3.1-flash"
+    ];
+  };
+  providerChains = {
+    "ollama-cloud/*" = [
+      "openai-codex/gpt-6.2-sol"
+      "anthropic/claude-sonnet-5-5"
+    ];
+    "anthropic/*" = [
+      "openai-codex/gpt-6.2-astra"
+      "openai-codex/gpt-6.2-sol"
+      "ollama-cloud/deepseek-v4-pro"
+    ];
+    "openai-codex/*" = [
+      "anthropic/claude-sonnet-5-5"
+      "anthropic/claude-opus-5-5"
+      "ollama-cloud/deepseek-v4-pro"
+    ];
+  };
+in
+{
+  imports = [ ./ai-assets.nix ];
+
+  options.home.omp = {
+    enable = lib.mkEnableOption "oh-my-pi (omp) with shared rules, skills, MCP servers and declarative model routing";
+
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.callPackage ../pkgs/omp/package.nix { };
+      description = "Unwrapped omp package (official prebuilt release binary).";
+    };
+
+    settings = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = {
+        modelRoles = lib.mapAttrs (_role: spec: spec.primary) roles;
+        advisor.enabled = false;
+        disabledProviders = [ "groq" ];
+        ask.timeout = 0;
+        contextPromotion.enabled = false;
+        retry = {
+          enabled = true;
+          maxRetries = 2;
+          maxDelayMs = 5000;
+          modelFallback = true;
+          fallbackOn = "usage-limit";
+          rateLimitWalksChain = true;
+          fallbackRevertPolicy = "cooldown-expiry";
+          waitForUsageReset = false;
+          usageAwareFallback = false;
+          fallbackChains = lib.mapAttrs (_role: spec: spec.fallbacks) roles // providerChains;
+        };
+      };
+      description = ''
+        Declarative omp settings, delivered as a read-only config overlay (PI_CONFIG_FILES).
+        It outranks the mutable global config.yml, so keys set here are edited here; the mutable
+        ${localConfig} outranks it for hot changes without a rebuild.
+      '';
+    };
+
+    environment = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = {
+        PI_NO_SYNC_OUTPUT = "1";
+      };
+      description = "Default environment for omp, overridable per invocation (for example terminal mitigations).";
+    };
+
+    secretEnvFiles = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = {
+        OLLAMA_API_KEY = "opencode/ollama_api_key";
+        NVIDIA_API_KEY = "opencode/nvidia_api_key";
+        CONTEXT7_API_KEY = "opencode/context7_api_key";
+      };
+      description = "Environment variable to sops secret name. The wrapper reads the file at launch; absent secrets are skipped.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    home.ai-assets.enable = true;
+    home.packages = [ wrapped ];
+
+    home.file.".omp/agent/AGENTS.md".text = lib.concatMapStringsSep "\n\n" builtins.readFile (
+      config.home.ai-assets.ruleSources
+      ++ config.home.ai-assets.agentsMdSources
+      ++ [ ./rules/omp-delegation.md ]
+    );
+    home.file.".omp/agent/RULES.md".text = lib.concatMapStringsSep "\n\n" builtins.readFile [
+      ./rules/authorization.md
+      ./rules/code-comments.md
+    ];
+    home.file.".omp/agent/commands" = {
+      source = ./omp/commands;
+      recursive = true;
+    };
+    home.file.".omp/agent/mcp.json".text = builtins.toJSON {
+      mcpServers = ompMcpServers;
+    };
+  };
+}

@@ -46,6 +46,7 @@ baseModules
           "internal/architecture/boundaries_test.go"
         ];
       };
+      home.omp.enable = true;
       home.ghostty.xrdp-optimized = true;
     }
   )

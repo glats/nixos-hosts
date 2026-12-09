@@ -45,6 +45,7 @@ in
         ./rules/explore-mcp.md
         ./rules/output-format.md
         ./rules/code-comments.md
+        ./rules/guided-delivery.md
       ];
       description = "User rules included in every harness's global prompt (OpenCode, Claude Code, Codex).";
     };
