@@ -21,7 +21,7 @@ Upgrade runs, in order:
 
 1. The OpenCode release update, then `npm install --package-lock-only --save-exact` for OpenCode's closure.
 2. `npm install --package-lock-only --save-exact @browsermcp/mcp@latest` for BrowserMCP.
-3. The GitHub release binary updater (`leaf`, `relay-transport`, `findersearch`).
+3. The GitHub release binary updater (`leaf`, `relay-transport`, `findersearch`, `omp`).
 4. The Gentle AI, Engram, and Ponytail pinning (`gentle-ai-src`, `engram-src`, and `ponytail-src` in `flake.nix`, plus the coupled version literals).
 5. `nix flake update --flake <selected-worktree>` for every input (including `llm-agents` for `antigravity-cli`, `herdr`, and `claude-code`, served from `cache.numtide.com`).
 6. `nix-update --flake` from the repository root for `archify-skill`, plus `openfang` and `mcp-supermercados-cl` on Linux, and `--version=skip` (vendor hash only) for `gentle-ai` and `engram`.

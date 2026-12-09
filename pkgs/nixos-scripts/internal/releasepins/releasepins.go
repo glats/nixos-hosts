@@ -23,6 +23,7 @@ var releaseFiles = []string{
 	"pkgs/leaf/default.nix",
 	"pkgs/relay-transport/default.nix",
 	"pkgs/findersearch/default.nix",
+	"pkgs/omp/package.nix",
 }
 
 var (

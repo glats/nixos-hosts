@@ -6,16 +6,16 @@
   versionCheckHook,
 }:
 let
-  version = "19.4.9";
+  version = "19.4.10";
 
   sources = {
     x86_64-linux = {
-      asset = "omp-linux-x64";
-      hash = "sha256-x1Yg5HM/tdScstBpDFB1jCWUvOZObDBgS3rcPpy1wVY=";
+      name = "omp-linux-x64";
+      hash = "sha256-HJbp5UKojkqnGvS0wsdAZpVrlrNIqVEZm7tDf5TEHBg=";
     };
     aarch64-darwin = {
-      asset = "omp-darwin-arm64";
-      hash = "sha256-7RQcECEkINVLVkjbiqZGTG5FeEvo53PKzi9ttimaJoI=";
+      name = "omp-darwin-arm64";
+      hash = "sha256-2Vi7P6hxneKjL1imLrVAOsWgX9d/kOudwUy20Xv9NTk=";
     };
   };
 
@@ -30,7 +30,7 @@ stdenv.mkDerivation {
   __structuredAttrs = true;
 
   src = fetchurl {
-    url = "https://github.com/can1357/oh-my-pi/releases/download/v${version}/${source.asset}";
+    url = "https://github.com/can1357/oh-my-pi/releases/download/v${version}/${source.name}";
     inherit (source) hash;
   };
 

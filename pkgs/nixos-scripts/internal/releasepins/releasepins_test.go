@@ -127,6 +127,39 @@ stdenvNoCC.mkDerivation rec {
 }
 `
 
+const ompFixture = `{
+  lib,
+  stdenv,
+  fetchurl,
+}:
+let
+  version = "19.4.9";
+
+  sources = {
+    x86_64-linux = {
+      name = "omp-linux-x64";
+      hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    };
+    aarch64-darwin = {
+      name = "omp-darwin-arm64";
+      hash = "sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=";
+    };
+  };
+
+  system = stdenv.hostPlatform.system;
+  source = sources.${system};
+in
+stdenv.mkDerivation {
+  pname = "omp";
+  inherit version;
+
+  src = fetchurl {
+    url = "https://github.com/can1357/oh-my-pi/releases/download/v${version}/${source.name}";
+    inherit (source) hash;
+  };
+}
+`
+
 const tinkertoolFixture = `{
   lib,
   stdenvNoCC,
@@ -343,6 +376,40 @@ func TestUpdatesAllPlatformHashesInEachRepresentation(t *testing.T) {
 			`download/v12.0.0/${asset.name}`,
 			sriOf("linux-tar"),
 			sriOf("darwin-tar"),
+		} {
+			if !strings.Contains(got, want) {
+				t.Fatalf("missing %q:\n%s", want, got)
+			}
+		}
+	})
+	t.Run("omp package.nix", func(t *testing.T) {
+		tag := "v19.4.10"
+		pathBase := "/can1357/oh-my-pi/releases/download/" + tag
+		urlBase := "https://github.com" + pathBase
+		routes := map[string]http.HandlerFunc{
+			"/repos/can1357/oh-my-pi/releases/latest": releaseHandler(tag, false, false,
+				map[string]string{"name": "omp-linux-x64", "browser_download_url": urlBase + "/omp-linux-x64"},
+				map[string]string{"name": "omp-darwin-arm64", "browser_download_url": urlBase + "/omp-darwin-arm64"},
+			),
+			pathBase + "/omp-linux-x64": func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte("omp-linux-bin"))
+			},
+			pathBase + "/omp-darwin-arm64": func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte("omp-darwin-bin"))
+			},
+		}
+		root := writeFixture(t, "pkgs/omp/package.nix", ompFixture)
+		if err := Update(root, fakeClient(routes), "pkgs/omp/package.nix"); err != nil {
+			t.Fatal(err)
+		}
+		got := readFixture(t, root, "pkgs/omp/package.nix")
+		for _, want := range []string{
+			`version = "19.4.10";`,
+			`name = "omp-linux-x64";`,
+			`name = "omp-darwin-arm64";`,
+			`download/v${version}/${source.name}`,
+			sriOf("omp-linux-bin"),
+			sriOf("omp-darwin-bin"),
 		} {
 			if !strings.Contains(got, want) {
 				t.Fatalf("missing %q:\n%s", want, got)
