@@ -23,6 +23,7 @@ let
       macAliases = macCfg.programs.zsh.shellAliases;
       macAntigravity = {
         inherit (macCfg.home.antigravity) model orchestrator useG1Credits;
+        allowPermissions = macCfg.home.antigravity.permissions.allow;
         agentNames = builtins.attrNames macCfg.home.antigravity.agents;
       };
     }

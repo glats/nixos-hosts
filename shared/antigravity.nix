@@ -51,6 +51,10 @@ let
       "mcp(*)"
       "read_url(*)"
     ]
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+      "read_file(/nix/store)"
+      "read_file(/run/current-system)"
+    ]
     ++ commandRules [
       "git status"
       "git diff"

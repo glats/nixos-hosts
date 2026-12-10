@@ -51,6 +51,8 @@ def test_fresh_and_idempotent(script_path: str) -> None:
         }
         assert "useG1Credits" not in data
         assert "command(git status)" in data["permissions"]["allow"]
+        assert "read_file(/nix/store)" in data["permissions"]["allow"]
+        assert "read_file(/run/current-system)" in data["permissions"]["allow"]
         assert "command(sudo)" in data["permissions"]["deny"]
 
         first_mtime = settings_path.lstat().st_mtime_ns
@@ -190,6 +192,8 @@ def test_agents_rules_and_aliases(manifest: dict) -> None:
     }
     assert mac_agy["useG1Credits"] is False
     assert sorted(mac_agy["agentNames"]) == ["gentle-explore", "gentle-verify", "gentle-worker"]
+    assert "read_file(/nix/store)" not in mac_agy["allowPermissions"]
+    assert "read_file(/run/current-system)" not in mac_agy["allowPermissions"]
 
 
 def main() -> int:
