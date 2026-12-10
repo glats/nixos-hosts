@@ -19,7 +19,7 @@ The module is `shared/omp.nix`; it is registered in both shared module lists but
   from Ollama Cloud first and fall back to OpenAI Codex, Anthropic, curated NVIDIA NIM models
   (`deepseek-v4-pro`, `nemotron-3-ultra-550b-a55b`, `kimi-k3.1-pro`, `minimax-m3.1-flash`), and finally verified
   free-tier models (`mistral/mistral-large-4`, `mistral/devstral-medium-latest`, `mistral/labs-devstral-small-2512`,
-  `google/gemini-3-flash-preview`, `google/gemini-3.1-flash-lite`, `openrouter/free`). Every role has a distinct
+  `google/gemini-3-flash-preview`, `google/gemini-3.1-flash-lite`, `openrouter/openrouter/free`). Every role has a distinct
   primary selector so fallback chains stay unambiguous. `groq` stays in `disabledProviders`.
 - Commands `~/.omp/agent/commands/kickoff.md` (title to v1 slice via `ask`) and `deliver.md` (checks and review
   before any `omp commit`), from `shared/omp/commands/`. The shared rule `shared/rules/guided-delivery.md`
@@ -57,7 +57,8 @@ Model IDs come from `omp models` in the pilot and live `omp` v19.4.10. A one-tur
 with the monthly limit exhausted returned HTTP 429 and completed on `openai-codex/gpt-6.2-sol` in 34 s.
 Live one-turn `read` tool-call probes also passed on `google/gemini-3-flash-preview`, `google/gemini-3.1-flash-lite`,
 `mistral/mistral-large-4`, `mistral/devstral-medium-latest`, `mistral/labs-devstral-small-2512`, and
-`openrouter/free`. `kilo` (`401 INVALID_TOKEN`) and `opencode-zen` (`401 Invalid credential`) failed auth and were
+`openrouter/openrouter/free`. Fallback selectors must be the full `provider/model-id` (the OpenRouter model id is
+`openrouter/free`; the short form triggers an unknown-model warning). `kilo` (`401 INVALID_TOKEN`) and `opencode-zen` (`401 Invalid credential`) failed auth and were
 omitted (`KILO_API_KEY` removed from `secretEnvFiles`).
 
 ## TUI glitches inside herdr
