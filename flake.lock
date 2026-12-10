@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "anthropic-skills-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796405336,
+        "narHash": "sha256-nRGOpLtU+chTbXIm5j9nKTLWFhGz4I16NF3f0GAZibU=",
+        "owner": "anthropics",
+        "repo": "skills",
+        "rev": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "anthropics",
+        "repo": "skills",
+        "rev": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "type": "github"
+      }
+    },
     "aquamarine": {
       "inputs": {
         "hyprutils": [
@@ -1234,6 +1251,23 @@
         "type": "github"
       }
     },
+    "impeccable-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796920758,
+        "narHash": "sha256-hrUZov5Q765Cj12StTJolLkotKRvDdN/MfaJ2ExE/b8=",
+        "owner": "pbakaus",
+        "repo": "impeccable",
+        "rev": "06493d77ec5f6cef2d6feca5d7d5f96ed4566f38",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pbakaus",
+        "repo": "impeccable",
+        "rev": "06493d77ec5f6cef2d6feca5d7d5f96ed4566f38",
+        "type": "github"
+      }
+    },
     "llm-agents": {
       "inputs": {
         "bun2nix": "bun2nix",
@@ -1770,6 +1804,7 @@
     },
     "root": {
       "inputs": {
+        "anthropic-skills-src": "anthropic-skills-src",
         "asus-fan-control-src": "asus-fan-control-src",
         "caveman-src": "caveman-src",
         "determinate": "determinate",
@@ -1779,6 +1814,7 @@
         "home-manager": "home-manager_2",
         "homebrew-brew": "homebrew-brew",
         "hyprdynamicmonitors": "hyprdynamicmonitors",
+        "impeccable-src": "impeccable-src",
         "llm-agents": "llm-agents",
         "nix-colors": "nix-colors",
         "nix-darwin": "nix-darwin",
@@ -1796,6 +1832,7 @@
         "socratic-tutor-src": "socratic-tutor-src",
         "sonic-de": "sonic-de",
         "sops-nix": "sops-nix",
+        "stitch-skills-src": "stitch-skills-src",
         "t14-home-manager": "t14-home-manager",
         "t14-hyprland": "t14-hyprland",
         "t14-nixpkgs": "t14-nixpkgs",
@@ -2347,6 +2384,23 @@
       "original": {
         "owner": "Mic92",
         "repo": "sops-nix",
+        "type": "github"
+      }
+    },
+    "stitch-skills-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796908382,
+        "narHash": "sha256-oS/b0NUgLnaI5j9uENuw4zAiPJne06/ItlvGGYGb4Mo=",
+        "owner": "google-labs-code",
+        "repo": "stitch-skills",
+        "rev": "953d8f86cb1d19517afc93350e376b56778ee73e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "google-labs-code",
+        "repo": "stitch-skills",
+        "rev": "953d8f86cb1d19517afc93350e376b56778ee73e",
         "type": "github"
       }
     },

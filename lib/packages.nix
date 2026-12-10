@@ -32,6 +32,15 @@ let
         ponytail-assets = pkgs.callPackage ../pkgs/ponytail-assets/default.nix {
           inherit (inputs) ponytail-src;
         };
+        frontend-design-assets = pkgs.callPackage ../pkgs/frontend-design-assets {
+          inherit (inputs) anthropic-skills-src;
+        };
+        impeccable-assets = pkgs.callPackage ../pkgs/impeccable-assets {
+          inherit (inputs) impeccable-src;
+        };
+        stitch-skills-assets = pkgs.callPackage ../pkgs/stitch-skills-assets {
+          inherit (inputs) stitch-skills-src;
+        };
         archify-skill = pkgs.callPackage ../pkgs/archify-skill { };
         local-ai-assets = pkgs.callPackage ../pkgs/local-ai-assets {
           archifySkill = self.archify-skill;

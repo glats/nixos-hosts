@@ -17,6 +17,7 @@ let
     "${pkgs.gentle-ai-assets}/share/gentle-ai/opencode/commands"
     "${pkgs.caveman-assets}/share/caveman/commands"
     "${pkgs.ponytail-assets}/share/ponytail/commands"
+    "${pkgs.impeccable-assets}/share/impeccable/commands"
   ];
 
   allMcps = config.home.ai-assets.mcps // config.home.ai-assets.extraMcps // cfg.extraMcps;

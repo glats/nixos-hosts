@@ -56,7 +56,12 @@ let
       secret = "opencode/ollama_api_key";
       provider = "ollama-cloud";
     }
-  ];
+  ]
+  ++ optional config.home.ai-assets.stitchMcp.enable {
+    env = "STITCH_API_KEY";
+    secret = "opencode/stitch_api_key";
+    provider = null;
+  };
   secretEnv = listToAttrs (
     map (source: nameValuePair source.env config.sops.secrets.${source.secret}.path) (
       filter (source: source.provider == null || elem source.provider profileProviders) secretEnvSources

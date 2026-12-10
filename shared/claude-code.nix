@@ -55,6 +55,8 @@ let
   allMcps = config.home.ai-assets.mcps // config.home.ai-assets.extraMcps;
   enabledMcps = lib.filterAttrs (_name: mcp: mcp.enabled or false) allMcps;
 
+  envReference = builtins.replaceStrings [ "{env:" ] [ "\${" ];
+
   claudeMcpServers = lib.mapAttrs (
     _name: mcp:
     if mcp.type == "local" then
@@ -78,6 +80,9 @@ let
         "url"
         "enabled"
       ])
+      // lib.optionalAttrs (mcp ? headers) {
+        headers = lib.mapAttrs (_: value: envReference (toString value)) mcp.headers;
+      }
     else
       builtins.removeAttrs mcp [ "enabled" ]
   ) enabledMcps;
