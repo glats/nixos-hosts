@@ -22,8 +22,9 @@ The module is `shared/omp.nix`; it is registered in both shared module lists but
 - Commands `~/.omp/agent/commands/kickoff.md` (title to v1 slice via `ask`) and `deliver.md` (checks and review
   before any `omp commit`), from `shared/omp/commands/`. The shared rule `shared/rules/guided-delivery.md`
   (in `home.ai-assets.ruleSources`) applies to every harness that reads the shared rules.
-- API keys: the wrapper exports `OLLAMA_API_KEY`, `OLLAMA_CLOUD_API_KEY`, `NVIDIA_API_KEY` and `CONTEXT7_API_KEY`
-  from the sops-nix secret files at launch. Sign in to OAuth providers with `/login`.
+- API keys: the wrapper exports `OLLAMA_API_KEY`, `OLLAMA_CLOUD_API_KEY`, `NVIDIA_API_KEY`, `MISTRAL_API_KEY`,
+  `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `KILO_API_KEY` and `CONTEXT7_API_KEY` from the sops-nix secret files at
+  launch. Sign in to OAuth providers with `/login`.
 
 ## Editing settings without a rebuild
 
