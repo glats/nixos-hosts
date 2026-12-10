@@ -12,19 +12,21 @@ The module is `shared/omp.nix`; it is registered in both shared module lists but
 - `~/.omp/agent/mcp.json`: enabled `home.ai-assets` MCP servers (`{env:X}` rewritten to `${X}`) plus the pinned `browsermcp` server (`home.omp.browserMcp`).
 - Skills: nothing to deploy; `omp` discovers `~/.agents/skills` natively (the `agents` provider).
 - Model roles and fallback chains (`home.omp.settings`), including provider-wide chains
-  (`ollama-cloud/*`, `anthropic/*`, `openai-codex/*`, `nvidia/*`) so an exhausted provider hops to another one.
-  Depth/efficacy roles stay on paid tiers first (`plan` on Anthropic Opus `:high`, `advisor` on Sonnet off by
-  default via `/advisor`, `default` on OpenAI Codex `gpt-6.2-sol`), while apply/worker roles (`task` on
-  `ollama-cloud/deepseek-v4-pro`, `smol` on `ollama-cloud/minimax-m3.1-flash`) draw from Ollama Cloud first and
-  fall back to OpenAI Codex, Anthropic, and finally curated NVIDIA NIM models (`deepseek-v4-pro`,
-  `nemotron-3-ultra-550b-a55b`, `kimi-k3.1-pro`, `minimax-m3.1-flash`). Every role has a distinct primary
-  selector so fallback chains stay unambiguous. `groq` stays in `disabledProviders`.
+  (`ollama-cloud/*`, `anthropic/*`, `openai-codex/*`, `nvidia/*`, `mistral/*`, `google/*`, `openrouter/*`) so an
+  exhausted provider hops to another one. Depth/efficacy roles stay on paid tiers first (`plan` on Anthropic Opus
+  `:high`, `advisor` on Sonnet off by default via `/advisor`, `default` on OpenAI Codex `gpt-6.2-sol`), while
+  apply/worker roles (`task` on `ollama-cloud/deepseek-v4-pro`, `smol` on `ollama-cloud/minimax-m3.1-flash`) draw
+  from Ollama Cloud first and fall back to OpenAI Codex, Anthropic, curated NVIDIA NIM models
+  (`deepseek-v4-pro`, `nemotron-3-ultra-550b-a55b`, `kimi-k3.1-pro`, `minimax-m3.1-flash`), and finally verified
+  free-tier models (`mistral/mistral-large-4`, `mistral/devstral-medium-latest`, `mistral/labs-devstral-small-2512`,
+  `google/gemini-3-flash-preview`, `google/gemini-3.1-flash-lite`, `openrouter/free`). Every role has a distinct
+  primary selector so fallback chains stay unambiguous. `groq` stays in `disabledProviders`.
 - Commands `~/.omp/agent/commands/kickoff.md` (title to v1 slice via `ask`) and `deliver.md` (checks and review
   before any `omp commit`), from `shared/omp/commands/`. The shared rule `shared/rules/guided-delivery.md`
   (in `home.ai-assets.ruleSources`) applies to every harness that reads the shared rules.
 - API keys: the wrapper exports `OLLAMA_API_KEY`, `OLLAMA_CLOUD_API_KEY`, `NVIDIA_API_KEY`, `MISTRAL_API_KEY`,
-  `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `KILO_API_KEY` and `CONTEXT7_API_KEY` from the sops-nix secret files at
-  launch. Sign in to OAuth providers with `/login`.
+  `GEMINI_API_KEY`, `OPENROUTER_API_KEY` and `CONTEXT7_API_KEY` from the sops-nix secret files at launch. Sign in
+  to OAuth providers with `/login`.
 
 ## Editing settings without a rebuild
 
@@ -51,8 +53,12 @@ Ad hoc MCP servers belong in a project `.omp/mcp.json`, because the user `mcp.js
 
 ## Verified at the pin
 
-Model IDs come from `omp models` in the pilot. A one-turn check on `ollama-cloud/deepseek-v4-pro`
+Model IDs come from `omp models` in the pilot and live `omp` v19.4.10. A one-turn check on `ollama-cloud/deepseek-v4-pro`
 with the monthly limit exhausted returned HTTP 429 and completed on `openai-codex/gpt-6.2-sol` in 34 s.
+Live one-turn `read` tool-call probes also passed on `google/gemini-3-flash-preview`, `google/gemini-3.1-flash-lite`,
+`mistral/mistral-large-4`, `mistral/devstral-medium-latest`, `mistral/labs-devstral-small-2512`, and
+`openrouter/free`. `kilo` (`401 INVALID_TOKEN`) and `opencode-zen` (`401 Invalid credential`) failed auth and were
+omitted (`KILO_API_KEY` removed from `secretEnvFiles`).
 
 ## TUI glitches inside herdr
 

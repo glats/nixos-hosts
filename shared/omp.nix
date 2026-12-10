@@ -86,18 +86,28 @@ let
       "ollama-cloud/deepseek-v4-pro"
       "nvidia/deepseek-ai/deepseek-v4-pro"
       "nvidia/moonshotai/kimi-k3.1-pro"
+      "mistral/mistral-large-4"
+      "google/gemini-3-flash-preview"
+      "openrouter/free"
     ];
     advisor = chain "anthropic/claude-sonnet-5-5" [
       "openai-codex/gpt-6.2-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
       "nvidia/deepseek-ai/deepseek-v4-pro"
+      "mistral/mistral-large-4"
+      "google/gemini-3-flash-preview"
+      "openrouter/free"
     ];
     default = chain "openai-codex/gpt-6.2-sol" [
       "anthropic/claude-sonnet-5-5"
       "ollama-cloud/deepseek-v4-pro"
       "nvidia/deepseek-ai/deepseek-v4-pro"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "mistral/devstral-medium-latest"
+      "mistral/mistral-large-4"
+      "google/gemini-3-flash-preview"
+      "openrouter/free"
     ];
     task = chain "ollama-cloud/deepseek-v4-pro" [
       "ollama-cloud/minimax-m3.1-flash"
@@ -105,11 +115,18 @@ let
       "anthropic/claude-sonnet-5-5"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "nvidia/minimaxai/minimax-m3.1-flash"
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "google/gemini-3.1-flash-lite"
+      "openrouter/free"
     ];
     smol = chain "ollama-cloud/minimax-m3.1-flash" [
       "openai-codex/gpt-6.1-terra"
       "anthropic/claude-haiku-5-5"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "google/gemini-3.1-flash-lite"
+      "mistral/labs-devstral-small-2512"
+      "openrouter/free"
     ];
   };
   providerChains = {
@@ -118,23 +135,56 @@ let
       "anthropic/claude-sonnet-5-5"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "nvidia/deepseek-ai/deepseek-v4-pro"
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "openrouter/free"
     ];
     "anthropic/*" = [
       "openai-codex/gpt-6.2-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
       "nvidia/deepseek-ai/deepseek-v4-pro"
+      "mistral/mistral-large-4"
+      "google/gemini-3-flash-preview"
+      "openrouter/free"
     ];
     "openai-codex/*" = [
       "anthropic/claude-sonnet-5-5"
       "ollama-cloud/deepseek-v4-pro"
       "nvidia/deepseek-ai/deepseek-v4-pro"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "openrouter/free"
     ];
     "nvidia/*" = [
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "openrouter/free"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
       "ollama-cloud/deepseek-v4-pro"
+    ];
+    "mistral/*" = [
+      "google/gemini-3-flash-preview"
+      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "openrouter/free"
+      "openai-codex/gpt-6.2-sol"
+      "anthropic/claude-sonnet-5-5"
+    ];
+    "google/*" = [
+      "mistral/devstral-medium-latest"
+      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "openrouter/free"
+      "openai-codex/gpt-6.2-sol"
+      "anthropic/claude-sonnet-5-5"
+    ];
+    "openrouter/*" = [
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "openai-codex/gpt-6.2-sol"
+      "anthropic/claude-sonnet-5-5"
     ];
   };
 in
@@ -202,7 +252,6 @@ in
         MISTRAL_API_KEY = "opencode/mistral_api_key";
         GEMINI_API_KEY = "opencode/gemini_api_key";
         OPENROUTER_API_KEY = "opencode/openrouter_api_key";
-        KILO_API_KEY = "opencode/kilo_api_key";
         CONTEXT7_API_KEY = "opencode/context7_api_key";
       };
       description = "Environment variable to sops secret name. The wrapper reads the file at launch; absent secrets are skipped.";
