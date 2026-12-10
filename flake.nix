@@ -85,6 +85,21 @@
       flake = false;
     };
 
+    anthropic-skills-src = {
+      url = "github:anthropics/skills/c82f95bc9d46711013adb11f692bcd915f559ce0";
+      flake = false;
+    };
+
+    impeccable-src = {
+      url = "github:pbakaus/impeccable/06493d77ec5f6cef2d6feca5d7d5f96ed4566f38";
+      flake = false;
+    };
+
+    stitch-skills-src = {
+      url = "github:google-labs-code/stitch-skills/953d8f86cb1d19517afc93350e376b56778ee73e";
+      flake = false;
+    };
+
     llm-agents = {
       url = "github:numtide/llm-agents.nix";
     };

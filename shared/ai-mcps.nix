@@ -66,6 +66,11 @@ let
   };
 in
 {
+  options.home.ai-assets.stitchMcp.enable = mkEnableOption ''
+    Google Stitch remote MCP server (https://stitch.googleapis.com/mcp).
+    Requires opencode/stitch_api_key in secrets/user/opencode.yaml before enabling.
+  '';
+
   options.home.ai-assets.extraMcps = mkOption {
     type = types.attrsOf (types.submodule { freeformType = types.attrs; });
     default = { };
@@ -79,7 +84,18 @@ in
       }
     );
     default =
-      if config.home.workProfile.enable then defaultMcps else removeAttrs defaultMcps [ "github-work" ];
+      (if config.home.workProfile.enable then defaultMcps else removeAttrs defaultMcps [ "github-work" ])
+      // optionalAttrs config.home.ai-assets.stitchMcp.enable {
+        stitch = {
+          type = "remote";
+          url = "https://stitch.googleapis.com/mcp";
+          enabled = true;
+          oauth = false;
+          headers = {
+            "X-Goog-Api-Key" = "{env:STITCH_API_KEY}";
+          };
+        };
+      };
     description = ''
       MCP (Model Context Protocol) server configurations.
       Each MCP entry defines a server that provides tools to agents.
@@ -97,5 +113,12 @@ in
         };
       }
     '';
+  };
+
+  config = mkIf config.home.ai-assets.stitchMcp.enable {
+    sops.secrets."opencode/stitch_api_key" = {
+      sopsFile = ../secrets/user/opencode.yaml;
+      mode = "0400";
+    };
   };
 }

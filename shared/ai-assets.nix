@@ -33,6 +33,9 @@ in
         "${pkgs.caveman-assets}/share/caveman/skills"
         "${pkgs.socratic-tutor-assets}/share/socratic-tutor/skills"
         "${pkgs.ponytail-assets}/share/ponytail/skills"
+        "${pkgs.frontend-design-assets}/share/frontend-design/skills"
+        "${pkgs.impeccable-assets}/share/impeccable/skills"
+        "${pkgs.stitch-skills-assets}/share/stitch-skills/skills"
         "${pkgs.local-ai-assets}/share/local-ai/skills"
       ];
       description = "Ordered skill source directories (later wins on conflict).";

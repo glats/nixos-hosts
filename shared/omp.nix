@@ -253,6 +253,7 @@ in
         GEMINI_API_KEY = "opencode/gemini_api_key";
         OPENROUTER_API_KEY = "opencode/openrouter_api_key";
         CONTEXT7_API_KEY = "opencode/context7_api_key";
+        STITCH_API_KEY = "opencode/stitch_api_key";
       };
       description = "Environment variable to sops secret name. The wrapper reads the file at launch; absent secrets are skipped.";
     };

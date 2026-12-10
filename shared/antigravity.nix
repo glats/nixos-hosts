@@ -162,6 +162,16 @@ let
   allMcps = config.home.ai-assets.mcps // config.home.ai-assets.extraMcps;
   enabledMcps = lib.filterAttrs (_name: mcp: mcp.enabled or false) allMcps;
   withoutEnvPlaceholders = lib.filterAttrs (_name: value: !(lib.hasInfix "{env:" (toString value)));
+  stitchEnabled = config.home.ai-assets.stitchMcp.enable;
+  resolveStitchKey =
+    value:
+    if stitchEnabled then
+      builtins.replaceStrings
+        [ "{env:STITCH_API_KEY}" ]
+        [ config.sops.placeholder."opencode/stitch_api_key" ]
+        (toString value)
+    else
+      toString value;
 
   antigravityMcpServers = lib.mapAttrs (
     _name: mcp:
@@ -175,13 +185,23 @@ let
       {
         serverUrl = mcp.url;
       }
-      // lib.optionalAttrs (withoutEnvPlaceholders (mcp.headers or { }) != { }) {
-        headers = withoutEnvPlaceholders mcp.headers;
-      }
+      //
+        lib.optionalAttrs
+          (withoutEnvPlaceholders (lib.mapAttrs (_: resolveStitchKey) (mcp.headers or { })) != { })
+          {
+            headers = withoutEnvPlaceholders (lib.mapAttrs (_: resolveStitchKey) mcp.headers);
+          }
   ) enabledMcps;
   browserMcpServer = {
     command = "${cfg.browserMcp.package}/bin/mcp-server-browsermcp";
     args = [ ];
+  };
+  mcpConfigJson = builtins.toJSON {
+    mcpServers =
+      antigravityMcpServers
+      // lib.optionalAttrs (cfg.browserMcp.enable && !(allMcps ? browsermcp)) {
+        browsermcp = browserMcpServer;
+      };
   };
   defaultAgents = {
     gentle-explore = {
@@ -410,13 +430,6 @@ in
         recursive = true;
       };
       ".gemini/config/rules/antigravity-model-routing.md".source = ./rules/antigravity-model-routing.md;
-      ".gemini/config/mcp_config.json".text = builtins.toJSON {
-        mcpServers =
-          antigravityMcpServers
-          // lib.optionalAttrs (cfg.browserMcp.enable && !(allMcps ? browsermcp)) {
-            browsermcp = browserMcpServer;
-          };
-      };
       ".gemini/config/skills.json".text = builtins.toJSON {
         entries = [ { path = "${config.home.homeDirectory}/.agents/skills"; } ];
       };
@@ -440,7 +453,16 @@ in
         '';
       };
     }
+    // lib.optionalAttrs (!stitchEnabled) {
+      ".gemini/config/mcp_config.json".text = mcpConfigJson;
+    }
     // agentFiles;
+
+    sops.templates."antigravity-mcp-config.json" = lib.mkIf stitchEnabled {
+      path = "${config.home.homeDirectory}/.gemini/config/mcp_config.json";
+      mode = "0400";
+      content = mcpConfigJson;
+    };
 
     programs.zsh.shellAliases = {
       agy-fast = "agy --model gemini-4-hydrogen-medium";

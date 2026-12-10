@@ -31,6 +31,9 @@ in
     caveman-assets
     socratic-tutor-assets
     ponytail-assets
+    frontend-design-assets
+    impeccable-assets
+    stitch-skills-assets
     local-ai-assets
     engram-assets
     engram-assets-vanilla
