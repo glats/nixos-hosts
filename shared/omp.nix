@@ -84,7 +84,6 @@ let
       "openai-codex/gpt-6.2-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
-      "nvidia/deepseek-ai/deepseek-v4-pro"
       "nvidia/moonshotai/kimi-k3.1-pro"
       "mistral/mistral-large-4"
       "google/gemini-3-flash-preview"
@@ -94,7 +93,7 @@ let
       "openai-codex/gpt-6.2-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
-      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "mistral/mistral-large-4"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
@@ -102,7 +101,7 @@ let
     default = chain "openai-codex/gpt-6.2-sol" [
       "anthropic/claude-sonnet-5-5"
       "ollama-cloud/deepseek-v4-pro"
-      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "mistral/devstral-medium-latest"
       "mistral/mistral-large-4"
@@ -134,7 +133,7 @@ let
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "mistral/devstral-medium-latest"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
@@ -143,7 +142,7 @@ let
       "openai-codex/gpt-6.2-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
-      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "mistral/mistral-large-4"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
@@ -151,7 +150,7 @@ let
     "openai-codex/*" = [
       "anthropic/claude-sonnet-5-5"
       "ollama-cloud/deepseek-v4-pro"
-      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "mistral/devstral-medium-latest"
       "google/gemini-3-flash-preview"
@@ -167,14 +166,14 @@ let
     ];
     "mistral/*" = [
       "google/gemini-3-flash-preview"
-      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "openrouter/openrouter/free"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
     ];
     "google/*" = [
       "mistral/devstral-medium-latest"
-      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "openrouter/openrouter/free"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
@@ -182,7 +181,7 @@ let
     "openrouter/*" = [
       "mistral/devstral-medium-latest"
       "google/gemini-3-flash-preview"
-      "nvidia/deepseek-ai/deepseek-v4-pro"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
     ];
@@ -204,6 +203,7 @@ in
       type = lib.types.attrsOf lib.types.anything;
       default = {
         modelRoles = lib.mapAttrs (_role: spec: spec.primary) roles;
+        defaultThinkingLevel = "medium";
         symbolPreset = "nerd";
         composer.shape = "pi";
         theme = {

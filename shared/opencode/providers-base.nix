@@ -25,12 +25,6 @@ let
         "minimaxai/minimax-m2.7" = {
           name = "MiniMax M2.7";
         };
-        "deepseek-ai/deepseek-v4-flash" = {
-          name = "DeepSeek V4 Flash";
-        };
-        "deepseek-ai/deepseek-v4-pro" = {
-          name = "DeepSeek V4 Pro";
-        };
         "nvidia/nemotron-3-ultra-550b-a55b" = {
           name = "Nemotron 3 Ultra";
         };

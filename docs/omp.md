@@ -17,10 +17,12 @@ The module is `shared/omp.nix`; it is registered in both shared module lists but
   `:high`, `advisor` on Sonnet off by default via `/advisor`, `default` on OpenAI Codex `gpt-6.2-sol`), while
   apply/worker roles (`task` on `ollama-cloud/deepseek-v4-pro`, `smol` on `ollama-cloud/minimax-m3.1-flash`) draw
   from Ollama Cloud first and fall back to OpenAI Codex, Anthropic, curated NVIDIA NIM models
-  (`deepseek-v4-pro`, `nemotron-3-ultra-550b-a55b`, `kimi-k3.1-pro`, `minimax-m3.1-flash`), and finally verified
+  (`nemotron-3-ultra-550b-a55b`, `kimi-k3.1-pro`, `minimax-m3.1-flash`), and finally verified
   free-tier models (`mistral/mistral-large-4`, `mistral/devstral-medium-latest`, `mistral/labs-devstral-small-2512`,
   `google/gemini-3-flash-preview`, `google/gemini-3.1-flash-lite`, `openrouter/openrouter/free`). Every role has a distinct
   primary selector so fallback chains stay unambiguous. `groq` stays in `disabledProviders`.
+  `defaultThinkingLevel` is `medium` for every role; only `plan` on Opus overrides it with `:high`, and plan
+  fallbacks run at the default.
 - Commands `~/.omp/agent/commands/kickoff.md` (title to v1 slice via `ask`) and `deliver.md` (checks and review
   before any `omp commit`), from `shared/omp/commands/`. The shared rule `shared/rules/guided-delivery.md`
   (in `home.ai-assets.ruleSources`) applies to every harness that reads the shared rules.
