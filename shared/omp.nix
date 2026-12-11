@@ -52,6 +52,9 @@ let
       echo "# Mutable hot overrides for omp; outranks the declarative overlay." > "$local_config"
     fi
     export PI_CONFIG_FILES="''${PI_CONFIG_FILES-${declarativeConfig}:$local_config}"
+    if [ -z "''${NODE_EXTRA_CA_CERTS-}" ] && [ -r "''${NIX_SSL_CERT_FILE-}" ]; then
+      export NODE_EXTRA_CA_CERTS="$NIX_SSL_CERT_FILE"
+    fi
   '';
 
   secretLaunch = lib.mapAttrsToList (
