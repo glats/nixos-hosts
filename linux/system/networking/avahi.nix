@@ -1,4 +1,4 @@
-_:
+{ pkgs, ... }:
 
 {
   services.avahi = {
@@ -10,4 +10,7 @@ _:
       addresses = true;
     };
   };
+
+  systemd.services.avahi-daemon.serviceConfig.ExecStartPre =
+    "+${pkgs.coreutils}/bin/rm -f /run/avahi-daemon/pid";
 }
