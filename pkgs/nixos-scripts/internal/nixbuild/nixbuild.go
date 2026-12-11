@@ -9,7 +9,6 @@ import (
 	"syscall"
 
 	"github.com/glats/nixos-scripts/internal/flakepins"
-	"github.com/glats/nixos-scripts/internal/gastownwatch"
 	"github.com/glats/nixos-scripts/internal/opencodeupdate"
 	"github.com/glats/nixos-scripts/internal/releasepins"
 )
@@ -48,14 +47,12 @@ const (
 	KindOpenCodeRelease
 	KindReleasePins
 	KindFlakePins
-	KindGasTownWatch
 )
 
 var (
 	UpdateOpenCodeRelease = opencodeupdate.Run
 	UpdateReleasePins     = releasepins.Run
 	UpdateFlakePins       = flakepins.Run
-	CheckGasTownRelease   = gastownwatch.Run
 )
 
 type Step struct {
@@ -184,11 +181,6 @@ func Steps(env Env, command string) []Step {
 			args = append(args, u.attr)
 			s = append(s, Step{Kind: KindExec, Args: args, Dir: env.FlakePath})
 		}
-		if !env.Darwin {
-			s = append(s,
-				Step{Kind: KindEcho, Echo: "> Checking Gas Town upstream releases..."},
-				Step{Kind: KindGasTownWatch, Args: []string{env.FlakePath}})
-		}
 		s = append(s, Step{Kind: KindEcho, Echo: "Nothing was built or activated. Validate with 'check' and activate with 'switch'."})
 
 	case "dry":
@@ -307,7 +299,7 @@ func Run(steps []Step, nomPath string) int {
 			fmt.Println(st.Echo)
 		case KindExit:
 			return st.ExitCode
-		case KindOpenCodeRelease, KindReleasePins, KindFlakePins, KindGasTownWatch:
+		case KindOpenCodeRelease, KindReleasePins, KindFlakePins:
 			if err := pinUpdater(st.Kind)(st.Args[0]); err != nil {
 				fmt.Fprintln(os.Stderr, "ERROR:", err)
 				return 1
@@ -339,8 +331,6 @@ func pinUpdater(kind Kind) func(string) error {
 		return UpdateReleasePins
 	case KindFlakePins:
 		return UpdateFlakePins
-	case KindGasTownWatch:
-		return CheckGasTownRelease
 	}
 	return UpdateOpenCodeRelease
 }

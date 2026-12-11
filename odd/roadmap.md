@@ -39,6 +39,8 @@ Runtime emulator inventory, device connectivity and per-game launch proof remain
 
 ## Gas Town on rog
 
+Status: retired 2026-12-10. Gas Town was removed from the configuration (packages, towns, `gt-bridge`, lint rules, skills); see `odd/tasks/rog-project-delivery-evolution.md` L18. The rest of this section is history.
+
 Product: direct a new or existing project by conversation. Give OpenCode the intent and any base documentation, answer functional or architectural questions, and ask what was delivered, how to verify it, and what needs a decision. Today the operator dictates with Gboard into a terminal through Windows App, WireGuard and XRDP. The goal is to do the same by voice without opening a remote desktop.
 
 | Delivery | Acceptance | Owner |
@@ -71,7 +73,7 @@ Boundaries: `rog` is the primary host (check `macm5` compatibility if `T5` adopt
 | `agy` | Planning and architecture turns; headless `agy -p` as a subprocess is allowed by the primary-source ToS | Active, unchanged |
 | `opencode` + `gentle-ai` (ODD, subagents, review, `judgment-day`) | Small and medium deliveries | Active, intact in parallel |
 | `omp` (`home.omp`, `docs/omp.md`) | Hybrid harness for delivery from a rough title; declarative roles with cross-provider failover | Built, enabled for `rog` in the configuration, not activated |
-| Gas Town (`home.gastown.towns.*`, `gt-bridge dispatch`) | Pre-sliced, check-backed background work | Kept in parallel until real `omp` deliveries show whether it can retire |
+| Gas Town | Pre-sliced, check-backed background work | Retired 2026-12-10 and removed from the configuration (L18); `omp` `/vibe` takes pre-sliced work |
 | `rog-butler` | Independent on `opencode serve` ([ledger](tasks/rog-butler.md)) | Unchanged |
 | Local subscription router, incl. `omp auth-gateway serve` | Shared quota across clients | `defer` |
 | Autolith | Neurosymbolic agent | `defer`, no trial |
@@ -82,4 +84,3 @@ Re-entry criteria:
 - Router or `omp auth-gateway serve`: a user-run probe shows cross-provider failover on a real usage-limit 429 for a role alias in `serve` mode; multi-client quota pain persists after weeks of `omp` use; Anthropic and Antigravity credentials stay outside any gateway.
 - Autolith: native Anthropic OAuth/ACP (`#257`/`#268`) and the OpenAI-compatible compaction forced-tool-choice fix (`#279`).
 - Hermes: Google AI Ultra eligibility for the official Google plugin and Claude Pro OAuth support (`#5814`).
-- Retiring Gas Town: `omp` deliveries with background and architectural-question handling that match its notifications.

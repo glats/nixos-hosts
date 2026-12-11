@@ -1,6 +1,6 @@
 ## Gated autonomy for mid-size tasks
 
-Use this workflow for an authorized interactive task that needs several implementation and verification steps but fits one local reviewable delivery. The scope, expected outcome, and runnable checks must be clear. Handle trivial edits directly; this rule does not dispatch a Gas Town campaign.
+Use this workflow for an authorized interactive task that needs several implementation and verification steps but fits one local reviewable delivery. The scope, expected outcome, and runnable checks must be clear. Handle trivial edits directly.
 
 Before the first source edit, state the observable acceptance criteria and the exact commands for the applicable gates: focused tests, repository lint, and target-specific checks as relevant. Then implement, run the gates, and fix failures within scope. Continue without routine progress check-ins or requests for permission to continue. After a failure, diagnose it before trying again; do not rerun a gate blindly.
 

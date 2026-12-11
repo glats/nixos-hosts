@@ -46,7 +46,6 @@ in
     openfang
     mcp-supermercados-cl
     claude-code
-    gastown
     ;
 
   asus-fan-control = final.callPackage ../pkgs/asus-fan-control {

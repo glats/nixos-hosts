@@ -453,11 +453,6 @@ func upgradeSteps(root string, darwin bool) []Step {
 	steps = append(steps,
 		nixUpdate(root, "gentle-ai", "--version=skip"),
 		nixUpdate(root, "engram", "--version=skip"))
-	if !darwin {
-		steps = append(steps,
-			echo("> Checking Gas Town upstream releases..."),
-			Step{Kind: KindGasTownWatch, Args: []string{root}})
-	}
 	return append(steps,
 		echo("Nothing was built or activated. Validate with 'check' and activate with 'switch'."))
 }
@@ -465,16 +460,15 @@ func upgradeSteps(root string, darwin bool) []Step {
 func stubOpenCodeRelease(t *testing.T, err error) *[]string {
 	t.Helper()
 	var roots []string
-	old, oldRelease, oldFlake, oldGasTown := UpdateOpenCodeRelease, UpdateReleasePins, UpdateFlakePins, CheckGasTownRelease
+	old, oldRelease, oldFlake := UpdateOpenCodeRelease, UpdateReleasePins, UpdateFlakePins
 	UpdateOpenCodeRelease = func(root string) error {
 		roots = append(roots, root)
 		return err
 	}
 	UpdateReleasePins = func(string) error { return nil }
 	UpdateFlakePins = func(string) error { return nil }
-	CheckGasTownRelease = func(string) error { return nil }
 	t.Cleanup(func() {
-		UpdateOpenCodeRelease, UpdateReleasePins, UpdateFlakePins, CheckGasTownRelease = old, oldRelease, oldFlake, oldGasTown
+		UpdateOpenCodeRelease, UpdateReleasePins, UpdateFlakePins = old, oldRelease, oldFlake
 	})
 	return &roots
 }

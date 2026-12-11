@@ -69,12 +69,6 @@ let
   linuxPackages = commonPackages linuxPkgs // {
     openfang = linuxPkgs.callPackage ../pkgs/openfang { };
     mcp-supermercados-cl = linuxPkgs.callPackage ../pkgs/mcp-supermercados-cl { };
-    dolt = linuxPkgs.callPackage ../pkgs/dolt { };
-    beads = linuxPkgs.callPackage ../pkgs/beads { };
-    gastown = linuxPkgs.callPackage ../pkgs/gastown {
-      inherit (linuxPackages) beads;
-      inherit (linuxPackages) dolt;
-    };
     thinkfan-ui = linuxPkgs.callPackage ../pkgs/thinkfan-ui {
       inherit (inputs) thinkfan-ui-src;
       wrapQtAppsHook = linuxPkgs.qt6.wrapQtAppsHook;

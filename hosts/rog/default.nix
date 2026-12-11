@@ -46,7 +46,6 @@
     ../../linux/system/networking/wol.nix
 
     ../../linux/system/features/boot.nix
-    ../../linux/system/features/gastown.nix
     ../../linux/system/features/conky/options.nix
     ../../linux/system/features/gaming.nix
 
@@ -94,10 +93,6 @@
   };
 
   users.users.glats.linger = true;
-
-  gastown = {
-    enable = true;
-  };
 
   my.shutdownDebug.enable = true;
 

@@ -24,14 +24,10 @@
       "managed-writing-task": {
         "read": "allow",
         "edit": {
-          "*": "allow",
-          "**/.local/state/gastown/**": "deny",
-          ".local/state/gastown/**": "deny"
+          "*": "allow"
         },
         "write": {
-          "*": "allow",
-          "**/.local/state/gastown/**": "deny",
-          ".local/state/gastown/**": "deny"
+          "*": "allow"
         },
         "external_directory": {
           "/**": "deny"

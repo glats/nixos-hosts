@@ -53,65 +53,10 @@ let
       ]) safety.pushForceClusters
     );
 
-  gastownUnitPatterns = [
-    "gastown-*"
-    "gts-*"
-  ];
-
-  systemctlMutatingVerbs = [
-    "disable"
-    "disable-runtime"
-    "edit"
-    "enable"
-    "enable-runtime"
-    "kill"
-    "link"
-    "mask"
-    "mask-runtime"
-    "preset"
-    "reenable"
-    "reload"
-    "reload-or-restart"
-    "restart"
-    "set-property"
-    "start"
-    "stop"
-    "try-reload-or-restart"
-    "try-restart"
-    "unlink"
-    "unmask"
-    "unmask-runtime"
-  ];
-
   commandPathPrefixes = [
     ""
     "*/"
   ];
-
-  gastownDenyPatterns = [
-    "gt config"
-    "gt config *"
-    "gt daemon"
-    "gt daemon *"
-    "gt down"
-    "gt down *"
-    "gt polecat nuke"
-    "gt polecat nuke *"
-    "gt sling *--agent*"
-    "gt up*"
-    "systemd-run *gastown*"
-    "systemd-run *gts-*"
-    "*/systemd-run *gastown*"
-    "*/systemd-run *gts-*"
-  ]
-  ++ concatMap (
-    verb:
-    concatMap (
-      prefix: map (unit: "${prefix}systemctl --user ${verb} ${unit}") gastownUnitPatterns
-    ) commandPathPrefixes
-  ) systemctlMutatingVerbs;
-
-  gastownRules = map (rule "deny") gastownDenyPatterns;
 
   bashRules =
     recursiveRm "" safety.recursiveRmFlags
@@ -155,13 +100,6 @@ let
   }
   // genAttrs safety.sensitivePaths (_: "deny");
 
-  gastownStatePaths = [
-    "**/.local/state/gastown/**"
-    ".local/state/gastown/**"
-  ];
-
-  editPathRules = pathRules // genAttrs gastownStatePaths (_: "deny");
-
   defaultPermissions = {
     external_directory = {
       "/**" = "allow";
@@ -170,9 +108,9 @@ let
       "*" = "allow";
       "sops*" = "deny";
     }
-    // listToAttrs (bashRules ++ gastownRules);
+    // listToAttrs bashRules;
     read = pathRules;
-    edit = editPathRules;
+    edit = pathRules;
   }
   // listToAttrs (
     concatMap (server: map (tool: ask "${server}_${tool}") safety.githubWriteTools) [

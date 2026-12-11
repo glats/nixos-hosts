@@ -1,7 +1,7 @@
 # Correction to rule
 
 Use this when the user corrects a delivery, rejects a branch, or the gate rejects the same
-mistake twice. A correction kept as prose (a campaign learning, a steering reply, a line in the
+mistake twice. A correction kept as prose (a steering reply, a line in the
 worker contract) is advice a model may ignore; a check is a boundary it cannot pass.
 
 ## Flow
@@ -19,7 +19,7 @@ worker contract) is advice a model may ignore; a check is a boundary it cannot p
 4. Prove it: the rule fails on the rejected code, or a minimal reproduction of it, and `check`
    still passes on the base inside the gate's isolation.
 5. Rule files and the `check` entry point are protected from workers, so the rule lands
-   outside the swarm: propose the exact change to the user and apply it only after approval.
+   outside the workers' scope: propose the exact change to the user and apply it only after approval.
    Workers never relax or suppress a rule; a branch that tries is a rejection, not a fix.
 6. Record the correction verbatim in the project's logbook with the rule that now enforces
    it, and drop any prose learning the rule replaces.

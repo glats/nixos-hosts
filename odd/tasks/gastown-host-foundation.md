@@ -1,4 +1,6 @@
 # Gas Town host foundation
+
+> Retired 2026-12-10: Gas Town was removed from this repository (`odd/tasks/rog-project-delivery-evolution.md` L18). Kept as history; do not execute its tasks.
 Objective: diagnose one project delivery through OpenCode before changing the Go/Nix gate or the declarative Gas Town setup on `rog`. Baseline `feat/model` at `48156c25`; delivery `ask-on-risk`, no Git delivery authorized.
 Selected proof: a read-only trace (T5). Later proof: offline gate, isolated Go/Nix fixtures and host-scoped evaluation. No credentials, activation, service changes or provider calls. Forecast for the retained foundation: several hundred authored lines; refine after the baseline.
 

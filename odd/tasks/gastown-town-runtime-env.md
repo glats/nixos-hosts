@@ -1,4 +1,6 @@
 # Gas Town town runtime environment: complete by construction, proven before use
+
+> Retired 2026-12-10: Gas Town was removed from this repository (`odd/tasks/rog-project-delivery-evolution.md` L18). Kept as history; do not execute its tasks.
 Objective: stop the one-tool-at-a-time failures of native towns by replacing the hand-picked service PATH with a complete curated base and adding a preflight that runs each town's real gates in both execution contexts and reports every failure at once.
 Branch: `feate/gastown` | Delivery: work-unit commits; then pull `--ff-only`, push, and keep `master`, `origin/master` and `feate/gastown` at the same hash (user-requested pattern); `nixos-build switch` and service restarts belong to the user | Runner: `go -C pkgs/nixos-scripts test ./...`, `nix build .#checks.x86_64-linux.lint`, `nix flake check --no-build --no-write-lock-file` | Base: `master` at `e4d7ab01` | Related: `odd/tasks/gastown-native-architecture.md` (T8 stays there, untouched).
 

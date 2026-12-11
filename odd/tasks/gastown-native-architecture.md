@@ -1,4 +1,6 @@
 # Gas Town native architecture: one owner per decision, OpenCode as the entry point
+
+> Retired 2026-12-10: Gas Town was removed from this repository (`odd/tasks/rog-project-delivery-evolution.md` L18). Kept as history; do not execute its tasks.
 Objective: replace the glued `gastown-run` layer (~5.8k LOC Go) with native Gas Town behind a thin NixOS layer, with zero hardcoded `/nix/store/...` paths in mutable town state, minimal layers, OpenCode as the entry point, declarative profile switching without silent failures or mid-flight polecat kills, and strict coexistence until existing campaigns are retired.
 Branch: `feate/gastown` | Delivery: work-unit commits on the branch; push, PR and activation belong to the user (never stage/commit untracked `session-935303f5-209e-4ae9-9579-5c78149e3539.md`) | Runner: `go -C pkgs/nixos-scripts test ./...`, `nix build .#checks.x86_64-linux.lint` | Predecessors: `odd/tasks/gastown-host-foundation.md`, `odd/tasks/swarm-campaigns.md`, `odd/tasks/provider-quota-balance.md` | Base: `master` at `5c3f0a57`; historical work-package-boundary failure resolved by ancestor `1c0bc062` (L62). Darwin activation remains outside this Linux run (cross-system IFD; evaluate pure attributes separately).
 

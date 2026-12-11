@@ -95,28 +95,6 @@ when OpenAI and Ollama are both out of quota, and back to `personal` when they
 return. There are no per-provider profiles; Anthropic is the only provider that
 covers every role on its own.
 
-## Gas Town
-
-Gas Town is driven from OpenCode, never by hand. The big tier builds the base and
-announces `Base ready`; from there there are exactly two hand-offs:
-
-- **mid tier** for short interactive work that finishes inside the session;
-- **`gt-bridge dispatch`** for a multi-day campaign. The hand-off is deterministic:
-  it turns the unchecked tasks of the feature document into Gas Town beads and a
-  convoy, then exits. Every unchecked task must carry an explicit
-  `Depends: T1, T2 | none` field, because that field is the only thing the
-  dispatch reads; a task without it fails the dispatch closed.
-
-The big tier comes back as inspector when the specs drift or a convoy stalls. It
-corrects the document and hands back down; it does not re-plan the campaign.
-
-Models and providers for the native towns come from one declarative option,
-`home.gastown.providerProfile`, which defaults to
-`config.home.opencode.activeProviderName` and is shared by every native town.
-There is no per-campaign chain and no silent failover: change the option, run
-`nixos-build switch`, and `gt-bridge status` reports `profile pending restart`
-until you restart the town yourself.
-
 ## Status
 
 Active on `rog` after `nixos-build switch`:
@@ -127,7 +105,6 @@ Active on `rog` after `nixos-build switch`:
 | New sessions start on the profile orchestrator | root `model` in `shared/opencode/runtime-config.nix` |
 | Compaction near 200k on 1M-window models | `home.opencode.compactionBuffer = "80%"` in `hosts/rog/home/default.nix` |
 | Haiku worker and fix agent | `personal-degraded` in `shared/opencode/providers-base.nix` |
-| Gas Town model and provider for the native towns | `home.gastown.providerProfile` in `linux/home/gastown-native.nix` |
 
 Profiles are per environment: `personal` (Anthropic, OpenAI, Ollama) on t14,
 samsung and thinkcentre; `personal-degraded` (Anthropic only) on rog while the

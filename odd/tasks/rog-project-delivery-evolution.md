@@ -160,3 +160,11 @@ S7. Agent-agnostic, parallelizable execution contract. User: “bien generamos u
 ### L17 — 2026-12-08: Local commits on `feate/autolith`
 - **User (verbatim)**: "si . commit en este worktree cierto?"
 - **Commits** (signed, local only; no push, PR or switch): `5b2889ff` T5 (and the T2/T5 module, rules, commands, `docs/omp.md`); `44606a3e` T1 and T2 documents (`docs/personal-project-delivery-workflow.md`, `docs/omp-pilot.md`); `37392630` the plan, roadmap (T6, T7) and the `antigravity-orchestrator.md` ToS update. T3, T4 and T6 are log-only tasks held by the plan commit.
+
+### L18 — 2026-12-10: Gas Town retired and removed
+- **User (verbatim)**: "eliminar gastown completo de mi sistema"
+- **User decisions**: delete runtime state (`~/.local/state/gastown`, `~/.gt`, `~/.beads`) after the switch, only with the user's authorization; leave the `gastown/*` branches in `reimbursement-web` untouched; keep the Gas Town ODD documents as history; rewrite the `odd-project` skill without Gas Town.
+- **Removed**: `pkgs/gastown`, `pkgs/beads`, `pkgs/dolt`, `patches/gastown`, `linux/system/features/gastown.nix`, `linux/home/gastown-native.nix` and the `rog` towns, `gt-bridge`, `gt-bwrap-prepare` and `internal/gtnative`, the `nixos-build upgrade` Gas Town release watch, both Gas Town lint rules, the `gastown-kickoff` and `gastown-orchestrator` skills, the RTK `gt` exclusion, the OpenCode Gas Town guardrails and `docs/gastown.md`.
+- **Kept**: `users.users.glats.linger` on `rog`, because other user services may run without a login session.
+- **Verified**: `go -C pkgs/nixos-scripts test ./...` and `go vet` pass; `nix build` of the `lint`, `format` and `opencode-agent-schema` checks passes; `nix flake check --no-build` passes; the `rog` and `t14` system evaluations and the `rog`, `t14`, `thinkcentre` and `samsung` Home Manager evaluations succeed; `rog` has no `gastown*` user service, no `gastown`, `beads` or `dolt` package and no `excludeGasTownFromRtk` activation entry; a repository-wide search outside `odd/` finds no Gas Town reference. The `macm5` Darwin system and Home Manager evaluations cannot run on `rog` (they need an `aarch64-darwin` builder for `gentle-ai`), and `master` fails the same way.
+- **Pending, user-owned**: `nixos-build switch` on `rog`, then the runtime cleanup.
