@@ -82,7 +82,7 @@ let
   };
 
   chain = primary: fallbacks: { inherit primary fallbacks; };
-  roles = {
+  personalRoles = {
     plan = chain "anthropic/claude-opus-5-5:high" [
       "openai-codex/gpt-6.2-astra"
       "openai-codex/gpt-6.2-sol"
@@ -131,7 +131,7 @@ let
       "openrouter/openrouter/free"
     ];
   };
-  providerChains = {
+  personalProviderChains = {
     "ollama-cloud/*" = [
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
@@ -189,12 +189,133 @@ let
       "anthropic/claude-sonnet-5-5"
     ];
   };
+
+  workRoles = {
+    plan = chain "anthropic/claude-opus-5-5:high" [
+      "github-copilot/claude-sonnet-5.5"
+      "github-copilot/gpt-6.1-sol"
+      "nvidia/moonshotai/kimi-k3.1-pro"
+      "mistral/mistral-large-4"
+      "google/gemini-3-flash-preview"
+      "openrouter/openrouter/free"
+    ];
+    advisor = chain "github-copilot/gpt-6.1-sol" [
+      "anthropic/claude-sonnet-5-5"
+      "nvidia/moonshotai/kimi-k3.1-pro"
+      "mistral/mistral-large-4"
+      "google/gemini-3-flash-preview"
+      "openrouter/openrouter/free"
+    ];
+    default = chain "anthropic/claude-sonnet-5-5" [
+      "github-copilot/claude-sonnet-5.5"
+      "github-copilot/gpt-6.1-sol"
+      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "mistral/devstral-medium-latest"
+      "mistral/mistral-large-4"
+      "google/gemini-3-flash-preview"
+      "openrouter/openrouter/free"
+    ];
+    task = chain "github-copilot/claude-sonnet-5.5" [
+      "github-copilot/gpt-6.1-sol"
+      "anthropic/claude-sonnet-5-5"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "nvidia/minimaxai/minimax-m3.1-flash"
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "google/gemini-3.1-flash-lite"
+      "openrouter/openrouter/free"
+    ];
+    smol = chain "github-copilot/claude-haiku-5.5" [
+      "anthropic/claude-haiku-5-5"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "google/gemini-3.1-flash-lite"
+      "mistral/labs-devstral-small-2512"
+      "openrouter/openrouter/free"
+    ];
+  };
+  workProviderChains = {
+    "anthropic/*" = [
+      "github-copilot/claude-sonnet-5.5"
+      "github-copilot/gpt-6.1-sol"
+      "nvidia/moonshotai/kimi-k3.1-pro"
+      "mistral/mistral-large-4"
+      "google/gemini-3-flash-preview"
+      "openrouter/openrouter/free"
+    ];
+    "github-copilot/*" = [
+      "anthropic/claude-sonnet-5-5"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "nvidia/moonshotai/kimi-k3.1-pro"
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "openrouter/openrouter/free"
+    ];
+    "nvidia/*" = [
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "openrouter/openrouter/free"
+      "github-copilot/gpt-6.1-sol"
+      "anthropic/claude-sonnet-5-5"
+    ];
+    "mistral/*" = [
+      "google/gemini-3-flash-preview"
+      "nvidia/moonshotai/kimi-k3.1-pro"
+      "openrouter/openrouter/free"
+      "github-copilot/gpt-6.1-sol"
+      "anthropic/claude-sonnet-5-5"
+    ];
+    "google/*" = [
+      "mistral/devstral-medium-latest"
+      "nvidia/moonshotai/kimi-k3.1-pro"
+      "openrouter/openrouter/free"
+      "github-copilot/gpt-6.1-sol"
+      "anthropic/claude-sonnet-5-5"
+    ];
+    "openrouter/*" = [
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "nvidia/moonshotai/kimi-k3.1-pro"
+      "github-copilot/gpt-6.1-sol"
+      "anthropic/claude-sonnet-5-5"
+    ];
+  };
+
+  profiles = {
+    personal = {
+      roles = personalRoles;
+      providerChains = personalProviderChains;
+      disabledProviders = [ "groq" ];
+    };
+    work = {
+      roles = workRoles;
+      providerChains = workProviderChains;
+      disabledProviders = [
+        "groq"
+        "openai-codex"
+        "ollama-cloud"
+      ];
+    };
+  };
+  profile = profiles.${cfg.profile};
 in
 {
   imports = [ ./ai-assets.nix ];
 
   options.home.omp = {
     enable = lib.mkEnableOption "oh-my-pi (omp) with shared rules, skills, MCP servers and declarative model routing";
+
+    profile = lib.mkOption {
+      type = lib.types.enum [
+        "personal"
+        "work"
+      ];
+      default = "personal";
+      description = ''
+        Model routing profile. `personal`: Anthropic, OpenAI Codex and Ollama Cloud, then NVIDIA NIM and free tiers.
+        `work`: Anthropic and GitHub Copilot, then NVIDIA NIM and free tiers; OpenAI Codex and Ollama Cloud are disabled.
+      '';
+    };
 
     package = lib.mkOption {
       type = lib.types.package;
@@ -204,8 +325,9 @@ in
 
     settings = lib.mkOption {
       type = lib.types.attrsOf lib.types.anything;
+      defaultText = lib.literalExpression "profile-dependent model roles, fallback chains and disabled providers (see home.omp.profile), plus fixed UI and retry settings";
       default = {
-        modelRoles = lib.mapAttrs (_role: spec: spec.primary) roles;
+        modelRoles = lib.mapAttrs (_role: spec: spec.primary) profile.roles;
         defaultThinkingLevel = "medium";
         symbolPreset = "nerd";
         composer.shape = "pi";
@@ -214,7 +336,7 @@ in
           light = "light";
         };
         advisor.enabled = false;
-        disabledProviders = [ "groq" ];
+        disabledProviders = profile.disabledProviders;
         ask.timeout = 0;
         contextPromotion.enabled = false;
         retry = {
@@ -227,7 +349,7 @@ in
           fallbackRevertPolicy = "cooldown-expiry";
           waitForUsageReset = false;
           usageAwareFallback = false;
-          fallbackChains = lib.mapAttrs (_role: spec: spec.fallbacks) roles // providerChains;
+          fallbackChains = lib.mapAttrs (_role: spec: spec.fallbacks) profile.roles // profile.providerChains;
         };
       };
       description = ''
