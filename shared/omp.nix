@@ -421,5 +421,8 @@ in
           browsermcp = browserMcpServer;
         };
     };
+    home.file.".omp/agent/extensions/herdr-omp-agent-state.ts" = lib.mkIf config.home.herdr.enable {
+      source = "${config.home.herdr.ompIntegration}/herdr-omp-agent-state.ts";
+    };
   };
 }
