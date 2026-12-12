@@ -175,7 +175,7 @@ in
     autoStart = true;
 
     volumes = [
-      "/srv/glats/authelia/dbdata:/var/lib/postgresql/data"
+      "/srv/glats/autheliadb:/var/lib/postgresql/data"
     ];
 
     environmentFiles = [
