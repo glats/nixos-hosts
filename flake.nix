@@ -22,7 +22,7 @@
     nix-colors.url = "github:misterio77/nix-colors";
 
     romharbor = {
-      url = "github:glats/romharbor/deb18a2bfe4e763e80861fefe655a870f6511bfe";
+      url = "github:glats/romharbor/85a0aa1b312614176f14ce0afa45d31b98ce913a";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
