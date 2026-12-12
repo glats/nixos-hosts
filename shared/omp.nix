@@ -344,7 +344,7 @@ in
           maxRetries = 2;
           maxDelayMs = 5000;
           modelFallback = true;
-          fallbackOn = "usage-limit";
+          fallbackOn = "any";
           rateLimitWalksChain = true;
           fallbackRevertPolicy = "cooldown-expiry";
           waitForUsageReset = false;
