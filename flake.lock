@@ -1788,17 +1788,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1795795197,
-        "narHash": "sha256-pVmvoodg615udQpT2NL9AEs2Wz/vNwAqlbOrFXTFL+8=",
+        "lastModified": 1797043987,
+        "narHash": "sha256-dtwx21fBerAOxDFZqxEzxCW2kOmHjhHKlSjdBA9Uk/A=",
         "owner": "glats",
         "repo": "romharbor",
-        "rev": "deb18a2bfe4e763e80861fefe655a870f6511bfe",
+        "rev": "85a0aa1b312614176f14ce0afa45d31b98ce913a",
         "type": "github"
       },
       "original": {
         "owner": "glats",
         "repo": "romharbor",
-        "rev": "deb18a2bfe4e763e80861fefe655a870f6511bfe",
+        "rev": "85a0aa1b312614176f14ce0afa45d31b98ce913a",
         "type": "github"
       }
     },
