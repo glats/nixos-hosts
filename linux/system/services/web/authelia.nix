@@ -55,7 +55,7 @@ in
       Type = "oneshot";
       RemainAfterExit = true;
       ExecStart = pkgs.writeShellScript "generate-authelia-secrets" ''
-                mkdir -p /srv/glats/authelia /srv/glats/authelia/redis
+                mkdir -p /srv/glats/authelia /srv/glats/autheliaredis
 
                 # Read secret values directly from sops decrypted files
                 JWT_SECRET=$(cat ${config.sops.secrets."authelia/jwt_secret".path})
@@ -80,7 +80,7 @@ in
         ENVFILE
 
                 # Write Redis config file (no password for internal network)
-                cat > /srv/glats/authelia/redis/redis.conf <<CONF
+                cat > /srv/glats/autheliaredis/redis.conf <<CONF
         bind 0.0.0.0
         protected-mode no
         appendonly no
@@ -164,7 +164,7 @@ in
                 # Copy users.yml and create notification file
                 cp ${usersYml} /srv/glats/authelia/users.yml
                 touch /srv/glats/authelia/notification.txt
-                chmod 600 /srv/glats/authelia/authelia.env /srv/glats/authelia/postgres.env /srv/glats/authelia/redis/redis.conf /srv/glats/authelia/configuration.yml /srv/glats/authelia/users.yml
+                chmod 600 /srv/glats/authelia/authelia.env /srv/glats/authelia/postgres.env /srv/glats/autheliaredis/redis.conf /srv/glats/authelia/configuration.yml /srv/glats/authelia/users.yml
                 chmod 644 /srv/glats/authelia/notification.txt
       '';
     };
@@ -203,8 +203,8 @@ in
     autoStart = true;
 
     volumes = [
-      "/srv/glats/authelia/redis:/data"
-      "/srv/glats/authelia/redis/redis.conf:/etc/redis/redis.conf"
+      "/srv/glats/autheliaredis:/data"
+      "/srv/glats/autheliaredis/redis.conf:/etc/redis/redis.conf"
     ];
 
     cmd = [
@@ -246,7 +246,7 @@ in
   };
 
   virtualisation.oci-containers.containers.authelia = {
-    image = "authelia/authelia:latest";
+    image = "authelia/authelia:4.39.19@sha256:0c824dcab1ae97c56bf673c5e77fe8cc6bcd400564555140cc8002a12c6b6463";
     autoStart = true;
 
     volumes = [
