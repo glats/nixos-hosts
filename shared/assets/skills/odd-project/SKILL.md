@@ -1,17 +1,17 @@
 ---
 name: odd-project
-description: "Trigger: odd-project, project-wide ODD, guiar proyecto, desarrollar con Gas Town. Understand the project and guide the user from discovery to verified deliveries."
+description: "Trigger: odd-project, project-wide ODD, guiar proyecto, desarrollar proyecto. Understand the project and guide the user from discovery to verified deliveries."
 license: MIT
 metadata:
   author: "glats"
-  version: "1.4"
+  version: "1.5"
 ---
 
 ## Activation Contract
 
-Use when guiding a user through developing a whole project with ODD and Gas
-Town. Understand how the project works before planning implementation. Treat
-the product as the scope, not its first delivery. Skip isolated small changes.
+Use when guiding a user through developing a whole project with ODD.
+Understand how the project works before planning implementation. Treat the
+product as the scope, not its first delivery. Skip isolated small changes.
 
 ## Hard Rules
 
@@ -24,22 +24,16 @@ the product as the scope, not its first delivery. Skip isolated small changes.
   Epics describe coverage, not parallel work queues.
 - Expand only the next selected delivery or feature. Name future capabilities
   without empty task files, speculative implementation or a giant backlog.
-- Use ODD for direction and continuity, Gas Town for implementation, and the
-  agent for discovery, guidance and orchestration. The user owns product
-  decisions. Never duplicate swarm implementation or hardcode model choices.
-- Link campaign/item IDs to feature tasks; retain one acceptance ledger.
-  Follow installed `gastown-kickoff` and `gastown-orchestrator` skills for
-  operations. Verify current capabilities; do not copy stale CLI recipes.
-- A base built for Gas Town declares its order in the ODD `Depends:` field and
-  is handed over with `gt-bridge dispatch`, never with a free-form intent for
-  the Mayor to re-plan. The bridge owns the conversion into beads, dependencies
-  and a convoy, and the Delivery 0 protected paths stay the list that
-  `gt-bridge protect` enforces.
+- Use ODD for direction and continuity, and the agent with its subagents for
+  discovery, guidance, orchestration and implementation. The user owns product
+  decisions. Never hardcode model choices.
+- Link task IDs to feature tasks; retain one acceptance ledger. Verify current
+  capabilities; do not copy stale CLI recipes.
 - Plans, checkpoints, memory and passing tests grant no permissions. Preserve
   repository rules and separate user acceptance from technical verification.
 - Quality lives in deterministic checks, not prose. Every project, in any
   language, has one stable `check` entry point and protected rule files before
-  Gas Town writes features. Prose instructions are the last resort for what no
+  workers write features. Prose instructions are the last resort for what no
   check can express.
 
 ## Decision Gates
@@ -51,10 +45,10 @@ the product as the scope, not its first delivery. Skip isolated small changes.
 | Scope or acceptance needs a product choice | Ask one focused question and wait. |
 | Finished work leaves decisions for the user | Read them, brief, and close them one by one with the native question tool: `references/decision-review.md`. |
 | Evidence is missing or contradictory | Mark affected work pending; preserve both accounts. |
-| Gas Town is unavailable or its checks fail | Report the blocker; do not silently replace it or weaken checks. |
-| Campaign shows no progress, workers die at launch, or a provider limit appears | For a native town run `gt-bridge status --state <town-state>`: it reads the systemd unit, the applied profile, the `gt` JSON and the town panes, and names the quota or auth error it finds. The declarative provider profile is `home.gastown.providerProfile`, so the fix is a profile change plus a town restart, never a silent failover. For a legacy campaign use the `gastown-orchestrator` provider check. Tell the user first, then offer waiting or other models; never report an idle swarm as running. |
+| A delivery's checks fail or cannot run | Report the blocker; do not silently replace or weaken checks. |
+| Work shows no progress, workers die at launch, or a provider limit appears | Name the quota or auth error you observed, tell the user first, then offer waiting or other models; never report idle work as running. |
 | Memory is unavailable | Keep local continuity and mark the mirror pending. |
-| No harness yet, or it cannot express "done" for the next delivery | Make or extend the harness first (step 3); do not start feature campaigns on it. |
+| No harness yet, or it cannot express "done" for the next delivery | Make or extend the harness first (step 3); do not start feature work on it. |
 | User corrects a delivery, or the gate rejects the same mistake twice | Turn it into a rule: `references/correction-to-rule.md`. |
 
 ## Execution Steps
@@ -78,22 +72,17 @@ the product as the scope, not its first delivery. Skip isolated small changes.
    violation of each rule with a message that names the root-cause fix.
 4. Record selected requirements, dependencies, checks and task IDs using the
    active ODD feature format. Every unchecked task carries an explicit
-   `Depends: T1, T2 | none` field: it is the only field `gt-bridge dispatch`
-   reads, and a task without it stops the hand-off. Guide the user toward the
+   `Depends: T1, T2 | none` field so the execution order is explicit. Guide the user toward the
    smallest useful delivery, explaining tradeoffs and acceptance. Keep future
    work named but unexpanded.
-5. Load `gastown-kickoff` for a new campaign and `gastown-orchestrator` for an
-   existing one. Check existing state before initialization. Prepare the intent
-   from agreed workflows, non-goals, protected paths, dependencies and acceptance;
+5. Check existing state before starting. Prepare the implementation brief from
+   agreed workflows, non-goals, protected paths, dependencies and acceptance;
    verify checks in the actual gate environment. Preserve model/cost choices
    and obtain missing execution consent before starting.
-6. Hand a base that is ready for Gas Town over with
-   `gt-bridge dispatch --state <town-state> --repo <repo> --doc <feature-doc> --base <branch>`,
-   `--dry-run` first to read the plan. It creates the beads, the dependencies
-   and the convoy, then exits: the campaign keeps running without this
-   session. Record the convoy and bead IDs it prints in the `## Log`; they are
-   the IDs of the dispatched campaign.
-7. Operate authorized work continuously: inspect campaign state and gate
+6. Execute the base task by task in the current harness (`omp`, `opencode` or
+   `agy`), delegating one bounded unit per subagent. Record each task's outcome
+   and check evidence in the `## Log`.
+7. Operate authorized work continuously: inspect task state and gate
    evidence, answer technical questions from established decisions, and bring
    only unresolved product or consent decisions to the user. Present a usable
    delivery with a concrete review walkthrough; gate acceptance is not user
@@ -102,17 +91,17 @@ the product as the scope, not its first delivery. Skip isolated small changes.
    whenever it can be one (`references/correction-to-rule.md`).
 8. Maintain a named current checkpoint: completed work and evidence, active
    selection, pending decisions, exact next safe step, retained scope,
-   authorization limits, Git branch/commit, campaign/item IDs and recovery locations.
+   authorization limits, Git branch/commit, task IDs and recovery locations.
 9. Log scope corrections verbatim; change only affected requirements and reopen
    their tasks. Resolve incidents without losing the original objective.
 10. Mirror canonical documents when project memory is available. Discover its
    project identity, store full content and locator, then read back both copies
    before claiming synchronization. Never overwrite a conflicting mirror.
-11. Resume by reconciling checkpoint, documents, memory, Git and campaign state.
+11. Resume by reconciling checkpoint, documents, memory and Git state.
    Reuse valid evidence; do not redo finished work or infer acceptance from tests.
 
 ## Output Contract
 
-Explain what the project does, the selected delivery, what Gas Town has actually
+Explain what the project does, the selected delivery, what checks have actually
 verified, what the user can try, and the next step or real decision. Include the
 checkpoint locator; label unverified claims, pending checks and mirrors honestly.

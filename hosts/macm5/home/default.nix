@@ -6,7 +6,12 @@ in
 baseModules
 ++ [
   ../../../darwin/home/opencode/provider.nix
-  { home.omp.enable = true; }
+  {
+    home.omp = {
+      enable = true;
+      profile = "work";
+    };
+  }
   (
     { pkgs, ... }:
     let

@@ -2,7 +2,7 @@
 
 `home.omp.enable = true` (set for `rog` in `hosts/rog/home/default.nix`) installs the official
 prebuilt `omp` v19.4.10 release binary (`pkgs/omp/package.nix`, SHA-256 pinned, updated by `nix-upgrade`, no source build)
-next to the existing OpenCode, Antigravity, `gentle-ai` and Gas Town stack, which it does not touch.
+next to the existing OpenCode, Antigravity and `gentle-ai` stack, which it does not touch.
 The module is `shared/omp.nix`; it is registered in both shared module lists but only enabled on `rog`.
 
 ## What is declarative

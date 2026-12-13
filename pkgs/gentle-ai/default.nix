@@ -8,7 +8,7 @@
 assert lib.versionAtLeast go.version "1.25.10";
 (buildGoModule.override { inherit go; }) {
   pname = "gentle-ai";
-  version = "5.2.0";
+  version = "5.3.0";
 
   src = gentle-ai-src;
 
@@ -18,7 +18,7 @@ assert lib.versionAtLeast go.version "1.25.10";
   ldflags = [
     "-s"
     "-w"
-    "-X main.version=5.2.0"
+    "-X main.version=5.3.0"
   ];
 
   meta = with lib; {

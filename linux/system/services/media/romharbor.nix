@@ -11,6 +11,7 @@
     databasePath = "/var/lib/romharbor/app.db";
     sources = [
       "archive.org"
+      "archive.org-search"
       "lolroms"
     ];
   };

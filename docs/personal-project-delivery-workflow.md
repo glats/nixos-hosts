@@ -3,13 +3,12 @@
 Operational runbook for taking a personal project (`maquilinux`, `reimbursement-web`, or any new
 one) from a rough title to a reviewable delivery on `rog`. It reuses the existing stack and adds
 no new tooling: `agy` plans, `opencode` + `gentle-ai` (ODD, subagents, review, `judgment-day`)
-delivers small and medium work, and Gas Town (`gt-bridge dispatch`, `home.gastown.towns.*`) runs
-pre-sliced, check-backed work in the background.
+delivers small and medium work, and `omp` (`/vibe`, a director with workers) runs pre-sliced,
+check-backed work.
 
 Related records: `odd/tasks/rog-project-delivery-evolution.md` (this plan), Engram `#5788`
-(agent-direction-plan: Antigravity plans, OpenCode implements, Gas Town in reserve) and `#5755`
-(gated autonomy: gates declared before the first write, stop only on a real decision), and
-`docs/gastown.md` for the command reference.
+(agent-direction-plan: Antigravity plans, OpenCode implements) and `#5755`
+(gated autonomy: gates declared before the first write, stop only on a real decision).
 
 ## Friction audit
 
@@ -17,7 +16,6 @@ Related records: `odd/tasks/rog-project-delivery-evolution.md` (this plan), Engr
 | --- | --- | --- |
 | "There is never a delivery" | Work starts from a title with no v1 boundary, so nothing is ever "done". | Interview below ends in one v1 slice with a runnable check. |
 | User is asked everything, or nothing | No rule for which decisions are the user's. | Only four decision classes reach the user (see Interview). |
-| Gas Town idle | Handing it unshaped titles; it needs checks and a gate. | Routing rule below: it only gets pre-sliced, check-backed work. |
 | Manual provider switching on 429 | Quotas differ per subscription. | Out of scope here; tracked by T2/T4/T6 of the plan. |
 | Handoff loses context between `agy` and `opencode` | Plan lives in chat. | The interview result is saved as an ODD feature document, the single source both read. |
 
@@ -56,33 +54,16 @@ gated-autonomy rule. Gates are never weakened to pass.
 | One understood change, any number of files | `opencode` inline | Cheapest; `gentle-ai` ODD applies. |
 | Medium feature, several steps, one reviewable delivery | `opencode` + `gentle-ai` with gated autonomy, subagents only for a named reason | Keeps review and `judgment-day` available. |
 | Planning, discovery, architecture options | `agy` | Used for plans; its output is saved into the feature document. |
-| Slice already cut into tasks, each with a runnable check, several hours or more, unattended | Gas Town | Its gate only closes a task on passing checks. |
-
-Gas Town entry test, all must hold: the feature document exists with explicit `Depends:` on every unchecked
-task and a Delivery 0 check; every task has at least one deterministic check; the repository has a
-declared town under `home.gastown.towns.*`; the user does not need to be present. If any fails, stay in
-`opencode`.
-
-Background hand-off (see `docs/gastown.md`; read the plan first with `--dry-run`):
-
-```sh
-gt-bridge dispatch --dry-run --state <town-state> --repo <repo> --doc odd/tasks/<feature>.md --base <branch>
-gt-bridge dispatch --state <town-state> --repo <repo> --doc odd/tasks/<feature>.md --base <branch>
-gt-bridge status --state <town-state>
-```
-
-The bridge turns unchecked tasks into beads, dependencies and a convoy, then exits; Gas Town does not
-re-plan. Starting a town (`gastown-town-<name>.service`) stays a user action.
+| Slice already cut into tasks, each with a runnable check, several hours or more | `omp` with `/vibe` (director with workers) | Each task closes only on its passing checks. |
 
 ## 3. How deliveries and questions reach the user
 
 Foreground (`opencode` / `agy` / `omp`): the agent runs the declared gates, then returns the diff plus
 observed gate results in one message. It asks at most one question at a time and waits.
 
-Background (Gas Town): read progress with `gt-bridge status --state <town-state>` (systemd state,
-convoy and per-town pane capture). A blocked bead or an architectural question surfaces there; answer it
-in the town's Mayor session, then let the convoy continue. The big tier stays the inspector: when specs
-drift or a convoy stalls it corrects the feature document and hands back down.
+Pre-sliced work (`omp` `/vibe`): the director runs each task's checks before closing it and brings
+only the four decision classes to the user. The big tier stays the inspector: when specs drift it
+corrects the feature document and hands back down.
 
 Rules for a clean interruption: the user answers only in the four decision classes above; a
 blocked item waits and independent items continue; nothing is merged, pushed or activated

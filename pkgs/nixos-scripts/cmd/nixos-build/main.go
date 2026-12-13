@@ -30,10 +30,9 @@ same repository (for example a herdr worktree).
 upgrade updates OpenCode (executable and npm closure), BrowserMCP, GitHub
 release binaries, Gentle AI, Engram, Ponytail, other source packages and all
 flake inputs (including llm-agents for antigravity-cli, herdr and claude-code)
-to their latest releases, and checks whether a newer stable Gas Town release
-has been published. It never builds or activates; run check to validate and
-switch to build and activate. tinkertool and the nixpkgs overrides in overlays/
-are updated by hand (see docs/software-updates.md).
+to their latest releases. It never builds or activates; run check to validate
+and switch to build and activate. tinkertool and the nixpkgs overrides in
+overlays/ are updated by hand (see docs/software-updates.md).
 upgrade uses GITHUB_TOKEN, GH_TOKEN or a logged-in gh to avoid GitHub's
 unauthenticated rate limit; the token is passed only to the child processes.
 `
