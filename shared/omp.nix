@@ -108,16 +108,16 @@ let
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
-    task = chain "ollama-cloud/deepseek-v4-pro" [
-      "ollama-cloud/minimax-m3.1-flash"
-      "openai-codex/gpt-6.2-sol"
-      "anthropic/claude-sonnet-5-5"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "nvidia/minimaxai/minimax-m3.1-flash"
-      "mistral/devstral-medium-latest"
-      "google/gemini-3-flash-preview"
-      "google/gemini-3.1-flash-lite"
-      "openrouter/openrouter/free"
+    task = chain "ollama-cloud/deepseek-v4-pro:medium" [
+      "ollama-cloud/minimax-m3.1-flash:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "nvidia/minimaxai/minimax-m3.1-flash:medium"
+      "mistral/devstral-medium-latest:medium"
+      "google/gemini-3-flash-preview:medium"
+      "google/gemini-3.1-flash-lite:medium"
+      "openrouter/openrouter/free:medium"
     ];
     smol = chain "ollama-cloud/minimax-m3.1-flash" [
       "openai-codex/gpt-6.1-terra"

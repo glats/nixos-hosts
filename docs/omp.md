@@ -22,7 +22,13 @@ The module is `shared/omp.nix`; it is registered in both shared module lists but
   `google/gemini-3-flash-preview`, `google/gemini-3.1-flash-lite`, `openrouter/openrouter/free`). Every role has a distinct
   primary selector so fallback chains stay unambiguous. `groq` stays in `disabledProviders`.
   `defaultThinkingLevel` is `medium` for every role; only `plan` on Opus overrides it with `:high`, and plan
-  fallbacks run at the default.
+  fallbacks run at the default. The bundled `task` agent (vibe's `good` worker) ships `thinkingLevel: auto`,
+  which ignores `defaultThinkingLevel` and classifies up to `high`/`xhigh`; vibe tiers always select that
+  bundled definition, so a user `agents/task.md` override does not reach them. The `task` role therefore
+  carries an explicit `:medium` suffix on its primary and every fallback selector, which outranks the
+  agent's `auto` in the executor's precedence (caller effort > `:level` suffix > agent definition). Neither
+  `providers.autoThinkingMaxEffort` (only `xhigh|max`) nor `task.maxEffort` (only clamps the opt-in per-spawn
+  `effort` hint) can clamp `auto` to `medium`.
 - Commands `~/.omp/agent/commands/kickoff.md` (title to v1 slice via `ask`) and `deliver.md` (checks and review
   before any `omp commit`), from `shared/omp/commands/`. The shared rule `shared/rules/guided-delivery.md`
   (in `home.ai-assets.ruleSources`) applies to every harness that reads the shared rules.
