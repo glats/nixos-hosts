@@ -111,24 +111,25 @@ let
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
-    task = chain "ollama-cloud/deepseek-v4-pro:medium" [
-      "ollama-cloud/minimax-m3.1-flash:medium"
-      "openai-codex/gpt-6.2-sol:medium"
-      "anthropic/claude-sonnet-5-5:medium"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+    task = chain "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium" [
       "nvidia/minimaxai/minimax-m3.1-flash:medium"
       "mistral/devstral-medium-latest:medium"
       "google/gemini-3-flash-preview:medium"
       "google/gemini-3.1-flash-lite:medium"
       "openrouter/openrouter/free:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/minimax-m3.1-flash:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
     ];
-    smol = chain "ollama-cloud/minimax-m3.1-flash" [
-      "openai-codex/gpt-6.1-terra"
-      "anthropic/claude-haiku-5-5"
+    smol = chain "nvidia/minimaxai/minimax-m3.1-flash" [
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "google/gemini-3.1-flash-lite"
       "mistral/labs-devstral-small-2512"
       "openrouter/openrouter/free"
+      "ollama-cloud/minimax-m3.1-flash"
+      "openai-codex/gpt-6.1-terra"
+      "anthropic/claude-haiku-5-5"
     ];
   };
   personalProviderChains = {
@@ -163,14 +164,15 @@ let
       "mistral/devstral-medium-latest"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
+      "ollama-cloud/deepseek-v4-pro"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
-      "ollama-cloud/deepseek-v4-pro"
     ];
     "mistral/*" = [
       "google/gemini-3-flash-preview"
       "nvidia/moonshotai/kimi-k3.1-pro"
       "openrouter/openrouter/free"
+      "ollama-cloud/deepseek-v4-pro"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
     ];
@@ -178,6 +180,7 @@ let
       "mistral/devstral-medium-latest"
       "nvidia/moonshotai/kimi-k3.1-pro"
       "openrouter/openrouter/free"
+      "ollama-cloud/deepseek-v4-pro"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
     ];
@@ -185,6 +188,7 @@ let
       "mistral/devstral-medium-latest"
       "google/gemini-3-flash-preview"
       "nvidia/moonshotai/kimi-k3.1-pro"
+      "ollama-cloud/deepseek-v4-pro"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
     ];
@@ -312,7 +316,7 @@ in
       ];
       default = "personal";
       description = ''
-        Model routing profile. `personal`: Anthropic, OpenAI Codex and Ollama Cloud, then NVIDIA NIM and free tiers.
+        Model routing profile. `personal`: depth roles on Anthropic and OpenAI Codex, workforce roles (`task`, `smol`) free-first (NVIDIA NIM and verified free tiers) before Ollama Cloud, OpenAI Codex and Anthropic.
         `work`: Anthropic and GitHub Copilot, then NVIDIA NIM and free tiers; OpenAI Codex and Ollama Cloud are disabled.
       '';
     };
@@ -339,6 +343,10 @@ in
         disabledProviders = profile.disabledProviders;
         ask.timeout = 0;
         contextPromotion.enabled = false;
+        prewalk = {
+          enabled = false;
+          into = "@smol";
+        };
         retry = {
           enabled = true;
           maxRetries = 2;
@@ -348,7 +356,9 @@ in
           rateLimitWalksChain = true;
           fallbackRevertPolicy = "cooldown-expiry";
           waitForUsageReset = false;
-          usageAwareFallback = false;
+          usageAwareFallback = true;
+          usageReservePct = 10;
+          usageReservePolicy = "confirm";
           fallbackChains = lib.mapAttrs (_role: spec: spec.fallbacks) profile.roles // profile.providerChains;
         };
       };
