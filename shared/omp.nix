@@ -343,6 +343,10 @@ in
         disabledProviders = profile.disabledProviders;
         ask.timeout = 0;
         contextPromotion.enabled = false;
+        plan = {
+          autosave = true;
+          autosaveDir = ".omp/plans";
+        };
         prewalk = {
           enabled = false;
           into = "@smol";
@@ -410,6 +414,7 @@ in
   config = lib.mkIf cfg.enable {
     home.ai-assets.enable = true;
     home.packages = [ wrapped ];
+    programs.git.ignores = [ ".omp/plans/" ];
 
     home.file.".omp/agent/AGENTS.md".text = lib.concatMapStringsSep "\n\n" builtins.readFile (
       config.home.ai-assets.ruleSources
