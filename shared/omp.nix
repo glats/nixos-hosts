@@ -234,19 +234,20 @@ let
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
-    task = chain "github-copilot/claude-sonnet-5.5:medium" [
+    task = chain "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium" [
+      "github-copilot/claude-sonnet-5.5:medium"
       "github-copilot/gpt-6.1-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "nvidia/minimaxai/minimax-m3.1-flash:medium"
       "mistral/devstral-medium-latest:medium"
       "google/gemini-3-flash-preview:medium"
       "google/gemini-3.1-flash-lite:medium"
       "openrouter/openrouter/free:medium"
     ];
-    smol = chain "github-copilot/claude-haiku-5.5" [
-      "anthropic/claude-haiku-5-5"
+    smol = chain "nvidia/minimaxai/minimax-m3.1-flash" [
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "github-copilot/claude-haiku-5.5"
+      "anthropic/claude-haiku-5-5"
       "google/gemini-3.1-flash-lite"
       "mistral/labs-devstral-small-2512"
       "openrouter/openrouter/free"
@@ -270,12 +271,21 @@ let
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
+    "nvidia/minimaxai/minimax-m3.1-flash" = [
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "github-copilot/claude-haiku-5.5"
+      "anthropic/claude-haiku-5-5"
+      "google/gemini-3.1-flash-lite"
+      "mistral/labs-devstral-small-2512"
+      "openrouter/openrouter/free"
+    ];
     "nvidia/*" = [
+      "github-copilot/claude-sonnet-5.5"
+      "github-copilot/gpt-6.1-sol"
+      "anthropic/claude-sonnet-5-5"
       "mistral/devstral-medium-latest"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
-      "github-copilot/gpt-6.1-sol"
-      "anthropic/claude-sonnet-5-5"
     ];
     "mistral/*" = [
       "google/gemini-3-flash-preview"
@@ -332,7 +342,7 @@ in
       default = "personal";
       description = ''
         Model routing profile. `personal`: depth roles on Anthropic and OpenAI Codex, workforce roles (`task`, `smol`) free-first (NVIDIA NIM and verified free tiers) before Ollama Cloud, OpenAI Codex and Anthropic.
-        `work`: Anthropic and GitHub Copilot, then NVIDIA NIM and free tiers; OpenAI Codex and Ollama Cloud are disabled.
+        `work`: depth roles on Anthropic and GitHub Copilot, workforce roles (`task`, `smol`) NVIDIA-first before GitHub Copilot, Anthropic and emergency free tiers; OpenAI Codex and Ollama Cloud are disabled.
       '';
     };
 

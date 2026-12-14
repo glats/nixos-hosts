@@ -26,8 +26,12 @@ module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `sam
   (`nvidia/minimaxai/minimax-m3.1-flash`) stays free-first through its exact-model key
   `"nvidia/minimaxai/minimax-m3.1-flash"` (which outranks `"nvidia/*"`). `nvidia/moonshotai/kimi-k3.1-pro` is
   placed behind `nvidia/nvidia/nemotron-3-ultra-550b-a55b` and `mistral/mistral-large-4` due to observed 429/503
-  instability on NVIDIA NIM. In the `work` profile (`macm5`), Anthropic and GitHub
-  Copilot stay ahead of NVIDIA NIM and free tiers, with `openai-codex` and `ollama-cloud` disabled. Every role has
+  instability on NVIDIA NIM. In the `work` profile (`macm5`), depth roles (`plan`, `advisor`, `default`) keep
+  Anthropic and GitHub Copilot first, while workforce roles start on NVIDIA NIM (`task` on
+  `nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium` escalating via `"nvidia/*"` to Copilot and Anthropic;
+  `smol` on `nvidia/minimaxai/minimax-m3.1-flash` via its exact-model key escalating to `nemotron`, Copilot
+  Haiku and Anthropic Haiku before training-enabled free tiers), with `openai-codex` and `ollama-cloud`
+  disabled. Every role has
   a distinct primary selector so fallback chains stay unambiguous, and `groq` stays in `disabledProviders`.
   Native harness balancing is enabled for all hosts: `retry.usageAwareFallback = true` with
   `retry.usageReservePct = 10` and `retry.usageReservePolicy = "confirm"` prompts before exhausting supported
