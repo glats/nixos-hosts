@@ -43,14 +43,16 @@ module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `sam
   `<project>/.omp/plans/` (`plan.autosave = true`, `plan.autosaveDir = ".omp/plans"`) while keeping the
   in-session copy, and `programs.git.ignores` adds `.omp/plans/` globally so autosaved plans do not clutter
   `git status`.
-  `defaultThinkingLevel` is `medium` for every role; only `plan` on Opus overrides it with `:high`, and plan
-  fallbacks run at the default. The bundled `task` agent (vibe's `good` worker) ships `thinkingLevel: auto`,
-  which ignores `defaultThinkingLevel` and classifies up to `high`/`xhigh`; vibe tiers always select that
-  bundled definition, so a user `agents/task.md` override does not reach them. The `task` role therefore
-  carries an explicit `:medium` suffix on its primary and every fallback selector, which outranks the
-  agent's `auto` in the executor's precedence (caller effort > `:level` suffix > agent definition). Neither
-  `providers.autoThinkingMaxEffort` (only `xhigh|max`) nor `task.maxEffort` (only clamps the opt-in per-spawn
-  `effort` hint) can clamp `auto` to `medium`.
+  `defaultThinkingLevel` is `medium` and `task.maxEffort` is `medium` for every role. `default`, `advisor`,
+  `smol` (`:low` on `antigravity-shield`), and all provider wildcard fallback chains carry explicit `:medium`
+  suffixes so provider-level fallbacks (which outrank the `task` role chain) cannot hand control back to the
+  bundled `task` agent's `thinkingLevel: auto` and escalate to `high`. Explicit `:high` depth fallbacks are
+  scoped strictly to `plan` and exact-model keys (`"agx/gemini-4-neon-xhigh"` and `"anthropic/claude-opus-5-5"`).
+  The bundled `task` agent (vibe's `good` worker) ships `thinkingLevel: auto`, which ignores
+  `defaultThinkingLevel` and classifies up to `high`/`xhigh`; vibe tiers always select that bundled definition,
+  so a user `agents/task.md` override does not reach them. Explicit `:level` suffixes outrank the agent's `auto`
+  in the executor's precedence (caller effort > `:level` suffix > agent definition), and `task.maxEffort = "medium"`
+  caps per-spawn effort hints and inherited levels.
 - Commands `~/.omp/agent/commands/kickoff.md` (title to v1 slice via `ask`), `deliver.md` (checks and review
   before any `omp commit`) and `agy-plan.md` (read-only Google AI Pro planning turn via direct
   `agy --mode plan -p`), from `shared/omp/commands/`. The `antigravity-cli` ACP provider in `omp` is intentionally
@@ -67,7 +69,7 @@ module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `sam
 
 The Nix store is read-only, so the wrapper sets `PI_CONFIG_FILES` to two overlays:
 
-1. the declarative overlay from the store (roles and chains above);
+1. `~/.omp/declarative.yml`, a stable symlink managed by Home Manager (falling back to the store derivation when absent), so `nixos-build switch` reloads running `omp` sessions and `__omp_worker_daemon` without restarting them;
 2. `~/.omp/local.yml`, a normal file created on first launch.
 
 Later overlays win and are watched, so editing `~/.omp/local.yml` changes roles or
