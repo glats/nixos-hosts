@@ -156,6 +156,7 @@
       '';
     })
 
+    (pkgs.callPackage ../../pkgs/rusty-teams { })
   ];
 
   environment.variables.NIXOS_OZONE_WL = "1";

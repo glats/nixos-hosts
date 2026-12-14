@@ -57,6 +57,7 @@ let
         opencode = pkgs.callPackage ../pkgs/opencode { };
         leaf = pkgs.callPackage ../pkgs/leaf { };
         agx = pkgs.callPackage ../pkgs/agx { };
+        rusty-teams = pkgs.callPackage ../pkgs/rusty-teams { };
         herdr = llmAgents.herdr;
         antigravity-cli = llmAgents.antigravity-cli;
         claude-code = pkgs.callPackage ../pkgs/claude-code {
