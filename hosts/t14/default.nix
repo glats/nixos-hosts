@@ -106,6 +106,9 @@
     mode = "0444";
   };
 
+  # Force GTK portal (xdg-desktop-portal-gtk) to use dark theme for file pickers
+  environment.variables.GTK_THEME = "Adwaita:dark";
+
   my.desktop.suite = "gnome";
 
   my.gaming = {

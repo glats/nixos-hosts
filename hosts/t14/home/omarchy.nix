@@ -250,4 +250,10 @@
     screenSharing.thumbnail.enabled = false;
     auth.keepMsalCacheEncryptionCookie.enabled = true;
   };
+
+  # Ensure GTK portal is available for FileChooser/Settings from sandboxed/non-sandboxed apps
+  xdg.portal = {
+    enable = true;
+    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+  };
 }
