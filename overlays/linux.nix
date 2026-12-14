@@ -41,6 +41,8 @@ in
     browsermcp-v2
     opencode
     leaf
+    agx
+    antigravity-shield
     herdr
     antigravity-cli
     openfang

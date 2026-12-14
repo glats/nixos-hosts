@@ -7,7 +7,9 @@
 
 let
   cfg = config.home.omp;
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
   localConfig = "~/.omp/local.yml";
+  yamlFormat = pkgs.formats.yaml { };
 
   allMcps = config.home.ai-assets.mcps // config.home.ai-assets.extraMcps;
   enabledMcps = lib.filterAttrs (_name: mcp: mcp.enabled or false) allMcps;
@@ -82,7 +84,7 @@ let
   };
 
   chain = primary: fallbacks: { inherit primary fallbacks; };
-  personalRoles = {
+  basePersonalRoles = {
     plan = chain "anthropic/claude-opus-5-5:high" [
       "openai-codex/gpt-6.3-astra"
       "openai-codex/gpt-6.2-sol"
@@ -133,7 +135,7 @@ let
       "anthropic/claude-haiku-5-5"
     ];
   };
-  personalProviderChains = {
+  basePersonalProviderChains = {
     "ollama-cloud/*" = [
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
@@ -203,6 +205,150 @@ let
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
     ];
+  };
+
+  personalRoles =
+    if cfg.googleGateways.enable then
+      {
+        plan = chain "antigravity-shield/gemini-4-neon-high" (
+          [
+            "antigravity-shield/gemini-4-carbon-medium"
+            "agx/gemini-4-neon-xhigh"
+            basePersonalRoles.plan.primary
+          ]
+          ++ basePersonalRoles.plan.fallbacks
+        );
+        advisor = chain "antigravity-shield/gemini-4-neon-medium" (
+          [
+            "agx/gemini-4-neon"
+            "antigravity-shield/gemini-4-carbon-medium"
+            basePersonalRoles.advisor.primary
+          ]
+          ++ basePersonalRoles.advisor.fallbacks
+        );
+        default = chain "antigravity-shield/gemini-4-neon-medium" (
+          [
+            "antigravity-shield/gemini-4-hydrogen-medium"
+            basePersonalRoles.default.primary
+          ]
+          ++ basePersonalRoles.default.fallbacks
+        );
+        task = chain "antigravity-shield/gemini-4-hydrogen-medium" (
+          [
+            "antigravity-shield/gemini-4-neon-low"
+            basePersonalRoles.task.primary
+          ]
+          ++ basePersonalRoles.task.fallbacks
+        );
+        smol = chain "antigravity-shield/gemini-4-hydrogen-low" (
+          [
+            basePersonalRoles.smol.primary
+          ]
+          ++ basePersonalRoles.smol.fallbacks
+        );
+      }
+    else
+      basePersonalRoles;
+
+  googleProviderChains = {
+    "antigravity-shield/*" = [
+      "agx/gemini-4-neon"
+      "openai-codex/gpt-6.2-sol"
+      "anthropic/claude-sonnet-5-5"
+      "ollama-cloud/deepseek-v4-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "openrouter/openrouter/free"
+    ];
+    "agx/*" = [
+      "antigravity-shield/gemini-4-neon-medium"
+      "antigravity-shield/gemini-4-hydrogen-medium"
+      "openai-codex/gpt-6.2-sol"
+      "anthropic/claude-sonnet-5-5"
+      "ollama-cloud/deepseek-v4-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "openrouter/openrouter/free"
+    ];
+  };
+
+  personalProviderChains =
+    basePersonalProviderChains // lib.optionalAttrs cfg.googleGateways.enable googleProviderChains;
+
+  shieldApiKeyScript = pkgs.writeShellScript "omp-shield-api-key" ''
+    config_file="''${ANTIGRAVITY_SHIELD_DATA_DIR:-$HOME/.antigravity_shield}/gui_config.json"
+    if [ -r "$config_file" ]; then
+      ${pkgs.jq}/bin/jq -r '.proxy.api_key // empty' "$config_file"
+    fi
+  '';
+
+  agxApiKeyScript = pkgs.writeShellScript "omp-agx-api-key" ''
+    config_file="''${AGX_HOME:-''${XDG_CONFIG_HOME:-$HOME/.config}/agx}/gateway_config.json"
+    if [ -r "$config_file" ]; then
+      ${pkgs.jq}/bin/jq -r '(.keys // [] | map(select(.enabled != false and (.key // "") != "")) | .[0].key) // empty' "$config_file"
+    fi
+  '';
+
+  mkGemini4Model = id: name: {
+    inherit id name;
+    reasoning = true;
+    input = [
+      "text"
+      "image"
+    ];
+    cost = {
+      input = 0;
+      output = 0;
+      cacheRead = 0;
+      cacheWrite = 0;
+    };
+    contextWindow = 1048576;
+    maxTokens = 65536;
+  };
+
+  gatewayCompat = {
+    thinkingFormat = "openai";
+    supportsStore = false;
+    supportsDeveloperRole = false;
+    supportsReasoningEffort = true;
+    reasoningContentField = "reasoning_content";
+    maxTokensField = "max_tokens";
+  };
+
+  googleModelsFile = yamlFormat.generate "omp-models.yml" {
+    providers = {
+      antigravity-shield = {
+        baseUrl = "http://127.0.0.1:${toString cfg.googleGateways.shieldPort}/v1";
+        api = "openai-completions";
+        apiKey = "!${shieldApiKeyScript}";
+        auth = "apiKey";
+        compat = gatewayCompat;
+        models = [
+          (mkGemini4Model "gemini-4-neon-xhigh" "Gemini 4 Neon XHigh")
+          (mkGemini4Model "gemini-4-neon-high" "Gemini 4 Neon High")
+          (mkGemini4Model "gemini-4-neon-medium" "Gemini 4 Neon Medium")
+          (mkGemini4Model "gemini-4-neon-low" "Gemini 4 Neon Low")
+          (mkGemini4Model "gemini-4-carbon-high" "Gemini 4 Carbon High")
+          (mkGemini4Model "gemini-4-carbon-medium" "Gemini 4 Carbon Medium")
+          (mkGemini4Model "gemini-4-hydrogen-medium" "Gemini 4 Hydrogen Medium")
+          (mkGemini4Model "gemini-4-hydrogen-low" "Gemini 4 Hydrogen Low")
+        ];
+      };
+      agx = {
+        baseUrl = "http://127.0.0.1:${toString cfg.googleGateways.agxPort}/v1";
+        api = "openai-completions";
+        apiKey = "!${agxApiKeyScript}";
+        auth = "apiKey";
+        compat = gatewayCompat;
+        models = [
+          (mkGemini4Model "gemini-4-neon-xhigh" "Gemini 4 Neon XHigh")
+          (mkGemini4Model "gemini-4-neon" "Gemini 4 Neon")
+          (mkGemini4Model "gemini-4-hydrogen" "Gemini 4 Hydrogen")
+        ];
+      };
+    };
   };
 
   workRoles = {
@@ -466,6 +612,39 @@ in
       description = "Environment variable to sops secret name. The wrapper reads the file at launch; absent secrets are skipped.";
     };
 
+    googleGateways = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = cfg.profile == "personal" && isLinux;
+        description = "Enable Antigravity-Shield and agx Google Gemini 4 providers as primary omp routes with fallback to the existing chains.";
+      };
+      enableServices = lib.mkOption {
+        type = lib.types.bool;
+        default = isLinux;
+        description = "Run Antigravity-Shield and agx gateway as systemd user services on Linux.";
+      };
+      shieldPort = lib.mkOption {
+        type = lib.types.port;
+        default = 8045;
+        description = "Loopback port for Antigravity-Shield proxy gateway.";
+      };
+      agxPort = lib.mkOption {
+        type = lib.types.port;
+        default = 18080;
+        description = "Loopback port for agx tri-protocol gateway.";
+      };
+      shieldPackage = lib.mkOption {
+        type = lib.types.nullOr lib.types.package;
+        default = if isLinux then pkgs.antigravity-shield else null;
+        description = "Antigravity-Shield package (Linux only).";
+      };
+      agxPackage = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.agx;
+        description = "agx package.";
+      };
+    };
+
     browserMcp = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -482,7 +661,58 @@ in
 
   config = lib.mkIf cfg.enable {
     home.ai-assets.enable = true;
-    home.packages = [ wrapped ];
+    home.packages = [
+      wrapped
+    ]
+    ++ lib.optionals cfg.googleGateways.enable (
+      [ cfg.googleGateways.agxPackage ]
+      ++ lib.optionals (isLinux && cfg.googleGateways.shieldPackage != null) [
+        cfg.googleGateways.shieldPackage
+      ]
+    );
+
+    home.file.".omp/agent/models.yml" = lib.mkIf cfg.googleGateways.enable {
+      source = googleModelsFile;
+    };
+
+    systemd.user.services =
+      lib.mkIf (isLinux && cfg.googleGateways.enable && cfg.googleGateways.enableServices)
+        {
+          antigravity-shield = lib.mkIf (cfg.googleGateways.shieldPackage != null) {
+            Unit = {
+              Description = "Antigravity Shield local AI proxy gateway";
+              After = [ "network-online.target" ];
+            };
+            Service = {
+              Type = "simple";
+              Environment = [
+                "ABV_BIND_LOCAL_ONLY=1"
+                "PORT=${toString cfg.googleGateways.shieldPort}"
+              ];
+              ExecStart = "${cfg.googleGateways.shieldPackage}/bin/antigravity-shield --headless";
+              Restart = "on-failure";
+              RestartSec = "5s";
+            };
+            Install = {
+              WantedBy = [ "default.target" ];
+            };
+          };
+          agx-gateway = {
+            Unit = {
+              Description = "agx Gemini Web Agent local tri-protocol gateway";
+              After = [ "network-online.target" ];
+            };
+            Service = {
+              Type = "simple";
+              ExecStart = "${cfg.googleGateways.agxPackage}/bin/agx gateway start --host 127.0.0.1 --port ${toString cfg.googleGateways.agxPort}";
+              Restart = "on-failure";
+              RestartSec = "5s";
+            };
+            Install = {
+              WantedBy = [ "default.target" ];
+            };
+          };
+        };
     programs.git.ignores = [ ".omp/plans/" ];
 
     home.file.".omp/agent/AGENTS.md".text = lib.concatMapStringsSep "\n\n" builtins.readFile (

@@ -59,6 +59,7 @@ in
     browsermcp-v2
     opencode
     leaf
+    agx
     herdr
     antigravity-cli
     claude-code

@@ -56,6 +56,7 @@ let
         browsermcp-v2 = pkgs.callPackage ../pkgs/browsermcp-v2 { };
         opencode = pkgs.callPackage ../pkgs/opencode { };
         leaf = pkgs.callPackage ../pkgs/leaf { };
+        agx = pkgs.callPackage ../pkgs/agx { };
         herdr = llmAgents.herdr;
         antigravity-cli = llmAgents.antigravity-cli;
         claude-code = pkgs.callPackage ../pkgs/claude-code {
@@ -67,6 +68,7 @@ let
     self;
 
   linuxPackages = commonPackages linuxPkgs // {
+    antigravity-shield = linuxPkgs.callPackage ../pkgs/antigravity-shield { };
     openfang = linuxPkgs.callPackage ../pkgs/openfang { };
     mcp-supermercados-cl = linuxPkgs.callPackage ../pkgs/mcp-supermercados-cl { };
     thinkfan-ui = linuxPkgs.callPackage ../pkgs/thinkfan-ui {
