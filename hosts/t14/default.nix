@@ -152,9 +152,11 @@
           substituteInPlace "$f" \
             --replace-fail "${pkgs.microsoft-edge}/bin/microsoft-edge" \
             "$out/bin/microsoft-edge"
-        done
+        done;
       '';
     })
+
+    (pkgs.callPackage ../../pkgs/rusty-teams { })
 
   ];
 

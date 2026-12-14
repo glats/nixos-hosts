@@ -60,6 +60,7 @@ in
       nixos-scripts
       (pkgs.callPackage ../../pkgs/findersearch { })
       (pkgs.callPackage ../../pkgs/tinkertool { })
+      (pkgs.callPackage ../../pkgs/rusty-teams { })
     ];
     systemPath = [
       (if pkgs.stdenv.isAarch64 then "/opt/homebrew/bin" else "/usr/local/bin")

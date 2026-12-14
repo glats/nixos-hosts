@@ -56,6 +56,7 @@ let
         browsermcp-v2 = pkgs.callPackage ../pkgs/browsermcp-v2 { };
         opencode = pkgs.callPackage ../pkgs/opencode { };
         leaf = pkgs.callPackage ../pkgs/leaf { };
+        rusty-teams = pkgs.callPackage ../pkgs/rusty-teams { };
         herdr = llmAgents.herdr;
         antigravity-cli = llmAgents.antigravity-cli;
         claude-code = pkgs.callPackage ../pkgs/claude-code {
@@ -75,9 +76,12 @@ let
       qtbase = linuxPkgs.qt6.qtbase;
       qtsvg = linuxPkgs.qt6.qtsvg;
     };
+    rusty-teams = linuxPkgs.callPackage ../pkgs/rusty-teams { };
   };
 
-  aarch64DarwinPackages = commonPackages aarch64DarwinPkgs;
+  aarch64DarwinPackages = commonPackages aarch64DarwinPkgs // {
+    rusty-teams = aarch64DarwinPkgs.callPackage ../pkgs/rusty-teams { };
+  };
 in
 {
   inherit
