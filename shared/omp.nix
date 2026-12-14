@@ -84,7 +84,7 @@ let
   chain = primary: fallbacks: { inherit primary fallbacks; };
   personalRoles = {
     plan = chain "anthropic/claude-opus-5-5:high" [
-      "openai-codex/gpt-6.2-astra"
+      "openai-codex/gpt-6.3-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
@@ -94,7 +94,7 @@ let
       "openrouter/openrouter/free"
     ];
     advisor = chain "anthropic/claude-sonnet-5-5" [
-      "openai-codex/gpt-6.2-astra"
+      "openai-codex/gpt-6.3-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
@@ -114,10 +114,9 @@ let
       "openrouter/openrouter/free"
     ];
     task = chain "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium" [
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "openai-codex/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
-      "ollama-cloud/minimax-m3.1-flash:medium"
       "nvidia/minimaxai/minimax-m3.1-flash:medium"
       "mistral/devstral-medium-latest:medium"
       "google/gemini-3-flash-preview:medium"
@@ -129,8 +128,8 @@ let
       "google/gemini-3.1-flash-lite"
       "mistral/labs-devstral-small-2512"
       "openrouter/openrouter/free"
-      "ollama-cloud/minimax-m3.1-flash"
-      "openai-codex/gpt-6.1-terra"
+      "ollama-cloud/deepseek-v4.1-flash"
+      "openai-codex/gpt-6-luna"
       "anthropic/claude-haiku-5-5"
     ];
   };
@@ -145,7 +144,7 @@ let
       "openrouter/openrouter/free"
     ];
     "anthropic/*" = [
-      "openai-codex/gpt-6.2-astra"
+      "openai-codex/gpt-6.3-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
@@ -168,12 +167,12 @@ let
       "google/gemini-3.1-flash-lite"
       "mistral/labs-devstral-small-2512"
       "openrouter/openrouter/free"
-      "ollama-cloud/minimax-m3.1-flash"
-      "openai-codex/gpt-6.1-terra"
+      "ollama-cloud/deepseek-v4.1-flash"
+      "openai-codex/gpt-6-luna"
       "anthropic/claude-haiku-5-5"
     ];
     "nvidia/*" = [
-      "ollama-cloud/deepseek-v4-pro"
+      "ollama-cloud/deepseek-v4.1-flash"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
       "mistral/devstral-medium-latest"
