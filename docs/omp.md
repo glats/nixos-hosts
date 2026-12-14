@@ -28,7 +28,10 @@ module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `sam
   Native harness balancing is enabled for all hosts: `retry.usageAwareFallback = true` with
   `retry.usageReservePct = 10` and `retry.usageReservePolicy = "confirm"` prompts before exhausting supported
   5-hour or weekly subscription windows, and `prewalk` (`enabled = false`, `into = "@smol"`) is wired for
-  on-demand `/prewalk` or `--prewalk` handoff at the first edit/write.
+  on-demand `/prewalk` or `--prewalk` handoff at the first edit/write. Approved plans autosave to
+  `<project>/.omp/plans/` (`plan.autosave = true`, `plan.autosaveDir = ".omp/plans"`) while keeping the
+  in-session copy, and `programs.git.ignores` adds `.omp/plans/` globally so autosaved plans do not clutter
+  `git status`.
   `defaultThinkingLevel` is `medium` for every role; only `plan` on Opus overrides it with `:high`, and plan
   fallbacks run at the default. The bundled `task` agent (vibe's `good` worker) ships `thinkingLevel: auto`,
   which ignores `defaultThinkingLevel` and classifies up to `high`/`xhigh`; vibe tiers always select that
