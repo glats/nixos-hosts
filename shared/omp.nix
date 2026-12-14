@@ -210,37 +210,27 @@ let
   personalRoles =
     if cfg.googleGateways.enable then
       {
-        plan = chain "antigravity-shield/gemini-4-neon-high" (
+        plan = chain "agx/gemini-4-neon-xhigh" (
           [
-            "antigravity-shield/gemini-4-carbon-medium"
-            "agx/gemini-4-neon-xhigh"
+            "agx/gemini-4-neon"
             basePersonalRoles.plan.primary
           ]
           ++ basePersonalRoles.plan.fallbacks
         );
-        advisor = chain "antigravity-shield/gemini-4-neon-medium" (
+        advisor = chain "agx/gemini-4-neon" (
           [
-            "agx/gemini-4-neon"
-            "antigravity-shield/gemini-4-carbon-medium"
             basePersonalRoles.advisor.primary
           ]
           ++ basePersonalRoles.advisor.fallbacks
         );
-        default = chain "antigravity-shield/gemini-4-neon-medium" (
+        default = basePersonalRoles.default;
+        task = chain "antigravity-shield/gemini-3-flash:medium" (
           [
-            "antigravity-shield/gemini-4-hydrogen-medium"
-            basePersonalRoles.default.primary
-          ]
-          ++ basePersonalRoles.default.fallbacks
-        );
-        task = chain "antigravity-shield/gemini-4-hydrogen-medium" (
-          [
-            "antigravity-shield/gemini-4-neon-low"
             basePersonalRoles.task.primary
           ]
           ++ basePersonalRoles.task.fallbacks
         );
-        smol = chain "antigravity-shield/gemini-4-hydrogen-low" (
+        smol = chain "antigravity-shield/gemini-3-flash" (
           [
             basePersonalRoles.smol.primary
           ]
@@ -252,23 +242,22 @@ let
 
   googleProviderChains = {
     "antigravity-shield/*" = [
-      "agx/gemini-4-neon"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "ollama-cloud/deepseek-v4.1-flash"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
-      "ollama-cloud/deepseek-v4-pro"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "mistral/devstral-medium-latest"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
     "agx/*" = [
-      "antigravity-shield/gemini-4-neon-medium"
-      "antigravity-shield/gemini-4-hydrogen-medium"
+      "anthropic/claude-opus-5-5:high"
+      "openai-codex/gpt-6.3-astra"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
       "ollama-cloud/deepseek-v4-pro"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/devstral-medium-latest"
+      "mistral/mistral-large-4"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
@@ -291,7 +280,7 @@ let
     fi
   '';
 
-  mkGemini4Model = id: name: {
+  mkGoogleModel = id: name: {
     inherit id name;
     reasoning = true;
     input = [
@@ -326,14 +315,7 @@ let
         auth = "apiKey";
         compat = gatewayCompat;
         models = [
-          (mkGemini4Model "gemini-4-neon-xhigh" "Gemini 4 Neon XHigh")
-          (mkGemini4Model "gemini-4-neon-high" "Gemini 4 Neon High")
-          (mkGemini4Model "gemini-4-neon-medium" "Gemini 4 Neon Medium")
-          (mkGemini4Model "gemini-4-neon-low" "Gemini 4 Neon Low")
-          (mkGemini4Model "gemini-4-carbon-high" "Gemini 4 Carbon High")
-          (mkGemini4Model "gemini-4-carbon-medium" "Gemini 4 Carbon Medium")
-          (mkGemini4Model "gemini-4-hydrogen-medium" "Gemini 4 Hydrogen Medium")
-          (mkGemini4Model "gemini-4-hydrogen-low" "Gemini 4 Hydrogen Low")
+          (mkGoogleModel "gemini-3-flash" "Gemini 3 Flash")
         ];
       };
       agx = {
@@ -343,9 +325,9 @@ let
         auth = "apiKey";
         compat = gatewayCompat;
         models = [
-          (mkGemini4Model "gemini-4-neon-xhigh" "Gemini 4 Neon XHigh")
-          (mkGemini4Model "gemini-4-neon" "Gemini 4 Neon")
-          (mkGemini4Model "gemini-4-hydrogen" "Gemini 4 Hydrogen")
+          (mkGoogleModel "gemini-4-neon-xhigh" "Gemini 4 Neon XHigh")
+          (mkGoogleModel "gemini-4-neon" "Gemini 4 Neon")
+          (mkGoogleModel "gemini-4-hydrogen" "Gemini 4 Hydrogen")
         ];
       };
     };
@@ -616,12 +598,17 @@ in
       enable = lib.mkOption {
         type = lib.types.bool;
         default = cfg.profile == "personal" && isLinux;
-        description = "Enable Antigravity-Shield and agx Google Gemini 4 providers as primary omp routes with fallback to the existing chains.";
+        description = "Enable agx (Gemini 4 for plan/advisor) and Antigravity-Shield (Gemini 3 Flash for task/smol) as primary omp routes with fallback to the existing chains.";
       };
       enableServices = lib.mkOption {
         type = lib.types.bool;
         default = isLinux;
         description = "Run Antigravity-Shield and agx gateway as systemd user services on Linux.";
+      };
+      agxBrowser = lib.mkOption {
+        type = lib.types.str;
+        default = "brave";
+        description = "Browser profile source persisted in agx config.json for cookie authentication.";
       };
       shieldPort = lib.mkOption {
         type = lib.types.port;
@@ -674,6 +661,118 @@ in
     home.file.".omp/agent/models.yml" = lib.mkIf cfg.googleGateways.enable {
       source = googleModelsFile;
     };
+
+    home.activation.configureOmpGoogleGateways = lib.mkIf cfg.googleGateways.enable (
+      config.lib.dag.entryAfter [ "writeBoundary" ] ''
+        run ${pkgs.python3}/bin/python3 - ${
+          lib.escapeShellArg (
+            builtins.toJSON {
+              agx = {
+                auth = {
+                  browser = cfg.googleGateways.agxBrowser;
+                  auto_refresh = true;
+                };
+                gateway = {
+                  host = "127.0.0.1";
+                  port = cfg.googleGateways.agxPort;
+                };
+              };
+              manageShield = isLinux && cfg.googleGateways.shieldPackage != null;
+              shield = {
+                language = "en";
+                auto_launch = false;
+                overlay_notifications_enabled = false;
+                v6_migrated = true;
+                proxy = {
+                  enabled = true;
+                  auto_start = true;
+                  allow_lan_access = false;
+                  auth_mode = "all_except_health";
+                  port = cfg.googleGateways.shieldPort;
+                };
+              };
+            }
+          )
+        } <<'PY'
+        import copy
+        import json
+        import os
+        from pathlib import Path
+        import stat
+        import sys
+        import tempfile
+
+        spec = json.loads(sys.argv[1])
+
+        def ensure_no_symlink(paths):
+            for candidate in paths:
+                if candidate.is_symlink():
+                    raise SystemExit(f"Refusing to manage gateway config through a symbolic link: {candidate}")
+
+        def deep_merge(base, overrides):
+            merged = copy.deepcopy(base)
+            for key, value in overrides.items():
+                if isinstance(value, dict):
+                    existing = merged.get(key)
+                    if existing is None:
+                        existing = {}
+                    if not isinstance(existing, dict):
+                        raise SystemExit(f"Expected JSON object at key '{key}'.")
+                    merged[key] = deep_merge(existing, value)
+                else:
+                    merged[key] = value
+            return merged
+
+        def atomic_write(path, content):
+            with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}-", delete=False) as pending:
+                replacement = Path(pending.name)
+                try:
+                    pending.write(content.encode("utf-8"))
+                    pending.flush()
+                    os.fsync(pending.fileno())
+                    pending.close()
+                    os.chmod(replacement, 0o600)
+                    os.replace(replacement, path)
+                finally:
+                    replacement.unlink(missing_ok=True)
+
+        def sync_json(path, overrides, create_if_missing):
+            ensure_no_symlink((path, path.parent, path.parent.parent))
+            try:
+                st = path.lstat()
+            except FileNotFoundError:
+                if not create_if_missing:
+                    return
+                path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                original_text = None
+                current = {}
+            else:
+                if not stat.S_ISREG(st.st_mode):
+                    raise SystemExit(f"Gateway config must be a regular file: {path}")
+                original_text = path.read_text(encoding="utf-8")
+                current = json.loads(original_text) if original_text.strip() else {}
+                if not isinstance(current, dict):
+                    raise SystemExit(f"Gateway config must be a JSON object: {path}")
+            updated = deep_merge(current, overrides)
+            if original_text is not None and updated == current:
+                return
+            atomic_write(path, json.dumps(updated, indent=2, ensure_ascii=False) + "\n")
+
+        agx_home = os.environ.get("AGX_HOME")
+        if agx_home:
+            agx_dir = Path(agx_home)
+        else:
+            xdg_config = os.environ.get("XDG_CONFIG_HOME")
+            agx_dir = (Path(xdg_config) if xdg_config else Path.home() / ".config") / "agx"
+        sync_json(agx_dir / "config.json", spec["agx"], create_if_missing=True)
+
+        if spec["manageShield"]:
+            shield_dir_env = os.environ.get("ANTIGRAVITY_SHIELD_DATA_DIR")
+            shield_dir = Path(shield_dir_env) if shield_dir_env else Path.home() / ".antigravity_shield"
+            sync_json(shield_dir / "gui_config.json", spec["shield"], create_if_missing=False)
+        PY
+      ''
+    );
 
     systemd.user.services =
       lib.mkIf (isLinux && cfg.googleGateways.enable && cfg.googleGateways.enableServices)
