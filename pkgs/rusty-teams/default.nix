@@ -32,11 +32,14 @@
   wayland,
   pipewire,
   vulkan-loader,
+  libGL,
+  mesa,
+  mpv-unwrapped,
 }:
 
 let
   pname = "rusty-teams";
-  version = "0.8.0";
+  version = "0.9.0";
   meta = {
     description = "Native Microsoft Teams chat client";
     homepage = "https://github.com/danieldaeschle/rusty-teams";
@@ -60,7 +63,7 @@ if host.system == "aarch64-darwin" then
     inherit pname version;
     src = fetchurl {
       url = "https://github.com/danieldaeschle/rusty-teams/releases/download/v${version}/rusty-teams-${version}-macos-arm64.zip";
-      hash = "sha256-tvN0GbDb8XESjyqPhviiZwIytuKtvy1NB/Cq0k365O4=";
+      hash = "sha256-b6ihgTzzl3KSCETrh8RqaElC0fIMaJNjrpspzo2tz8M=";
     };
     nativeBuildInputs = [ _7zz ];
     unpackPhase = ''
@@ -88,9 +91,9 @@ else if host.system == "x86_64-linux" then
       owner = "danieldaeschle";
       repo = "rusty-teams";
       tag = "v${version}";
-      hash = "sha256-IKQlZw8wuiuXzMrQtvvs6KRECBYYNAlbD1mQdc1Sexg=";
+      hash = "sha256-jztwmEJ5G9Rjm7P5Da9j+4U5scy3JWdu75512jsoWZE=";
     };
-    cargoHash = "sha256-Qwz8PSsr+YHUVT/xnu/1EQvDRyVfnQL7ITtPYwIZ8uM=";
+    cargoHash = "sha256-+00qOx7zMWm9nVTZ8VEW97AgMPHni2DTihrdI3z+fec=";
     cargoBuildFlags = [
       "-p"
       "app"
@@ -135,6 +138,9 @@ else if host.system == "x86_64-linux" then
       wrapProgram "$out/bin/rusty-teams" --suffix LD_LIBRARY_PATH : ${
         lib.makeLibraryPath [
           vulkan-loader
+          libGL
+          mesa
+          mpv-unwrapped
           libdrm
           libgbm
           libva
