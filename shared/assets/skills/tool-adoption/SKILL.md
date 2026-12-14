@@ -4,7 +4,7 @@ description: "Trigger: new tool, CLI, MCP, worth it, tool exploration, try tools
 license: MIT
 metadata:
   author: "glats"
-  version: "1.5"
+  version: "1.6"
 ---
 
 ## Activation Contract
@@ -32,6 +32,12 @@ current tools. Explore before proposing or installing.
 - Distinguish isolated or complementary stacks from overlapping tools sharing
   state or authority. Name ownership, recurring costs, permissions, and exit;
   do not veto coexistence solely because it adds maintenance.
+- Enforce a recurring context-tax gate for AI tooling: measure exact tool count
+  and raw schema or skill-frontmatter bytes before recommending any MCP server
+  or skill pack. Prefer zero-tax CLIs (such as `gh`, `ast-grep`, `rg`, `rtk`)
+  plus a narrow skill over an always-on MCP when both solve the task; default
+  niche or heavy MCPs (>10 tools or domain-specific) to opt-in, project scope,
+  or `--only-mcp`, and niche skills to `manualSkills`.
 - Research before repository code: Context7, GitHub, Exa, and `nix_versions`
   from the nixos MCP. Missing evidence is unknown, not inferred support or safety.
 - Keep initial evaluation read-only: no upstream `init`, installers,
@@ -43,6 +49,7 @@ current tools. Explore before proposing or installing.
 | Finding | Decision |
 | --- | --- |
 | Replacement goal; candidate matches required workflow and is ahead on capability or trajectory, switching cost accepted | `replace`, reversibly and pinned; a staged migration is fine. |
+| Heavy or domain-specific MCP/skill (>10 tools or non-coding scope) with no session-wide need | Scope as opt-in (`--only-mcp`, project config, or `manualSkills`), or prefer zero-tax CLI; never enable globally by default. |
 | Baseline is stagnating, losing upstream momentum, or accumulating glue | Propose a migration trial of the strongest candidate, even without a request to replace. |
 | Consolidation goal; retires multiple assets without losing required capability | `consolidate`; report savings. |
 | New capability or intentional coexistence serves the goal | Propose `hybrid`; name each role, isolation or shared boundary, owner, cost, and exit. |
@@ -56,7 +63,7 @@ current tools. Explore before proposing or installing.
 1. Establish intent and canonical upstream, release, license, and install
    surface. Separate marketing, source evidence, and runtime observations.
 2. Inspect pinning, updates, telemetry, processes, listeners, GUI needs, network,
-   local state, filesystem access, secrets, and open security issues.
+   local state, recurring prompt/tool-schema token tax, filesystem access, secrets, and open security issues.
 3. Map distinct integration classes: skills, MCPs, Home Manager packages,
    services, and Go-only helpers under `pkgs/nixos-scripts/`. Check target hosts
    first; report Linux and arm64-darwin coverage without requiring every host

@@ -368,14 +368,59 @@ in
         disabledProviders = profile.disabledProviders;
         ask.timeout = 0;
         contextPromotion.enabled = false;
+        mcp.allowedServers = [
+          "nixos"
+          "context7"
+          "engram"
+        ];
         plan = {
           autosave = true;
           autosaveDir = ".omp/plans";
         };
         prewalk = {
-          enabled = false;
-          into = "@smol";
+          enabled = true;
+          from = "@default";
+          into = "@task";
         };
+        skills.manualSkills = [
+          "caveman-compress"
+          "caveman-discover"
+          "caveman-evidence-review"
+          "caveman-help"
+          "caveman-learn"
+          "caveman-manage"
+          "caveman-optimize"
+          "caveman-setup"
+          "caveman-stats"
+          "code-to-design"
+          "design-md"
+          "enhance-prompt"
+          "extract-design-md"
+          "extract-static-html"
+          "frontend-design"
+          "generate-design"
+          "gentle-ai-bench"
+          "gentle-ai-collab-perfect"
+          "impeccable"
+          "manage-design-system"
+          "megacave"
+          "ponytail-debt"
+          "ponytail-gain"
+          "ponytail-help"
+          "rdd-advisory-transport"
+          "rdd-defect-workflow"
+          "react-components"
+          "react-native"
+          "react-vite-dashboard"
+          "remotion"
+          "shadcn-ui"
+          "site-md"
+          "socratic-tutor"
+          "stitch-loop"
+          "taste-design"
+          "ultracave"
+          "upload-to-stitch"
+        ];
         retry = {
           enabled = true;
           maxRetries = 2;
@@ -461,6 +506,7 @@ in
           browsermcp = browserMcpServer;
         };
     };
+    home.file.".omp/agent/extensions/rtk-rewrite.ts".source = ./omp/extensions/rtk-rewrite.ts;
     home.file.".omp/agent/extensions/herdr-omp-agent-state.ts" = lib.mkIf config.home.herdr.enable {
       source = "${config.home.herdr.ompIntegration}/herdr-omp-agent-state.ts";
     };
