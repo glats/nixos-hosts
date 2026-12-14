@@ -5,11 +5,14 @@
   fetchzip,
   fetchFromGitHub,
   _7zz,
-  rustPlatform,
-  llvmPackages_21,
+  clangStdenv,
+  makeRustPlatform,
+  cargo,
+  rustc,
   mold,
   pkg-config,
   makeBinaryWrapper,
+  writeText,
   alsa-lib,
   fontconfig,
   glib,
@@ -40,6 +43,17 @@ let
     license = lib.licenses.mit;
   };
   host = stdenvNoCC.hostPlatform;
+  clangEnvConfig = writeText "rusty-teams-clang-env.toml" ''
+    [env]
+    HOST_CC = { value = "${clangStdenv.cc}/bin/clang", force = true }
+    HOST_CXX = { value = "${clangStdenv.cc}/bin/clang++", force = true }
+    CC_x86_64_unknown_linux_gnu = { value = "${clangStdenv.cc}/bin/clang", force = true }
+    CXX_x86_64_unknown_linux_gnu = { value = "${clangStdenv.cc}/bin/clang++", force = true }
+  '';
+  clangRustPlatform = makeRustPlatform {
+    inherit cargo rustc;
+    stdenv = clangStdenv;
+  };
 in
 if host.system == "aarch64-darwin" then
   stdenvNoCC.mkDerivation {
@@ -68,7 +82,7 @@ if host.system == "aarch64-darwin" then
     };
   }
 else if host.system == "x86_64-linux" then
-  (rustPlatform.buildRustPackage.override { inherit (llvmPackages_21) stdenv; }) {
+  clangRustPlatform.buildRustPackage {
     inherit pname version;
     src = fetchFromGitHub {
       owner = "danieldaeschle";
@@ -80,6 +94,8 @@ else if host.system == "x86_64-linux" then
     cargoBuildFlags = [
       "-p"
       "app"
+      "--config"
+      "${clangEnvConfig}"
     ];
     doCheck = false;
 
@@ -87,7 +103,7 @@ else if host.system == "x86_64-linux" then
       mold
       pkg-config
       makeBinaryWrapper
-      rustPlatform.bindgenHook
+      clangRustPlatform.bindgenHook
     ];
     buildInputs = [
       alsa-lib
