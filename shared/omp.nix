@@ -361,14 +361,14 @@ let
   workRoles = {
     plan = chain "anthropic/claude-opus-5-5:high" [
       "github-copilot/claude-sonnet-5.5:high"
-      "github-copilot/gpt-6.1-sol:medium"
+      "github-copilot/gpt-6.2-sol:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
       "nvidia/moonshotai/kimi-k3.1-pro:medium"
       "google/gemini-3-flash-preview:medium"
       "openrouter/openrouter/free:medium"
     ];
-    advisor = chain "github-copilot/gpt-6.1-sol:medium" [
+    advisor = chain "github-copilot/gpt-6.2-sol:medium" [
       "anthropic/claude-sonnet-5-5:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
@@ -378,7 +378,7 @@ let
     ];
     default = chain "anthropic/claude-sonnet-5-5:medium" [
       "github-copilot/claude-sonnet-5.5:medium"
-      "github-copilot/gpt-6.1-sol:medium"
+      "github-copilot/gpt-6.2-sol:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
       "mistral/devstral-medium-latest:medium"
@@ -388,7 +388,7 @@ let
     ];
     task = chain "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium" [
       "github-copilot/claude-sonnet-5.5:medium"
-      "github-copilot/gpt-6.1-sol:medium"
+      "github-copilot/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
       "nvidia/minimaxai/minimax-m3.1-flash:medium"
       "mistral/devstral-medium-latest:medium"
@@ -408,7 +408,7 @@ let
   workProviderChains = {
     "anthropic/claude-opus-5-5" = [
       "github-copilot/claude-sonnet-5.5:high"
-      "github-copilot/gpt-6.1-sol:medium"
+      "github-copilot/gpt-6.2-sol:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
       "nvidia/moonshotai/kimi-k3.1-pro:medium"
@@ -417,7 +417,7 @@ let
     ];
     "anthropic/*" = [
       "github-copilot/claude-sonnet-5.5:medium"
-      "github-copilot/gpt-6.1-sol:medium"
+      "github-copilot/gpt-6.2-sol:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
       "nvidia/moonshotai/kimi-k3.1-pro:medium"
@@ -442,7 +442,7 @@ let
     ];
     "nvidia/*" = [
       "github-copilot/claude-sonnet-5.5:medium"
-      "github-copilot/gpt-6.1-sol:medium"
+      "github-copilot/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
       "mistral/devstral-medium-latest:medium"
       "google/gemini-3-flash-preview:medium"
@@ -452,21 +452,21 @@ let
       "google/gemini-3-flash-preview:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "openrouter/openrouter/free:medium"
-      "github-copilot/gpt-6.1-sol:medium"
+      "github-copilot/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
     ];
     "google/*" = [
       "mistral/devstral-medium-latest:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "openrouter/openrouter/free:medium"
-      "github-copilot/gpt-6.1-sol:medium"
+      "github-copilot/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
     ];
     "openrouter/*" = [
       "mistral/devstral-medium-latest:medium"
       "google/gemini-3-flash-preview:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
-      "github-copilot/gpt-6.1-sol:medium"
+      "github-copilot/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
     ];
   };
