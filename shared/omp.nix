@@ -87,8 +87,9 @@ let
       "openai-codex/gpt-6.2-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "mistral/mistral-large-4"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
@@ -96,31 +97,32 @@ let
       "openai-codex/gpt-6.2-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "mistral/mistral-large-4"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
     default = chain "openai-codex/gpt-6.2-sol" [
       "anthropic/claude-sonnet-5-5"
       "ollama-cloud/deepseek-v4-pro"
-      "nvidia/moonshotai/kimi-k3.1-pro"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/devstral-medium-latest"
       "mistral/mistral-large-4"
+      "mistral/devstral-medium-latest"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
     task = chain "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium" [
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "ollama-cloud/minimax-m3.1-flash:medium"
       "nvidia/minimaxai/minimax-m3.1-flash:medium"
       "mistral/devstral-medium-latest:medium"
       "google/gemini-3-flash-preview:medium"
       "google/gemini-3.1-flash-lite:medium"
       "openrouter/openrouter/free:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
-      "ollama-cloud/minimax-m3.1-flash:medium"
-      "openai-codex/gpt-6.2-sol:medium"
-      "anthropic/claude-sonnet-5-5:medium"
     ];
     smol = chain "nvidia/minimaxai/minimax-m3.1-flash" [
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
@@ -137,8 +139,8 @@ let
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "nvidia/moonshotai/kimi-k3.1-pro"
       "mistral/devstral-medium-latest"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
@@ -146,31 +148,41 @@ let
       "openai-codex/gpt-6.2-astra"
       "openai-codex/gpt-6.2-sol"
       "ollama-cloud/deepseek-v4-pro"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "mistral/mistral-large-4"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
     "openai-codex/*" = [
       "anthropic/claude-sonnet-5-5"
       "ollama-cloud/deepseek-v4-pro"
-      "nvidia/moonshotai/kimi-k3.1-pro"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "mistral/devstral-medium-latest"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
-    "nvidia/*" = [
-      "mistral/devstral-medium-latest"
-      "google/gemini-3-flash-preview"
+    "nvidia/minimaxai/minimax-m3.1-flash" = [
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+      "google/gemini-3.1-flash-lite"
+      "mistral/labs-devstral-small-2512"
       "openrouter/openrouter/free"
+      "ollama-cloud/minimax-m3.1-flash"
+      "openai-codex/gpt-6.1-terra"
+      "anthropic/claude-haiku-5-5"
+    ];
+    "nvidia/*" = [
       "ollama-cloud/deepseek-v4-pro"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
+      "mistral/devstral-medium-latest"
+      "google/gemini-3-flash-preview"
+      "openrouter/openrouter/free"
     ];
     "mistral/*" = [
       "google/gemini-3-flash-preview"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "openrouter/openrouter/free"
       "ollama-cloud/deepseek-v4-pro"
       "openai-codex/gpt-6.2-sol"
@@ -178,7 +190,7 @@ let
     ];
     "google/*" = [
       "mistral/devstral-medium-latest"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "openrouter/openrouter/free"
       "ollama-cloud/deepseek-v4-pro"
       "openai-codex/gpt-6.2-sol"
@@ -187,7 +199,7 @@ let
     "openrouter/*" = [
       "mistral/devstral-medium-latest"
       "google/gemini-3-flash-preview"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "ollama-cloud/deepseek-v4-pro"
       "openai-codex/gpt-6.2-sol"
       "anthropic/claude-sonnet-5-5"
@@ -198,25 +210,27 @@ let
     plan = chain "anthropic/claude-opus-5-5:high" [
       "github-copilot/claude-sonnet-5.5"
       "github-copilot/gpt-6.1-sol"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "mistral/mistral-large-4"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
     advisor = chain "github-copilot/gpt-6.1-sol" [
       "anthropic/claude-sonnet-5-5"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "mistral/mistral-large-4"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
     default = chain "anthropic/claude-sonnet-5-5" [
       "github-copilot/claude-sonnet-5.5"
       "github-copilot/gpt-6.1-sol"
-      "nvidia/moonshotai/kimi-k3.1-pro"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/devstral-medium-latest"
       "mistral/mistral-large-4"
+      "mistral/devstral-medium-latest"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
@@ -242,16 +256,17 @@ let
     "anthropic/*" = [
       "github-copilot/claude-sonnet-5.5"
       "github-copilot/gpt-6.1-sol"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "mistral/mistral-large-4"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
     "github-copilot/*" = [
       "anthropic/claude-sonnet-5-5"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "nvidia/moonshotai/kimi-k3.1-pro"
       "mistral/devstral-medium-latest"
+      "nvidia/moonshotai/kimi-k3.1-pro"
       "google/gemini-3-flash-preview"
       "openrouter/openrouter/free"
     ];
@@ -264,14 +279,14 @@ let
     ];
     "mistral/*" = [
       "google/gemini-3-flash-preview"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "openrouter/openrouter/free"
       "github-copilot/gpt-6.1-sol"
       "anthropic/claude-sonnet-5-5"
     ];
     "google/*" = [
       "mistral/devstral-medium-latest"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "openrouter/openrouter/free"
       "github-copilot/gpt-6.1-sol"
       "anthropic/claude-sonnet-5-5"
@@ -279,7 +294,7 @@ let
     "openrouter/*" = [
       "mistral/devstral-medium-latest"
       "google/gemini-3-flash-preview"
-      "nvidia/moonshotai/kimi-k3.1-pro"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
       "github-copilot/gpt-6.1-sol"
       "anthropic/claude-sonnet-5-5"
     ];
