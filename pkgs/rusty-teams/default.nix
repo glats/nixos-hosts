@@ -2,30 +2,52 @@
   lib,
   stdenvNoCC,
   fetchurl,
+  fetchzip,
+  fetchFromGitHub,
   _7zz,
-  appimageTools,
+  rustPlatform,
+  llvmPackages_21,
+  mold,
+  pkg-config,
+  makeBinaryWrapper,
+  alsa-lib,
+  fontconfig,
+  glib,
+  libdrm,
+  libgbm,
+  libpulseaudio,
+  libva,
+  libv4l,
+  libxkbcommon,
+  libx11,
+  libxcb,
+  libxext,
+  libxfixes,
+  libxdamage,
+  libxrandr,
+  libxcomposite,
+  wayland,
+  pipewire,
+  vulkan-loader,
 }:
 
 let
+  pname = "rusty-teams";
   version = "0.8.0";
-
-  # macOS (Apple Silicon) - .zip containing .app bundle
-  darwinSrc = fetchurl {
-    url = "https://github.com/danieldaeschle/rusty-teams/releases/download/v${version}/rusty-teams-${version}-macos-arm64.zip";
-    sha256 = "sha256-tvN0GbDb8XESjyqPhviiZwIytuKtvy1NB/Cq0k365O4=";
+  meta = {
+    description = "Native Microsoft Teams chat client";
+    homepage = "https://github.com/danieldaeschle/rusty-teams";
+    license = lib.licenses.mit;
   };
-
-  # Linux (x86_64) - AppImage
-  linuxSrc = fetchurl {
-    url = "https://github.com/danieldaeschle/rusty-teams/releases/download/v${version}/rusty-teams-${version}-linux-x86_64.AppImage";
-    sha256 = "sha256-RAsiJmOIVK3WMTKmqSjYH4COq683MrAlbDKW/lZ2cB8=";
-  };
-
-  # macOS: extract zip and copy .app to $out/Applications
-  darwinDerivation = stdenvNoCC.mkDerivation {
-    pname = "rusty-teams";
-    inherit version;
-    src = darwinSrc;
+  host = stdenvNoCC.hostPlatform;
+in
+if host.system == "aarch64-darwin" then
+  stdenvNoCC.mkDerivation {
+    inherit pname version;
+    src = fetchurl {
+      url = "https://github.com/danieldaeschle/rusty-teams/releases/download/v${version}/rusty-teams-${version}-macos-arm64.zip";
+      hash = "sha256-tvN0GbDb8XESjyqPhviiZwIytuKtvy1NB/Cq0k365O4=";
+    };
     nativeBuildInputs = [ _7zz ];
     unpackPhase = ''
       runHook preUnpack
@@ -40,103 +62,90 @@ let
       cp -R "Rusty Teams.app" "$out/Applications/"
       runHook postInstall
     '';
-    meta = {
-      description = "A fast, native Microsoft Teams chat client in pure Rust";
-      homepage = "https://github.com/danieldaeschle/rusty-teams";
-      license = lib.licenses.mit;
+    meta = meta // {
       platforms = [ "aarch64-darwin" ];
       sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
     };
-  };
-
-  # Linux: wrap AppImage with appimageTools and install desktop/metainfo
-  linuxDerivation = appimageTools.wrapType2 {
-    pname = "rusty-teams";
-    inherit version;
-    src = linuxSrc;
-    extraInstallCommands = ''
-            # Install desktop file
-            mkdir -p $out/share/applications
-            cat > $out/share/applications/rusty-teams.desktop <<'EOF'
-      [Desktop Entry]
-      Type=Application
-      Name=Rusty Teams
-      GenericName=Microsoft Teams client
-      Comment=A fast, native Microsoft Teams chat client
-      Exec=rusty-teams
-      TryExec=rusty-teams
-      Icon=rusty-teams
-      StartupWMClass=rusty-teams
-      Terminal=false
-      Categories=Network;InstantMessaging;Chat;
-      Keywords=Teams;Chat;Microsoft;
-      X-AppImage-Integrate=false
-      EOF
-            # Install metainfo
-            mkdir -p $out/share/metainfo
-            cat > $out/share/metainfo/io.github.danieldaeschle.RustyTeams.metainfo.xml <<'EOF'
-      <?xml version="1.0" encoding="UTF-8"?>
-      <component type="desktop-application">
-        <id>io.github.danieldaeschle.RustyTeams</id>
-        <metadata_license>CC0-1.0</metadata_license>
-        <project_license>MIT</project_license>
-        <name>Rusty Teams</name>
-        <summary>A fast, native Microsoft Teams chat client</summary>
-        <developer id="io.github.danieldaeschle">
-          <name>Daniel Däschle</name>
-        </developer>
-        <description>
-          <p>
-            Rusty Teams is a native Microsoft Teams client written in Rust. It signs in through
-            a Teams web page in your own browser, never sees your password and keeps a local
-            cache, so chats open instantly and stay readable offline.
-          </p>
-          <ul>
-            <li>Chats, channels, meetings and calls with video and screen sharing</li>
-            <li>Desktop notifications and a tray icon</li>
-            <li>Needs a Chromium- or Firefox-based browser for the Teams session</li>
-          </ul>
-        </description>
-        <launchable type="desktop-id">rusty-teams.desktop</launchable>
-        <icon type="stock">rusty-teams</icon>
-        <url type="homepage">https://github.com/danieldaeschle/rusty-teams</url>
-        <url type="bugtracker">https://github.com/danieldaeschle/rusty-teams/issues</url>
-        <categories>
-          <category>Network</category>
-          <category>InstantMessaging</category>
-          <category>Chat</category>
-        </categories>
-        <keywords>
-          <keyword>Teams</keyword>
-          <keyword>Chat</keyword>
-          <keyword>Microsoft</keyword>
-        </keywords>
-        <provides>
-          <binary>rusty-teams</binary>
-        </provides>
-        <content_rating type="oars-1.1">
-          <content_attribute id="social-chat">intense</content_attribute>
-          <content_attribute id="social-audio">intense</content_attribute>
-        </content_rating>
-        <releases>
-          <release version="${version}" date="2026-12-13"/>
-        </releases>
-      </component>
-      EOF
-    '';
-    meta = {
-      description = "A fast, native Microsoft Teams chat client in pure Rust";
-      homepage = "https://github.com/danieldaeschle/rusty-teams";
-      license = lib.licenses.mit;
-      platforms = [ "x86_64-linux" ];
-      sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
+  }
+else if host.system == "x86_64-linux" then
+  (rustPlatform.buildRustPackage.override { inherit (llvmPackages_21) stdenv; }) {
+    inherit pname version;
+    src = fetchFromGitHub {
+      owner = "danieldaeschle";
+      repo = "rusty-teams";
+      tag = "v${version}";
+      hash = "sha256-IKQlZw8wuiuXzMrQtvvs6KRECBYYNAlbD1mQdc1Sexg=";
     };
-  };
+    cargoHash = "sha256-Qwz8PSsr+YHUVT/xnu/1EQvDRyVfnQL7ITtPYwIZ8uM=";
+    cargoBuildFlags = [
+      "-p"
+      "app"
+    ];
+    doCheck = false;
 
-in
-if stdenvNoCC.isAarch64 && stdenvNoCC.isDarwin then
-  darwinDerivation
-else if stdenvNoCC.isx86_64 && stdenvNoCC.isLinux then
-  linuxDerivation
+    nativeBuildInputs = [
+      mold
+      pkg-config
+      makeBinaryWrapper
+      rustPlatform.bindgenHook
+    ];
+    buildInputs = [
+      alsa-lib
+      fontconfig
+      glib
+      libpulseaudio
+      libva
+      libv4l
+      libxkbcommon
+      libx11
+      libxcb
+      libxext
+      libxfixes
+      libxdamage
+      libxrandr
+      libxcomposite
+      wayland
+      pipewire
+    ];
+    env = {
+      LK_CUSTOM_WEBRTC = fetchzip {
+        url = "https://github.com/livekit/rust-sdks/releases/download/webrtc-89d790b/webrtc-linux-x64-release.zip";
+        hash = "sha256-qsjhLygyCqIJrk0PMxoP2aoUdd3DPvtFtYrlIOBLpx0=";
+      };
+    };
+
+    postInstall = ''
+      mv "$out/bin/teams" "$out/bin/rusty-teams"
+      wrapProgram "$out/bin/rusty-teams" --suffix LD_LIBRARY_PATH : ${
+        lib.makeLibraryPath [
+          vulkan-loader
+          libdrm
+          libgbm
+          libva
+          libx11
+          libxcomposite
+          libxdamage
+          libxext
+          libxfixes
+          libxrandr
+          pipewire
+          libpulseaudio
+        ]
+      }
+      install -Dm644 packaging/linux/rusty-teams.desktop "$out/share/applications/rusty-teams.desktop"
+      substituteInPlace "$out/share/applications/rusty-teams.desktop" \
+        --replace-fail 'Exec=teams' 'Exec=rusty-teams'
+      mkdir -p "$out/share/icons"
+      cp -r packaging/linux/hicolor "$out/share/icons/"
+    '';
+    meta = meta // {
+      platforms = [ "x86_64-linux" ];
+      mainProgram = "rusty-teams";
+      sourceProvenance = [
+        lib.sourceTypes.fromSource
+        lib.sourceTypes.binaryNativeCode
+      ];
+    };
+  }
 else
-  throw "rusty-teams: unsupported platform ${stdenvNoCC.hostPlatform.system}"
+  throw "rusty-teams: unsupported platform ${host.system}"

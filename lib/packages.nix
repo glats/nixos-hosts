@@ -76,12 +76,9 @@ let
       qtbase = linuxPkgs.qt6.qtbase;
       qtsvg = linuxPkgs.qt6.qtsvg;
     };
-    rusty-teams = linuxPkgs.callPackage ../pkgs/rusty-teams { };
   };
 
-  aarch64DarwinPackages = commonPackages aarch64DarwinPkgs // {
-    rusty-teams = aarch64DarwinPkgs.callPackage ../pkgs/rusty-teams { };
-  };
+  aarch64DarwinPackages = commonPackages aarch64DarwinPkgs;
 in
 {
   inherit

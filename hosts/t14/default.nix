@@ -106,9 +106,6 @@
     mode = "0444";
   };
 
-  # Force GTK portal (xdg-desktop-portal-gtk) to use dark theme for file pickers
-  environment.variables.GTK_THEME = "Adwaita:dark";
-
   my.desktop.suite = "gnome";
 
   my.gaming = {
@@ -155,12 +152,11 @@
           substituteInPlace "$f" \
             --replace-fail "${pkgs.microsoft-edge}/bin/microsoft-edge" \
             "$out/bin/microsoft-edge"
-        done;
+        done
       '';
     })
 
     (pkgs.callPackage ../../pkgs/rusty-teams { })
-
   ];
 
   environment.variables.NIXOS_OZONE_WL = "1";
