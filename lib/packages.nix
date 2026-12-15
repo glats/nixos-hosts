@@ -56,6 +56,7 @@ let
         browsermcp-v2 = pkgs.callPackage ../pkgs/browsermcp-v2 { };
         opencode = pkgs.callPackage ../pkgs/opencode { };
         leaf = pkgs.callPackage ../pkgs/leaf { };
+        termd = pkgs.callPackage ../pkgs/termd { };
         agx = pkgs.callPackage ../pkgs/agx { };
         rusty-teams = pkgs.callPackage ../pkgs/rusty-teams { };
         herdr = llmAgents.herdr;

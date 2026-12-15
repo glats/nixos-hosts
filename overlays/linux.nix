@@ -41,6 +41,7 @@ in
     browsermcp-v2
     opencode
     leaf
+    termd
     agx
     antigravity-shield
     herdr

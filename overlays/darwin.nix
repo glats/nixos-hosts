@@ -59,6 +59,7 @@ in
     browsermcp-v2
     opencode
     leaf
+    termd
     agx
     herdr
     antigravity-cli

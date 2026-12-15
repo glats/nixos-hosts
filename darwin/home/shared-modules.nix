@@ -23,6 +23,7 @@
   ../../shared/shell-aliases.nix
   ../../shared/leaf.nix
   ../../shared/leaf-theme.nix
+  ../../shared/termd.nix
   ../../shared/opencode.nix
   ../../shared/opencode-profile.nix
   ./opencode/mcps-extra.nix
