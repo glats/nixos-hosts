@@ -51,6 +51,26 @@ def test_fresh_and_idempotent(script_path: str) -> None:
         }
         assert "useG1Credits" not in data
         assert "command(git status)" in data["permissions"]["allow"]
+        assert "command(regex:git -C .+ status)" in data["permissions"]["allow"]
+        assert "command(git grep)" in data["permissions"]["allow"]
+        assert "command(regex:git -C .+ fetch)" in data["permissions"]["allow"]
+        assert "command(regex:go -C .+ (test|vet|list))" in data["permissions"]["allow"]
+        assert "command(find)" in data["permissions"]["allow"]
+        assert "command(grep)" in data["permissions"]["allow"]
+        assert "command(cd)" in data["permissions"]["allow"]
+        assert "command(journalctl --user)" in data["permissions"]["allow"]
+        assert "command(systemctl --user is-active)" in data["permissions"]["allow"]
+        assert "command(omp models)" in data["permissions"]["allow"]
+        assert "command(omp config get)" in data["permissions"]["allow"]
+        assert "command(gh pr checks)" in data["permissions"]["allow"]
+        assert "command(echo)" not in data["permissions"]["allow"]
+        assert "command(printf)" not in data["permissions"]["allow"]
+        assert "command(find -exec)" in data["permissions"]["ask"]
+        assert (
+            "command(regex:find[[:space:]].*-(exec|execdir|ok|okdir|fls|fprint|fprint0|fprintf)([[:space:]].*)?)"
+            in data["permissions"]["ask"]
+        )
+        assert "command(sort -o)" in data["permissions"]["ask"]
         assert "read_file(/nix/store)" in data["permissions"]["allow"]
         assert "read_file(/run/current-system)" in data["permissions"]["allow"]
         assert "command(sudo)" in data["permissions"]["deny"]
@@ -194,6 +214,11 @@ def test_agents_rules_and_aliases(manifest: dict) -> None:
     assert sorted(mac_agy["agentNames"]) == ["gentle-explore", "gentle-verify", "gentle-worker"]
     assert "read_file(/nix/store)" not in mac_agy["allowPermissions"]
     assert "read_file(/run/current-system)" not in mac_agy["allowPermissions"]
+    assert "command(regex:git -C .+ status)" in mac_agy["allowPermissions"]
+    assert "command(find)" in mac_agy["allowPermissions"]
+    assert "command(omp models)" in mac_agy["allowPermissions"]
+    assert "command(journalctl --user)" not in mac_agy["allowPermissions"]
+    assert "command(systemctl --user is-active)" not in mac_agy["allowPermissions"]
 
 
 def main() -> int:
