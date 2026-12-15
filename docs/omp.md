@@ -21,12 +21,12 @@ module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `sam
   `openai-codex/gpt-6.3-astra` and `gpt-6.2-sol`, `advisor` on Sonnet off by
   default via `/advisor`, `default` on OpenAI Codex `gpt-6.2-sol`) and fall back through Ollama Cloud
   (`deepseek-v4-pro` on depth roles), curated
-  NVIDIA NIM models (`mistralai/mistral-large-4-1t-a52b`, `nemotron-3-ultra-550b-a55b`, `stepfun-ai/step-5-preview`,
+  NVIDIA NIM models (`nemotron-3-ultra-550b-a55b`, `stepfun-ai/step-5-preview`,
   `minimax-m3.1-flash`), and verified free-tier
   models (`mistral/mistral-large-4`, `mistral/devstral-medium-latest`, `mistral/labs-devstral-small-2512`,
   `google/gemini-3-flash-preview`, `google/gemini-3.1-flash-lite`, `openrouter/openrouter/free`). Workforce roles
-  split by rewrite risk: `task` (`nvidia/mistralai/mistral-large-4-1t-a52b:medium`) falls through
-  `nemotron-3-ultra-550b-a55b` and `step-5-preview` (via its exact-model key `"nvidia/mistralai/mistral-large-4-1t-a52b"`)
+  split by rewrite risk: `task` (`nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium`) falls through
+  `step-5-preview` (via its exact-model key `"nvidia/nvidia/nemotron-3-ultra-550b-a55b"`)
   before escalating to `ollama-cloud/deepseek-v4.1-flash`, `openai-codex/gpt-6.2-sol`, and `anthropic/claude-sonnet-5-5`
   via both the `task` chain and `"nvidia/*"` before falling back to emergency free tiers, while `smol`
   (`nvidia/minimaxai/minimax-m3.1-flash`) stays free-first through its exact-model key
@@ -35,7 +35,7 @@ module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `sam
   `nvidia/moonshotai/kimi-k3.1-pro` was removed due to repeated >35 s NIM free-queue timeouts and 429/503
   instability. In the `work` profile (`macm5`), depth roles (`plan`, `advisor`, `default`) keep
   Anthropic and GitHub Copilot first, while workforce roles start on NVIDIA NIM (`task` on
-  `nvidia/mistralai/mistral-large-4-1t-a52b:medium` escalating via its exact-model key and `"nvidia/*"` to Copilot and Anthropic;
+  `nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium` escalating via its exact-model key and `"nvidia/*"` to Copilot and Anthropic;
   `smol` on `nvidia/minimaxai/minimax-m3.1-flash` via its exact-model key escalating to `nemotron`, Copilot
   Haiku and Anthropic Haiku before training-enabled free tiers), with `openai-codex` and `ollama-cloud`
   disabled. Every role has
@@ -99,9 +99,8 @@ with the monthly limit exhausted returned HTTP 429 and completed on `openai-code
 Live one-turn `read` tool-call probes also passed on `google/gemini-3-flash-preview`, `google/gemini-3.1-flash-lite`,
 `mistral/mistral-large-4`, `mistral/devstral-medium-latest`, `mistral/labs-devstral-small-2512`,
 `openrouter/openrouter/free`, `openai-codex/gpt-6.3-astra`, `openai-codex/gpt-6-luna`,
-`nvidia/minimaxai/minimax-m3.1-flash`, `nvidia/mistralai/mistral-large-4-1t-a52b` (24.7 s, 1.7 s TTFT), and
-`nvidia/stepfun-ai/step-5-preview` (37.6 s, 4.6 s TTFT). On NVIDIA NIM `/v1/models`, `nvidia/deepseek-ai/deepseek-v4.1-flash`,
-`nvidia/deepseek-ai/deepseek-v4-pro`, and `nvidia/z-ai/glm-5.3` returned HTTP 410 Gone (EOL);
+`nvidia/minimaxai/minimax-m3.1-flash`, and `nvidia/stepfun-ai/step-5-preview` (37.6 s, 4.6 s TTFT). On NVIDIA NIM `/v1/models`, `nvidia/deepseek-ai/deepseek-v4.1-flash`,
+`nvidia/deepseek-ai/deepseek-v4-pro`, `nvidia/z-ai/glm-5.3`, and `nvidia/mistralai/mistral-large-4-1t-a52b` (EOL `2026-12-15T09:00:00Z`) returned HTTP 410 Gone;
 `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` timed out after >60 s in thinking; and
 `nvidia/moonshotai/kimi-k3.1-pro`, `nvidia/z-ai/glm-5.3-flash`, and `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 timed out after >35 s, so they were omitted. Fallback selectors must be the full `provider/model-id` (the OpenRouter model id is
