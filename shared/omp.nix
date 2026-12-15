@@ -53,9 +53,9 @@ let
     #!/usr/bin/env bash
     set -euo pipefail
     # Check if sing-box daemon is running via launchctl
-    if launchctl list org.nixos.sing-box 2>/dev/null | grep -q '"PID" = [0-9]'; then
+    if launchctl print system/org.nixos.sing-box 2>/dev/null | grep -q 'state = running'; then
       # Additional check: verify the TUN interface is up
-      if ifconfig utun* 2>/dev/null | grep -q "inet 172\.19\.0\."; then
+      if ifconfig 2>/dev/null | grep -q 'inet 172\.19\.0\.1 '; then
         exit 0
       fi
     fi
