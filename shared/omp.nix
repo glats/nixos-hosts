@@ -80,7 +80,7 @@ let
         # Dynamic google-vertex models based on tunnel status
         # If tunnel (home-link/sing-box) is up, generate models.yml with google-vertex
         # If tunnel is down, generate models.yml WITHOUT google-vertex
-        if ${tunnelCheckScript}/bin/omp-tunnel-check; then
+        if ${tunnelCheckScript}; then
           echo "omp: home-link tunnel is UP - enabling google-vertex models" >&2
           cat > "$HOME/.omp/agent/models.yml" <<'YAML'
     providers:
