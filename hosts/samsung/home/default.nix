@@ -14,6 +14,7 @@ baseModules
   { home.opencode.activeProviderName = "personal"; }
   {
     home.ghostty.xrdp-optimized = true;
+    programs.hex.enable = false;
     programs.hex.settings = {
       microphone = null;
       release_microphone_while_idle = true;

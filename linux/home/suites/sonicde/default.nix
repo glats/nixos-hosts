@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   applyLayout = pkgs.writeShellApplication {
@@ -75,14 +80,16 @@ in
       X-KDE-autostart-phase=2
     '';
 
-    "autostart/anomaly-hex-start.desktop".text = ''
-      [Desktop Entry]
-      Type=Application
-      Name=Hex
-      Exec=${pkgs.hex}/bin/hex start
-      OnlyShowIn=KDE;
-      NoDisplay=true
-      X-KDE-autostart-phase=2
-    '';
+    "autostart/anomaly-hex-start.desktop" = lib.mkIf (config.programs.hex.enable or false) {
+      text = ''
+        [Desktop Entry]
+        Type=Application
+        Name=Hex
+        Exec=${pkgs.hex}/bin/hex start
+        OnlyShowIn=KDE;
+        NoDisplay=true
+        X-KDE-autostart-phase=2
+      '';
+    };
   };
 }

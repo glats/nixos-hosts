@@ -44,7 +44,7 @@ in
     installModel = lib.mkDefault true;
   };
 
-  systemd.user.services.hex-model.Service.ExecStart = lib.mkIf (
-    cfg.enable && cfg.installModel && cfg.model != null
-  ) (lib.mkForce (lib.getExe installModel));
+  systemd.user.services = lib.mkIf (cfg.enable && cfg.installModel && cfg.model != null) {
+    hex-model.Service.ExecStart = lib.mkForce (lib.getExe installModel);
+  };
 }
