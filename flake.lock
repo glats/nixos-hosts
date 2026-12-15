@@ -530,6 +530,30 @@
         "type": "github"
       }
     },
+    "hex": {
+      "inputs": {
+        "home-manager": [
+          "home-manager"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796956193,
+        "narHash": "sha256-Je5OBRafjyVQspQtQP07CatAWJEPwJsgupR/o8SeZ/E=",
+        "owner": "anomalyco",
+        "repo": "hex",
+        "rev": "48df8ee66f84a9aff86f8dfecb386b3daf4fd06c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "anomalyco",
+        "ref": "v3.8.1",
+        "repo": "hex",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -1811,6 +1835,7 @@
         "engram-src": "engram-src",
         "gentle-ai-src": "gentle-ai-src",
         "ghostty": "ghostty",
+        "hex": "hex",
         "home-manager": "home-manager_2",
         "homebrew-brew": "homebrew-brew",
         "hyprdynamicmonitors": "hyprdynamicmonitors",

@@ -201,6 +201,8 @@
   wayland.windowManager.hyprland.settings.bind = [
     "SUPER CTRL, D, exec, wayvncctl output-cycle"
     "SUPER CTRL, R, exec, pkill -USR2 Hyprland"
+    ", F8, global, anomaly.hex:dictation"
+    "SUPER SHIFT, V, global, anomaly.hex:paste-last"
   ];
 
   wayland.windowManager.hyprland.settings."$browser" =

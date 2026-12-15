@@ -71,6 +71,7 @@ let
   linuxPackages = commonPackages linuxPkgs // {
     antigravity-shield = linuxPkgs.callPackage ../pkgs/antigravity-shield { };
     openfang = linuxPkgs.callPackage ../pkgs/openfang { };
+    hex = linuxPkgs.callPackage ../pkgs/hex { hex-src = inputs.hex; };
     mcp-supermercados-cl = linuxPkgs.callPackage ../pkgs/mcp-supermercados-cl { };
     thinkfan-ui = linuxPkgs.callPackage ../pkgs/thinkfan-ui {
       inherit (inputs) thinkfan-ui-src;

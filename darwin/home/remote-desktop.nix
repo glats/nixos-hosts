@@ -107,7 +107,7 @@ let
             snprintf(wArg, sizeof(wArg), "/w:%d", winW);
             snprintf(hArg, sizeof(hArg), "/h:%d", winH);
             snprintf(monitorArg, sizeof(monitorArg), "/monitors:%d", monitor);
-            const char *args[20];
+            const char *args[24];
             int n = 0;
             args[n++] = rdpbin;
             args[n++] = "/v:${host}";
@@ -127,6 +127,7 @@ let
             }
             args[n++] = "/network:auto";
             args[n++] = "/sound:sys:mac";
+            args[n++] = "/microphone:sys:mac";
             args[n++] = "/clipboard";
             args[n++] = "/drive:mac-public,${config.home.homeDirectory}/Public";
             args[n++] = "-wallpaper";
@@ -236,6 +237,8 @@ let
           <string>GenericNetworkIcon.icns</string>
           <key>NSLocalNetworkUsageDescription</key>
           <string>Remote desktop needs local network access to connect to your machines.</string>
+          <key>NSMicrophoneUsageDescription</key>
+          <string>Remote desktop forwards your microphone into the remote session for voice dictation and calls.</string>
         </dict>
         </plist>
         EOF

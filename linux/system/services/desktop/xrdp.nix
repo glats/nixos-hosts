@@ -28,6 +28,14 @@ in
   };
 
   config = lib.mkIf config.services.xrdp-custom.enable {
+    security.rtkit.enable = lib.mkDefault true;
+    services.pulseaudio.enable = lib.mkDefault false;
+    services.pipewire = {
+      enable = lib.mkDefault true;
+      alsa.enable = lib.mkDefault true;
+      pulse.enable = lib.mkDefault true;
+    };
+
     services.xserver = {
       enable = true;
       updateDbusEnvironment = true;

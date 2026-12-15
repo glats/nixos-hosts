@@ -12,6 +12,12 @@ baseModules
   ./wallpaper.nix
 
   { home.opencode.activeProviderName = "personal"; }
-  { home.ghostty.xrdp-optimized = true; }
+  {
+    home.ghostty.xrdp-optimized = true;
+    programs.hex.settings = {
+      microphone = null;
+      release_microphone_while_idle = true;
+    };
+  }
   { home.omp.enable = true; }
 ]

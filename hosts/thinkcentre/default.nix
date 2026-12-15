@@ -59,6 +59,14 @@
 
   my.desktop.suite = null;
   my.gaming.enable = true;
+  security.rtkit.enable = true;
+  services.pulseaudio.enable = false;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    pulse.enable = true;
+  };
+  hardware.graphics.enable = true;
   services.displayManager.sddm.enable = false;
   services.xserver.displayManager.lightdm.enable = false;
   services.xrdp = {

@@ -37,6 +37,8 @@ while true; do
 
   echo "===== Cleaning up after MATE session =====" >> "$LOG_FILE"
 
+  @systemd@/bin/systemctl --user stop graphical-session.target 2>/dev/null || true
+
   SYSTEM_PID_FILE="$HOME/.local/state/xrdp-system-pids-$DISPLAY"
 
   is_excluded() {

@@ -46,6 +46,7 @@ in
     herdr
     antigravity-cli
     openfang
+    hex
     mcp-supermercados-cl
     claude-code
     ;
