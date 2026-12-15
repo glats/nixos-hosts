@@ -174,6 +174,8 @@
 
   services.home-link.enable = true;
 
+  services.xrdp-custom.disableGlamor = true;
+
   services.ssh-relay = {
     enable = true;
     restrictionsFile = "/var/lib/ssh-relay/restrictions.yaml";

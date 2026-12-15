@@ -6,6 +6,13 @@
 }:
 
 let
+  cfg = config.services.xrdp-custom;
+
+  xorgConfNoGlamor = pkgs.runCommand "xorgxrdp-no-glamor.conf" { } ''
+    cp ${pkgs.xrdp.xorgxrdp}/etc/X11/xrdp/xorg.conf $out
+    sed -i 's|"/dev/dri/renderD128"|"/dev/dri/renderDxxx"|' $out
+  '';
+
   xrdpMateSession =
     pkgs.runCommand "xrdp-mate-session"
       {
@@ -24,6 +31,11 @@ in
   options.services.xrdp-custom = {
     enable = lib.mkEnableOption "XRDP remote desktop with MATE session" // {
       default = true;
+    };
+    disableGlamor = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Disable glamor/EGL in xorgxrdp by pointing DRMDevice to a nonexistent render node, falling back to software rendering. Works around a black framebuffer on hybrid-GPU hosts where logind denies the DRM devices.";
     };
   };
 
@@ -58,6 +70,9 @@ in
         sed -i \
           -e '/^\[ChansrvLogging\]/,/^\[/s/^LogLevel=.*/LogLevel=DEBUG/' \
           $out/sesman.ini
+        ${lib.optionalString cfg.disableGlamor ''
+          sed -i 's|param=.*/etc/X11/xrdp/xorg.conf|param=${xorgConfNoGlamor}|' $out/sesman.ini
+        ''}
       '';
     };
 
