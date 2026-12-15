@@ -43,6 +43,13 @@ let
       enabled = true;
     };
 
+    teams = {
+      type = "remote";
+      url = "http://127.0.0.1:40615/mcp";
+      enabled = true;
+      headers.Authorization = "Bearer {env:RUSTY_TEAMS_MCP_TOKEN}";
+    };
+
     mcp-xlsx = {
       type = "local";
       command = [

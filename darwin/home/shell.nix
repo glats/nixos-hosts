@@ -54,6 +54,10 @@
         eval "$("$MISE_BIN" activate zsh)"
       fi
 
+      if [ -s "$HOME/.config/rusty-teams/mcp-token" ]; then
+        export RUSTY_TEAMS_MCP_TOKEN="$(cat "$HOME/.config/rusty-teams/mcp-token")"
+      fi
+
       COLIMA_SOCKET="$HOME/.colima/default/docker.sock"
       if [ -S "$COLIMA_SOCKET" ]; then
         export DOCKER_HOST="unix://$COLIMA_SOCKET"
