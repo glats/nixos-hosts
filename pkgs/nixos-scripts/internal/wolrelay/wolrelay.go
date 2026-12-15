@@ -153,7 +153,7 @@ func (r *Relay) OnPacket(src, msg string, now time.Time) string {
 	defer r.mu.Unlock()
 	if r.cancel != nil {
 		r.cancel()
-		close(r.pending)
+		r.closePending()
 	}
 	id, _, _ := ParseARM(msg)
 	done := make(chan struct{})
@@ -172,7 +172,6 @@ func (r *Relay) Wait() {
 }
 
 func (r *Relay) wake(done chan struct{}, id string, at time.Time) {
-	defer close(done)
 	packet := MagicPacket(r.Config.MAC)
 	for i := 0; i < Burst; i++ {
 		if i > 0 {
@@ -184,6 +183,16 @@ func (r *Relay) wake(done chan struct{}, id string, at time.Time) {
 	r.remember(id, at.Unix())
 	if r.pending == done {
 		r.pendingID = ""
+		r.closePending()
 	}
 	r.mu.Unlock()
+}
+
+func (r *Relay) closePending() {
+	if r.pending == nil {
+		return
+	}
+	close(r.pending)
+	r.pending = nil
+	r.cancel = nil
 }
