@@ -157,7 +157,6 @@ let
       "openrouter/openrouter/free:medium"
     ];
     advisor = chain "anthropic/claude-sonnet-5-5:medium" [
-      "openai-codex/gpt-6.3-astra:medium"
       "openai-codex/gpt-6.2-sol:medium"
       "ollama-cloud/deepseek-v4-pro:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
@@ -217,7 +216,6 @@ let
       "openrouter/openrouter/free:medium"
     ];
     "anthropic/*" = [
-      "openai-codex/gpt-6.3-astra:medium"
       "openai-codex/gpt-6.2-sol:medium"
       "ollama-cloud/deepseek-v4-pro:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
@@ -335,7 +333,6 @@ let
     ];
     "agx/*" = [
       "anthropic/claude-sonnet-5-5:medium"
-      "openai-codex/gpt-6.3-astra:medium"
       "openai-codex/gpt-6.2-sol:medium"
       "ollama-cloud/deepseek-v4-pro:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
