@@ -7,6 +7,8 @@ baseModules
 ++ [
   ../../../darwin/home/opencode/provider.nix
   {
+    sops.secrets."opencode/rusty_teams_mcp_token".mode = "0400";
+
     home.omp = {
       enable = true;
       profile = "work";

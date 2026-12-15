@@ -533,7 +533,10 @@ in
           "nixos"
           "context7"
           "engram"
-        ];
+        ]
+        ++ lib.optional (
+          enabledMcps ? teams && config.sops.secrets ? "opencode/rusty_teams_mcp_token"
+        ) "teams";
         plan = {
           autosave = true;
           autosaveDir = ".omp/plans";
