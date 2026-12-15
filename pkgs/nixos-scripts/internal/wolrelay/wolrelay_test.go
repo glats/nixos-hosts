@@ -225,3 +225,27 @@ func TestAReplacedWakeIsNotReportedAsSent(t *testing.T) {
 		t.Fatalf("replaced wake: %q", got)
 	}
 }
+
+func TestRelayHandlesSubsequentARMAfterCompletedWake(t *testing.T) {
+	r, n := newRelay(t)
+	reply := r.OnPacket("172.16.0.5", "ARM b1 300", now)
+	if !strings.HasPrefix(reply, "ACK b1 ") {
+		t.Fatalf("first ARM: %q", reply)
+	}
+	n.scheduled[0]()
+	if got := r.OnPacket("172.16.0.5", "STATUS b1", now); !strings.HasPrefix(got, "SENT b1 ") {
+		t.Fatalf("first wake: %q", got)
+	}
+	// Second ARM after the first wake completed must not panic
+	reply = r.OnPacket("172.16.0.5", "ARM b2 300", now)
+	if !strings.HasPrefix(reply, "ACK b2 ") {
+		t.Fatalf("second ARM: %q", reply)
+	}
+	if len(n.scheduled) != 2 {
+		t.Fatalf("scheduled %d, want 2", len(n.scheduled))
+	}
+	n.scheduled[1]()
+	if got := r.OnPacket("172.16.0.5", "STATUS b2", now); !strings.HasPrefix(got, "SENT b2 ") {
+		t.Fatalf("second wake: %q", got)
+	}
+}
