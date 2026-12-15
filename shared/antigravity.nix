@@ -163,15 +163,21 @@ let
   enabledMcps = lib.filterAttrs (_name: mcp: mcp.enabled or false) allMcps;
   withoutEnvPlaceholders = lib.filterAttrs (_name: value: !(lib.hasInfix "{env:" (toString value)));
   stitchEnabled = config.home.ai-assets.stitchMcp.enable;
-  resolveStitchKey =
+  teamsSecret = "opencode/rusty_teams_mcp_token";
+  teamsTokenEnabled = config.sops.secrets ? ${teamsSecret};
+  renderMcpConfig = stitchEnabled || teamsTokenEnabled;
+  headerPlaceholders =
+    lib.optionalAttrs stitchEnabled {
+      "{env:STITCH_API_KEY}" = config.sops.placeholder."opencode/stitch_api_key";
+    }
+    // lib.optionalAttrs teamsTokenEnabled {
+      "{env:RUSTY_TEAMS_MCP_TOKEN}" = config.sops.placeholder.${teamsSecret};
+    };
+  resolveHeader =
     value:
-    if stitchEnabled then
-      builtins.replaceStrings
-        [ "{env:STITCH_API_KEY}" ]
-        [ config.sops.placeholder."opencode/stitch_api_key" ]
-        (toString value)
-    else
-      toString value;
+    builtins.replaceStrings (builtins.attrNames headerPlaceholders)
+      (builtins.attrValues headerPlaceholders)
+      (toString value);
 
   antigravityMcpServers = lib.mapAttrs (
     _name: mcp:
@@ -182,15 +188,10 @@ let
       }
       // lib.optionalAttrs (mcp ? environment) { env = mcp.environment; }
     else
-      {
-        serverUrl = mcp.url;
-      }
-      //
-        lib.optionalAttrs
-          (withoutEnvPlaceholders (lib.mapAttrs (_: resolveStitchKey) (mcp.headers or { })) != { })
-          {
-            headers = withoutEnvPlaceholders (lib.mapAttrs (_: resolveStitchKey) mcp.headers);
-          }
+      let
+        headers = withoutEnvPlaceholders (lib.mapAttrs (_: resolveHeader) (mcp.headers or { }));
+      in
+      { serverUrl = mcp.url; } // lib.optionalAttrs (headers != { }) { inherit headers; }
   ) enabledMcps;
   browserMcpServer = {
     command = "${cfg.browserMcp.package}/bin/mcp-server-browsermcp";
@@ -453,12 +454,12 @@ in
         '';
       };
     }
-    // lib.optionalAttrs (!stitchEnabled) {
+    // lib.optionalAttrs (!renderMcpConfig) {
       ".gemini/config/mcp_config.json".text = mcpConfigJson;
     }
     // agentFiles;
 
-    sops.templates."antigravity-mcp-config.json" = lib.mkIf stitchEnabled {
+    sops.templates."antigravity-mcp-config.json" = lib.mkIf renderMcpConfig {
       path = "${config.home.homeDirectory}/.gemini/config/mcp_config.json";
       mode = "0400";
       content = mcpConfigJson;

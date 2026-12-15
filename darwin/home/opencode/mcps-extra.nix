@@ -53,6 +53,7 @@ let
       type = "remote";
       url = "http://127.0.0.1:40615/mcp";
       enabled = true;
+      oauth = false;
       headers.Authorization = "Bearer {env:RUSTY_TEAMS_MCP_TOKEN}";
     };
 
