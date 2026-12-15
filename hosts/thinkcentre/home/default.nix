@@ -12,6 +12,7 @@ baseModules
   {
     home.opencode.activeProviderName = "personal";
     home.ghostty.xrdp-optimized = true;
+    home.xrdp.superPaste.enable = true;
     home.omp.enable = true;
     programs.hex.enable = false;
     programs.hex.settings = {

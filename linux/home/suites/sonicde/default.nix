@@ -40,10 +40,15 @@ in
       "Module-device_automounter".autoload = false;
       "Module-gtkconfig".autoload = false;
     };
-    kglobalshortcutsrc.services = {
-      "org.kde.krunner.desktop"._launch = "Ctrl+Space";
-      "org.kde.spectacle.desktop"._launch = "Print";
-      "org.flameshot.Flameshot.desktop".Capture = null;
+    kglobalshortcutsrc = {
+      plasmashell = lib.mkIf (config.home.xrdp.superPaste.enable or false) {
+        "show-on-mouse-pos" = "none,Meta+V,Show Clipboard Items at Mouse Position";
+      };
+      services = {
+        "org.kde.krunner.desktop"._launch = "Ctrl+Space";
+        "org.kde.spectacle.desktop"._launch = "Print";
+        "org.flameshot.Flameshot.desktop".Capture = null;
+      };
     };
   };
 
