@@ -67,6 +67,26 @@ in
     pathsToLink = [ "/Applications" ];
   };
 
+  # Home-link tunnel configuration for bypassing Netskope on aiplatform.googleapis.com
+  # Mode "full" routes ALL traffic through tunnel except directDomains/Cidrs/ProcessNames
+  # aiplatform.googleapis.com will go through tunnel → rog → internet (bypassing Netskope)
+  link = {
+    mode = "full";
+    # Keep aiplatform.googleapis.com OUT of directDomains so it routes through tunnel
+    directDomains = [
+      "company.internal"
+      "management.falabella.cl"
+    ];
+    # Add process names that must go direct (e.g., Netskope agent itself if needed)
+    directProcessNames = [ ];
+    # Add CIDRs that must go direct (corporate subnets, etc.)
+    directCidrs = [
+      "10.0.0.0/8"
+      "172.16.0.0/12"
+      "192.168.0.0/16"
+    ];
+  };
+
   services.wsdd.enable = true;
   services.ssh-relay.enable = true;
   services.sunshine = {

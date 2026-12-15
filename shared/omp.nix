@@ -47,20 +47,77 @@ let
 
   declarativeConfig = pkgs.writeText "omp-declarative.yml" (builtins.toJSON cfg.settings);
 
+  # Runtime check if home-link tunnel (sing-box) is active
+  # Returns 0 if tunnel is up, 1 if down
+  tunnelCheckScript = pkgs.writeShellScript "omp-tunnel-check" ''
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Check if sing-box daemon is running via launchctl
+    if launchctl list org.nixos.sing-box 2>/dev/null | grep -q '"PID" = [0-9]'; then
+      # Additional check: verify the TUN interface is up
+      if ifconfig utun* 2>/dev/null | grep -q "inet 172\.19\.0\."; then
+        exit 0
+      fi
+    fi
+    exit 1
+  '';
+
   launchOverlay = ''
-    declarative_config="$HOME/.omp/declarative.yml"
-    if [ ! -e "$declarative_config" ]; then
-      declarative_config="${declarativeConfig}"
-    fi
-    local_config="$HOME/.omp/local.yml"
-    if [ ! -e "$local_config" ]; then
-      mkdir -p "$(dirname "$local_config")"
-      echo "# Mutable hot overrides for omp; outranks the declarative overlay." > "$local_config"
-    fi
-    export PI_CONFIG_FILES="''${PI_CONFIG_FILES-$declarative_config:$local_config}"
-    if [ -z "''${NODE_EXTRA_CA_CERTS-}" ] && [ -r "''${NIX_SSL_CERT_FILE-}" ]; then
-      export NODE_EXTRA_CA_CERTS="$NIX_SSL_CERT_FILE"
-    fi
+        declarative_config="$HOME/.omp/declarative.yml"
+        if [ ! -e "$declarative_config" ]; then
+          declarative_config="${declarativeConfig}"
+        fi
+        local_config="$HOME/.omp/local.yml"
+        if [ ! -e "$local_config" ]; then
+          mkdir -p "$(dirname "$local_config")"
+          echo "# Mutable hot overrides for omp; outranks the declarative overlay." > "$local_config"
+        fi
+        export PI_CONFIG_FILES="''${PI_CONFIG_FILES-$declarative_config:$local_config}"
+        if [ -z "''${NODE_EXTRA_CA_CERTS-}" ] && [ -r "''${NIX_SSL_CERT_FILE-}" ]; then
+          export NODE_EXTRA_CA_CERTS="$NIX_SSL_CERT_FILE"
+        fi
+
+        # Dynamic google-vertex models based on tunnel status
+        # If tunnel (home-link/sing-box) is up, generate models.yml with google-vertex
+        # If tunnel is down, generate models.yml WITHOUT google-vertex
+        if ${tunnelCheckScript}/bin/omp-tunnel-check; then
+          echo "omp: home-link tunnel is UP - enabling google-vertex models" >&2
+          cat > "$HOME/.omp/agent/models.yml" <<'YAML'
+    providers:
+      google-vertex:
+        baseUrl: "https://$${GOOGLE_CLOUD_LOCATION:-global}-aiplatform.googleapis.com/v1beta1/projects/$${GOOGLE_CLOUD_PROJECT}/locations/$${GOOGLE_CLOUD_LOCATION:-global}/publishers/google/models"
+        api: "google-vertex"
+        auth: "gcp"
+        models:
+          - id: "gemini-4-neon"
+            name: "Gemini 4 Neon (via Vertex AI)"
+            reasoning: true
+            input: ["text", "image"]
+            cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0}
+            contextWindow: 1048576
+            maxTokens: 65536
+          - id: "gemini-4-hydrogen"
+            name: "Gemini 4 Hydrogen (via Vertex AI)"
+            reasoning: true
+            input: ["text", "image"]
+            cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0}
+            contextWindow: 1048576
+            maxTokens: 65536
+          - id: "gemini-4-carbon"
+            name: "Gemini 4 Carbon (via Vertex AI)"
+            reasoning: true
+            input: ["text", "image"]
+            cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0}
+            contextWindow: 1048576
+            maxTokens: 65536
+    YAML
+        else
+          echo "omp: home-link tunnel is DOWN - google-vertex models disabled" >&2
+          # Create empty models.yml (or just don't create it - omp will use declarative)
+          cat > "$HOME/.omp/agent/models.yml" <<'YAML'
+    providers: {}
+    YAML
+        fi
   '';
 
   secretLaunch = lib.mapAttrsToList (
