@@ -21,6 +21,7 @@ _: {
     ];
     taps = [
       "Gentleman-Programming/tap"
+      "anomalyco/tap"
     ];
     casks = [
       "microsoft-edge"
@@ -48,6 +49,7 @@ _: {
       "bruno"
       "openlogi"
       "sloth"
+      "anomalyco/tap/hex"
     ];
   };
 }

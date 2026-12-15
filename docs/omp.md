@@ -13,25 +13,29 @@ module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `sam
 - `~/.omp/agent/mcp.json`: enabled `home.ai-assets` MCP servers (`{env:X}` rewritten to `${X}`) plus the pinned `browsermcp` server (`home.omp.browserMcp`).
 - Skills: nothing to deploy; `omp` discovers `~/.agents/skills` natively (the `agents` provider).
 - Model roles and fallback chains (`home.omp.settings`), including provider-wide chains
-  (`ollama-cloud/*`, `anthropic/*`, `openai-codex/*`, `nvidia/*`, `mistral/*`, `google/*`, `openrouter/*`) so an
-  exhausted provider hops to another one. In the `personal` profile (`rog`, `t14`, `thinkcentre`, `samsung`),
+  (`ollama-cloud/*`, `anthropic/*`, `openai-codex/*`, `nvidia/*`, `mistral/*`, `google/*`, `openrouter/*`,
+  `opencode-zen/*`) so an exhausted provider hops to another one. In both `personal` and `work`,
+  `opencode-zen/deepseek-v4.1-flash-free:medium` (`opencode-zen/mimo-v2.6-flash-free:medium` on `smol` and
+  `nvidia/minimaxai/minimax-m3.1-flash`) sits strictly last in every chain as a last-resort emergency fallback. In the `personal` profile (`rog`, `t14`, `thinkcentre`, `samsung`),
   depth/efficacy roles stay on paid tiers first (`plan` on Anthropic Opus `:high` falling back to
   `openai-codex/gpt-6.3-astra` and `gpt-6.2-sol`, `advisor` on Sonnet off by
   default via `/advisor`, `default` on OpenAI Codex `gpt-6.2-sol`) and fall back through Ollama Cloud
   (`deepseek-v4-pro` on depth roles), curated
-  NVIDIA NIM models (`nemotron-3-ultra-550b-a55b`, `kimi-k3.1-pro`, `minimax-m3.1-flash`), and verified free-tier
+  NVIDIA NIM models (`nemotron-3-ultra-550b-a55b`, `stepfun-ai/step-5-preview`,
+  `minimax-m3.1-flash`), and verified free-tier
   models (`mistral/mistral-large-4`, `mistral/devstral-medium-latest`, `mistral/labs-devstral-small-2512`,
   `google/gemini-3-flash-preview`, `google/gemini-3.1-flash-lite`, `openrouter/openrouter/free`). Workforce roles
-  split by rewrite risk: `task` (`nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium`) escalates directly to
-  `ollama-cloud/deepseek-v4.1-flash`, `openai-codex/gpt-6.2-sol`, and `anthropic/claude-sonnet-5-5` via both the
-  `task` chain and `"nvidia/*"` before falling back to emergency free tiers, while `smol`
+  split by rewrite risk: `task` (`nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium`) falls through
+  `step-5-preview` (via its exact-model key `"nvidia/nvidia/nemotron-3-ultra-550b-a55b"`)
+  before escalating to `ollama-cloud/deepseek-v4.1-flash`, `openai-codex/gpt-6.2-sol`, and `anthropic/claude-sonnet-5-5`
+  via both the `task` chain and `"nvidia/*"` before falling back to emergency free tiers, while `smol`
   (`nvidia/minimaxai/minimax-m3.1-flash`) stays free-first through its exact-model key
   `"nvidia/minimaxai/minimax-m3.1-flash"` (which outranks `"nvidia/*"`) before falling back to
-  `ollama-cloud/deepseek-v4.1-flash`, `openai-codex/gpt-6-luna`, and `anthropic/claude-haiku-5-5`. `nvidia/moonshotai/kimi-k3.1-pro` is
-  placed behind `nvidia/nvidia/nemotron-3-ultra-550b-a55b` and `mistral/mistral-large-4` due to observed 429/503
-  instability on NVIDIA NIM. In the `work` profile (`macm5`), depth roles (`plan`, `advisor`, `default`) keep
+  `ollama-cloud/deepseek-v4.1-flash`, `openai-codex/gpt-6-luna`, and `anthropic/claude-haiku-5-5`.
+  `nvidia/moonshotai/kimi-k3.1-pro` was removed due to repeated >35 s NIM free-queue timeouts and 429/503
+  instability. In the `work` profile (`macm5`), depth roles (`plan`, `advisor`, `default`) keep
   Anthropic and GitHub Copilot first, while workforce roles start on NVIDIA NIM (`task` on
-  `nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium` escalating via `"nvidia/*"` to Copilot and Anthropic;
+  `nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium` escalating via its exact-model key and `"nvidia/*"` to Copilot and Anthropic;
   `smol` on `nvidia/minimaxai/minimax-m3.1-flash` via its exact-model key escalating to `nemotron`, Copilot
   Haiku and Anthropic Haiku before training-enabled free tiers), with `openai-codex` and `ollama-cloud`
   disabled. Every role has
@@ -43,14 +47,16 @@ module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `sam
   `<project>/.omp/plans/` (`plan.autosave = true`, `plan.autosaveDir = ".omp/plans"`) while keeping the
   in-session copy, and `programs.git.ignores` adds `.omp/plans/` globally so autosaved plans do not clutter
   `git status`.
-  `defaultThinkingLevel` is `medium` for every role; only `plan` on Opus overrides it with `:high`, and plan
-  fallbacks run at the default. The bundled `task` agent (vibe's `good` worker) ships `thinkingLevel: auto`,
-  which ignores `defaultThinkingLevel` and classifies up to `high`/`xhigh`; vibe tiers always select that
-  bundled definition, so a user `agents/task.md` override does not reach them. The `task` role therefore
-  carries an explicit `:medium` suffix on its primary and every fallback selector, which outranks the
-  agent's `auto` in the executor's precedence (caller effort > `:level` suffix > agent definition). Neither
-  `providers.autoThinkingMaxEffort` (only `xhigh|max`) nor `task.maxEffort` (only clamps the opt-in per-spawn
-  `effort` hint) can clamp `auto` to `medium`.
+  `defaultThinkingLevel` is `medium` and `task.maxEffort` is `medium` for every role. `default`, `advisor`,
+  `smol` (`:low` on `antigravity-shield`), and all provider wildcard fallback chains carry explicit `:medium`
+  suffixes so provider-level fallbacks (which outrank the `task` role chain) cannot hand control back to the
+  bundled `task` agent's `thinkingLevel: auto` and escalate to `high`. Explicit `:high` depth fallbacks are
+  scoped strictly to `plan` and exact-model keys (`"agx/gemini-4-neon-xhigh"` and `"anthropic/claude-opus-5-5"`).
+  The bundled `task` agent (vibe's `good` worker) ships `thinkingLevel: auto`, which ignores
+  `defaultThinkingLevel` and classifies up to `high`/`xhigh`; vibe tiers always select that bundled definition,
+  so a user `agents/task.md` override does not reach them. Explicit `:level` suffixes outrank the agent's `auto`
+  in the executor's precedence (caller effort > `:level` suffix > agent definition), and `task.maxEffort = "medium"`
+  caps per-spawn effort hints and inherited levels.
 - Commands `~/.omp/agent/commands/kickoff.md` (title to v1 slice via `ask`), `deliver.md` (checks and review
   before any `omp commit`) and `agy-plan.md` (read-only Google AI Pro planning turn via direct
   `agy --mode plan -p`), from `shared/omp/commands/`. The `antigravity-cli` ACP provider in `omp` is intentionally
@@ -67,7 +73,7 @@ module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `sam
 
 The Nix store is read-only, so the wrapper sets `PI_CONFIG_FILES` to two overlays:
 
-1. the declarative overlay from the store (roles and chains above);
+1. `~/.omp/declarative.yml`, a stable symlink managed by Home Manager (falling back to the store derivation when absent), so `nixos-build switch` reloads running `omp` sessions and `__omp_worker_daemon` without restarting them;
 2. `~/.omp/local.yml`, a normal file created on first launch.
 
 Later overlays win and are watched, so editing `~/.omp/local.yml` changes roles or
@@ -92,12 +98,17 @@ Model IDs come from `omp models` in the pilot and live `omp` v19.4.10. A one-tur
 with the monthly limit exhausted returned HTTP 429 and completed on `openai-codex/gpt-6.2-sol` in 34 s.
 Live one-turn `read` tool-call probes also passed on `google/gemini-3-flash-preview`, `google/gemini-3.1-flash-lite`,
 `mistral/mistral-large-4`, `mistral/devstral-medium-latest`, `mistral/labs-devstral-small-2512`,
-`openrouter/openrouter/free`, `openai-codex/gpt-6.3-astra`, `openai-codex/gpt-6-luna`, and
-`nvidia/minimaxai/minimax-m3.1-flash`. On NVIDIA NIM, `nvidia/deepseek-ai/deepseek-v4.1-flash`,
-`nvidia/deepseek-ai/deepseek-v4-pro`, and `nvidia/z-ai/glm-5.3` returned HTTP 410 Gone (EOL) and
-`nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` timed out after >60 s in thinking, so they were omitted. Fallback selectors must be the full `provider/model-id` (the OpenRouter model id is
-`openrouter/free`; the short form triggers an unknown-model warning). `kilo` (`401 INVALID_TOKEN`) and `opencode-zen` (`401 Invalid credential`) failed auth and were
-omitted (`KILO_API_KEY` removed from `secretEnvFiles`).
+`openrouter/openrouter/free`, `openai-codex/gpt-6.3-astra`, `openai-codex/gpt-6-luna`,
+`nvidia/minimaxai/minimax-m3.1-flash`, and `nvidia/stepfun-ai/step-5-preview` (37.6 s, 4.6 s TTFT). On NVIDIA NIM `/v1/models`, `nvidia/deepseek-ai/deepseek-v4.1-flash`,
+`nvidia/deepseek-ai/deepseek-v4-pro`, `nvidia/z-ai/glm-5.3`, and `nvidia/mistralai/mistral-large-4-1t-a52b` (EOL `2026-12-15T09:00:00Z`) returned HTTP 410 Gone;
+`nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` timed out after >60 s in thinking; and
+`nvidia/moonshotai/kimi-k3.1-pro`, `nvidia/z-ai/glm-5.3-flash`, and `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+timed out after >35 s, so they were omitted. Fallback selectors must be the full `provider/model-id` (the OpenRouter model id is
+`openrouter/free`; the short form triggers an unknown-model warning). `kilo` (`401 INVALID_TOKEN`) and
+`opencode-go` (`401 Invalid credential`) failed auth and were omitted (`KILO_API_KEY` removed from
+`secretEnvFiles`). `opencode-zen` free models (`deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free`) require no
+extra key and fail fast in ~1 s with `429 Free usage limit reached` when their tiny shared quota is exhausted,
+so they are kept strictly last in every chain.
 
 ## TUI glitches inside herdr
 

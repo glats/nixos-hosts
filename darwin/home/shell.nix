@@ -1,9 +1,13 @@
 {
+  config,
   pkgs,
   lib,
   primaryUser,
   ...
 }:
+let
+  teamsToken = config.sops.secrets."opencode/rusty_teams_mcp_token" or null;
+in
 {
   home.packages = [
     pkgs.nixos-scripts
@@ -53,6 +57,17 @@
         export PATH="$HOME/.local/share/mise/shims:$PATH"
         eval "$("$MISE_BIN" activate zsh)"
       fi
+
+      ${lib.optionalString (teamsToken != null) (
+        let
+          tokenPath = lib.escapeShellArg teamsToken.path;
+        in
+        ''
+          if [ -r ${tokenPath} ] && [ -s ${tokenPath} ]; then
+            export RUSTY_TEAMS_MCP_TOKEN="$(< ${tokenPath})"
+          fi
+        ''
+      )}
 
       COLIMA_SOCKET="$HOME/.colima/default/docker.sock"
       if [ -S "$COLIMA_SOCKET" ]; then

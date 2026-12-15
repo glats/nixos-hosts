@@ -30,6 +30,7 @@ in
 
     ../../linux/system/desktop/fonts.nix
     ../../linux/system/desktop/i18n.nix
+    ../../linux/system/desktop/kmscon.nix
 
     ../../linux/system/hardware/keyring.nix
 
@@ -47,6 +48,8 @@ in
 
     ../../linux/system/virtualisation/docker.nix
   ];
+
+  services.kmscon.extraConfig = "dpms-timeout=0";
 
   services.wol-relay = {
     enable = true;

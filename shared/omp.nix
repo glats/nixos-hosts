@@ -7,7 +7,9 @@
 
 let
   cfg = config.home.omp;
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
   localConfig = "~/.omp/local.yml";
+  yamlFormat = pkgs.formats.yaml { };
 
   allMcps = config.home.ai-assets.mcps // config.home.ai-assets.extraMcps;
   enabledMcps = lib.filterAttrs (_name: mcp: mcp.enabled or false) allMcps;
@@ -46,12 +48,16 @@ let
   declarativeConfig = pkgs.writeText "omp-declarative.yml" (builtins.toJSON cfg.settings);
 
   launchOverlay = ''
+    declarative_config="$HOME/.omp/declarative.yml"
+    if [ ! -e "$declarative_config" ]; then
+      declarative_config="${declarativeConfig}"
+    fi
     local_config="$HOME/.omp/local.yml"
     if [ ! -e "$local_config" ]; then
       mkdir -p "$(dirname "$local_config")"
       echo "# Mutable hot overrides for omp; outranks the declarative overlay." > "$local_config"
     fi
-    export PI_CONFIG_FILES="''${PI_CONFIG_FILES-${declarativeConfig}:$local_config}"
+    export PI_CONFIG_FILES="''${PI_CONFIG_FILES-$declarative_config:$local_config}"
     if [ -z "''${NODE_EXTRA_CA_CERTS-}" ] && [ -r "''${NIX_SSL_CERT_FILE-}" ]; then
       export NODE_EXTRA_CA_CERTS="$NIX_SSL_CERT_FILE"
     fi
@@ -82,38 +88,41 @@ let
   };
 
   chain = primary: fallbacks: { inherit primary fallbacks; };
-  personalRoles = {
+  basePersonalRoles = {
     plan = chain "anthropic/claude-opus-5-5:high" [
-      "openai-codex/gpt-6.3-astra"
-      "openai-codex/gpt-6.2-sol"
-      "ollama-cloud/deepseek-v4-pro"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/mistral-large-4"
-      "nvidia/moonshotai/kimi-k3.1-pro"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+      "openai-codex/gpt-6.3-astra:high"
+      "openai-codex/gpt-6.2-sol:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
-    advisor = chain "anthropic/claude-sonnet-5-5" [
-      "openai-codex/gpt-6.3-astra"
-      "openai-codex/gpt-6.2-sol"
-      "ollama-cloud/deepseek-v4-pro"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/mistral-large-4"
-      "nvidia/moonshotai/kimi-k3.1-pro"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+    advisor = chain "anthropic/claude-sonnet-5-5:medium" [
+      "openai-codex/gpt-6.2-sol:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
-    default = chain "openai-codex/gpt-6.2-sol" [
-      "anthropic/claude-sonnet-5-5"
-      "ollama-cloud/deepseek-v4-pro"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/mistral-large-4"
-      "mistral/devstral-medium-latest"
-      "nvidia/moonshotai/kimi-k3.1-pro"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+    default = chain "openai-codex/gpt-6.2-sol:medium" [
+      "anthropic/claude-sonnet-5-5:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "mistral/devstral-medium-latest:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     task = chain "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium" [
+      "nvidia/stepfun-ai/step-5-preview:medium"
       "ollama-cloud/deepseek-v4.1-flash:medium"
       "openai-codex/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
@@ -122,190 +131,412 @@ let
       "google/gemini-3-flash-preview:medium"
       "google/gemini-3.1-flash-lite:medium"
       "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
-    smol = chain "nvidia/minimaxai/minimax-m3.1-flash" [
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "google/gemini-3.1-flash-lite"
-      "mistral/labs-devstral-small-2512"
-      "openrouter/openrouter/free"
-      "ollama-cloud/deepseek-v4.1-flash"
-      "openai-codex/gpt-6-luna"
-      "anthropic/claude-haiku-5-5"
+    smol = chain "nvidia/minimaxai/minimax-m3.1-flash:medium" [
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "google/gemini-3.1-flash-lite:medium"
+      "mistral/labs-devstral-small-2512:medium"
+      "openrouter/openrouter/free:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
+      "openai-codex/gpt-6-luna:medium"
+      "anthropic/claude-haiku-5-5:medium"
+      "opencode-zen/mimo-v2.6-flash-free:medium"
     ];
   };
-  personalProviderChains = {
+  basePersonalProviderChains = {
     "ollama-cloud/*" = [
-      "openai-codex/gpt-6.2-sol"
-      "anthropic/claude-sonnet-5-5"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/devstral-medium-latest"
-      "nvidia/moonshotai/kimi-k3.1-pro"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/devstral-medium-latest:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
+    ];
+    "anthropic/claude-opus-5-5" = [
+      "openai-codex/gpt-6.3-astra:high"
+      "openai-codex/gpt-6.2-sol:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "anthropic/*" = [
-      "openai-codex/gpt-6.3-astra"
-      "openai-codex/gpt-6.2-sol"
-      "ollama-cloud/deepseek-v4-pro"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/mistral-large-4"
-      "nvidia/moonshotai/kimi-k3.1-pro"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+      "openai-codex/gpt-6.2-sol:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "openai-codex/*" = [
-      "anthropic/claude-sonnet-5-5"
-      "ollama-cloud/deepseek-v4-pro"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/devstral-medium-latest"
-      "nvidia/moonshotai/kimi-k3.1-pro"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+      "anthropic/claude-sonnet-5-5:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/devstral-medium-latest:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
+    ];
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b" = [
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "mistral/devstral-medium-latest:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "nvidia/minimaxai/minimax-m3.1-flash" = [
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "google/gemini-3.1-flash-lite"
-      "mistral/labs-devstral-small-2512"
-      "openrouter/openrouter/free"
-      "ollama-cloud/deepseek-v4.1-flash"
-      "openai-codex/gpt-6-luna"
-      "anthropic/claude-haiku-5-5"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "google/gemini-3.1-flash-lite:medium"
+      "mistral/labs-devstral-small-2512:medium"
+      "openrouter/openrouter/free:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
+      "openai-codex/gpt-6-luna:medium"
+      "anthropic/claude-haiku-5-5:medium"
+      "opencode-zen/mimo-v2.6-flash-free:medium"
     ];
     "nvidia/*" = [
-      "ollama-cloud/deepseek-v4.1-flash"
-      "openai-codex/gpt-6.2-sol"
-      "anthropic/claude-sonnet-5-5"
-      "mistral/devstral-medium-latest"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "mistral/devstral-medium-latest:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "mistral/*" = [
-      "google/gemini-3-flash-preview"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "openrouter/openrouter/free"
-      "ollama-cloud/deepseek-v4-pro"
-      "openai-codex/gpt-6.2-sol"
-      "anthropic/claude-sonnet-5-5"
+      "google/gemini-3-flash-preview:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "openrouter/openrouter/free:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "google/*" = [
-      "mistral/devstral-medium-latest"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "openrouter/openrouter/free"
-      "ollama-cloud/deepseek-v4-pro"
-      "openai-codex/gpt-6.2-sol"
-      "anthropic/claude-sonnet-5-5"
+      "mistral/devstral-medium-latest:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "openrouter/openrouter/free:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "openrouter/*" = [
-      "mistral/devstral-medium-latest"
-      "google/gemini-3-flash-preview"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "ollama-cloud/deepseek-v4-pro"
-      "openai-codex/gpt-6.2-sol"
-      "anthropic/claude-sonnet-5-5"
+      "mistral/devstral-medium-latest:medium"
+      "google/gemini-3-flash-preview:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
+    "opencode-zen/*" = [
+      "openrouter/openrouter/free:medium"
+      "mistral/devstral-medium-latest:medium"
+      "google/gemini-3-flash-preview:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+    ];
+  };
+
+  personalRoles =
+    if cfg.googleGateways.enable then
+      {
+        plan = chain "agx/gemini-4-neon-xhigh" (
+          [
+            "agx/gemini-4-neon:high"
+            basePersonalRoles.plan.primary
+          ]
+          ++ basePersonalRoles.plan.fallbacks
+        );
+        advisor = chain "agx/gemini-4-neon:medium" (
+          [
+            basePersonalRoles.advisor.primary
+          ]
+          ++ basePersonalRoles.advisor.fallbacks
+        );
+        default = basePersonalRoles.default;
+        task = chain basePersonalRoles.task.primary (
+          [
+            "nvidia/stepfun-ai/step-5-preview:medium"
+            "antigravity-shield/gemini-3-flash:medium"
+          ]
+          ++ builtins.tail basePersonalRoles.task.fallbacks
+        );
+        smol = chain basePersonalRoles.smol.primary (
+          [
+            "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+            "antigravity-shield/gemini-3-flash:low"
+          ]
+          ++ builtins.tail basePersonalRoles.smol.fallbacks
+        );
+      }
+    else
+      basePersonalRoles;
+
+  googleProviderChains = {
+    "antigravity-shield/*" = [
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "mistral/devstral-medium-latest:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
+    ];
+    "agx/gemini-4-neon-xhigh" = [
+      "agx/gemini-4-neon:high"
+      "anthropic/claude-opus-5-5:high"
+      "openai-codex/gpt-6.3-astra:high"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
+    ];
+    "agx/*" = [
+      "anthropic/claude-sonnet-5-5:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "ollama-cloud/deepseek-v4-pro:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
+    ];
+  };
+
+  personalProviderChains =
+    basePersonalProviderChains // lib.optionalAttrs cfg.googleGateways.enable googleProviderChains;
+
+  shieldApiKeyScript = pkgs.writeShellScript "omp-shield-api-key" ''
+    config_file="''${ANTIGRAVITY_SHIELD_DATA_DIR:-$HOME/.antigravity_shield}/gui_config.json"
+    if [ -r "$config_file" ]; then
+      ${pkgs.jq}/bin/jq -r '.proxy.api_key // empty' "$config_file"
+    fi
+  '';
+
+  agxApiKeyScript = pkgs.writeShellScript "omp-agx-api-key" ''
+    config_file="''${AGX_HOME:-''${XDG_CONFIG_HOME:-$HOME/.config}/agx}/gateway_config.json"
+    if [ -r "$config_file" ]; then
+      ${pkgs.jq}/bin/jq -r '(.keys // [] | map(select(.enabled != false and (.key // "") != "")) | .[0].key) // empty' "$config_file"
+    fi
+  '';
+
+  mkGoogleModel = id: name: {
+    inherit id name;
+    reasoning = true;
+    input = [
+      "text"
+      "image"
+    ];
+    cost = {
+      input = 0;
+      output = 0;
+      cacheRead = 0;
+      cacheWrite = 0;
+    };
+    contextWindow = 1048576;
+    maxTokens = 65536;
+  };
+
+  gatewayCompat = {
+    thinkingFormat = "openai";
+    supportsStore = false;
+    supportsDeveloperRole = false;
+    supportsReasoningEffort = true;
+    reasoningContentField = "reasoning_content";
+    maxTokensField = "max_tokens";
+  };
+
+  googleModelsFile = yamlFormat.generate "omp-models.yml" {
+    providers = {
+      antigravity-shield = {
+        baseUrl = "http://127.0.0.1:${toString cfg.googleGateways.shieldPort}/v1";
+        api = "openai-completions";
+        apiKey = "!${shieldApiKeyScript}";
+        auth = "apiKey";
+        compat = gatewayCompat;
+        models = [
+          (mkGoogleModel "gemini-3-flash" "Gemini 3 Flash")
+        ];
+      };
+      agx = {
+        baseUrl = "http://127.0.0.1:${toString cfg.googleGateways.agxPort}/v1";
+        api = "openai-completions";
+        apiKey = "!${agxApiKeyScript}";
+        auth = "apiKey";
+        compat = gatewayCompat;
+        models = [
+          (mkGoogleModel "gemini-4-neon-xhigh" "Gemini 4 Neon XHigh" // { input = [ "text" ]; })
+          (mkGoogleModel "gemini-4-neon" "Gemini 4 Neon" // { input = [ "text" ]; })
+          (mkGoogleModel "gemini-4-hydrogen" "Gemini 4 Hydrogen" // { input = [ "text" ]; })
+        ];
+      };
+    };
   };
 
   workRoles = {
     plan = chain "anthropic/claude-opus-5-5:high" [
-      "github-copilot/claude-sonnet-5.5"
-      "github-copilot/gpt-6.1-sol"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/mistral-large-4"
-      "nvidia/moonshotai/kimi-k3.1-pro"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+      "github-copilot/claude-sonnet-5.5:high"
+      "github-copilot/gpt-6.2-sol:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
-    advisor = chain "github-copilot/gpt-6.1-sol" [
-      "anthropic/claude-sonnet-5-5"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/mistral-large-4"
-      "nvidia/moonshotai/kimi-k3.1-pro"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+    advisor = chain "github-copilot/gpt-6.2-sol:medium" [
+      "anthropic/claude-sonnet-5-5:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
-    default = chain "anthropic/claude-sonnet-5-5" [
-      "github-copilot/claude-sonnet-5.5"
-      "github-copilot/gpt-6.1-sol"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/mistral-large-4"
-      "mistral/devstral-medium-latest"
-      "nvidia/moonshotai/kimi-k3.1-pro"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+    default = chain "anthropic/claude-sonnet-5-5:medium" [
+      "github-copilot/claude-sonnet-5.5:medium"
+      "github-copilot/gpt-6.2-sol:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "mistral/devstral-medium-latest:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     task = chain "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium" [
+      "nvidia/stepfun-ai/step-5-preview:medium"
       "github-copilot/claude-sonnet-5.5:medium"
-      "github-copilot/gpt-6.1-sol:medium"
+      "github-copilot/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
       "nvidia/minimaxai/minimax-m3.1-flash:medium"
       "mistral/devstral-medium-latest:medium"
       "google/gemini-3-flash-preview:medium"
       "google/gemini-3.1-flash-lite:medium"
       "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
-    smol = chain "nvidia/minimaxai/minimax-m3.1-flash" [
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "github-copilot/claude-haiku-5.5"
-      "anthropic/claude-haiku-5-5"
-      "google/gemini-3.1-flash-lite"
-      "mistral/labs-devstral-small-2512"
-      "openrouter/openrouter/free"
+    smol = chain "nvidia/minimaxai/minimax-m3.1-flash:medium" [
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "github-copilot/claude-haiku-5.5:medium"
+      "anthropic/claude-haiku-5-5:medium"
+      "google/gemini-3.1-flash-lite:medium"
+      "mistral/labs-devstral-small-2512:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/mimo-v2.6-flash-free:medium"
     ];
   };
   workProviderChains = {
+    "anthropic/claude-opus-5-5" = [
+      "github-copilot/claude-sonnet-5.5:high"
+      "github-copilot/gpt-6.2-sol:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
+    ];
     "anthropic/*" = [
-      "github-copilot/claude-sonnet-5.5"
-      "github-copilot/gpt-6.1-sol"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/mistral-large-4"
-      "nvidia/moonshotai/kimi-k3.1-pro"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+      "github-copilot/claude-sonnet-5.5:medium"
+      "github-copilot/gpt-6.2-sol:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/mistral-large-4:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "github-copilot/*" = [
-      "anthropic/claude-sonnet-5-5"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "mistral/devstral-medium-latest"
-      "nvidia/moonshotai/kimi-k3.1-pro"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+      "anthropic/claude-sonnet-5-5:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "mistral/devstral-medium-latest:medium"
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
+    ];
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b" = [
+      "nvidia/stepfun-ai/step-5-preview:medium"
+      "github-copilot/claude-sonnet-5.5:medium"
+      "github-copilot/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "mistral/devstral-medium-latest:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "nvidia/minimaxai/minimax-m3.1-flash" = [
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "github-copilot/claude-haiku-5.5"
-      "anthropic/claude-haiku-5-5"
-      "google/gemini-3.1-flash-lite"
-      "mistral/labs-devstral-small-2512"
-      "openrouter/openrouter/free"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "github-copilot/claude-haiku-5.5:medium"
+      "anthropic/claude-haiku-5-5:medium"
+      "google/gemini-3.1-flash-lite:medium"
+      "mistral/labs-devstral-small-2512:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/mimo-v2.6-flash-free:medium"
     ];
     "nvidia/*" = [
-      "github-copilot/claude-sonnet-5.5"
-      "github-copilot/gpt-6.1-sol"
-      "anthropic/claude-sonnet-5-5"
-      "mistral/devstral-medium-latest"
-      "google/gemini-3-flash-preview"
-      "openrouter/openrouter/free"
+      "github-copilot/claude-sonnet-5.5:medium"
+      "github-copilot/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "mistral/devstral-medium-latest:medium"
+      "google/gemini-3-flash-preview:medium"
+      "openrouter/openrouter/free:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "mistral/*" = [
-      "google/gemini-3-flash-preview"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "openrouter/openrouter/free"
-      "github-copilot/gpt-6.1-sol"
-      "anthropic/claude-sonnet-5-5"
+      "google/gemini-3-flash-preview:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "openrouter/openrouter/free:medium"
+      "github-copilot/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "google/*" = [
-      "mistral/devstral-medium-latest"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "openrouter/openrouter/free"
-      "github-copilot/gpt-6.1-sol"
-      "anthropic/claude-sonnet-5-5"
+      "mistral/devstral-medium-latest:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "openrouter/openrouter/free:medium"
+      "github-copilot/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "openrouter/*" = [
-      "mistral/devstral-medium-latest"
-      "google/gemini-3-flash-preview"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
-      "github-copilot/gpt-6.1-sol"
-      "anthropic/claude-sonnet-5-5"
+      "mistral/devstral-medium-latest:medium"
+      "google/gemini-3-flash-preview:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "github-copilot/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
+    ];
+    "opencode-zen/*" = [
+      "openrouter/openrouter/free:medium"
+      "mistral/devstral-medium-latest:medium"
+      "google/gemini-3-flash-preview:medium"
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "github-copilot/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
     ];
   };
 
@@ -313,7 +544,10 @@ let
     personal = {
       roles = personalRoles;
       providerChains = personalProviderChains;
-      disabledProviders = [ "groq" ];
+      disabledProviders = [
+        "groq"
+        "google-vertex"
+      ];
     };
     work = {
       roles = workRoles;
@@ -322,6 +556,7 @@ let
         "groq"
         "openai-codex"
         "ollama-cloud"
+        "google-vertex"
       ];
     };
   };
@@ -372,9 +607,50 @@ in
           autosaveDir = ".omp/plans";
         };
         prewalk = {
-          enabled = false;
-          into = "@smol";
+          enabled = true;
+          from = "@default";
+          into = "@task";
         };
+        task.maxEffort = "medium";
+        skills.manualSkills = [
+          "caveman-compress"
+          "caveman-discover"
+          "caveman-evidence-review"
+          "caveman-help"
+          "caveman-learn"
+          "caveman-manage"
+          "caveman-optimize"
+          "caveman-setup"
+          "caveman-stats"
+          "code-to-design"
+          "design-md"
+          "enhance-prompt"
+          "extract-design-md"
+          "extract-static-html"
+          "frontend-design"
+          "generate-design"
+          "gentle-ai-bench"
+          "gentle-ai-collab-perfect"
+          "impeccable"
+          "manage-design-system"
+          "megacave"
+          "ponytail-debt"
+          "ponytail-gain"
+          "ponytail-help"
+          "rdd-advisory-transport"
+          "rdd-defect-workflow"
+          "react-components"
+          "react-native"
+          "react-vite-dashboard"
+          "remotion"
+          "shadcn-ui"
+          "site-md"
+          "socratic-tutor"
+          "stitch-loop"
+          "taste-design"
+          "ultracave"
+          "upload-to-stitch"
+        ];
         retry = {
           enabled = true;
           maxRetries = 2;
@@ -421,6 +697,44 @@ in
       description = "Environment variable to sops secret name. The wrapper reads the file at launch; absent secrets are skipped.";
     };
 
+    googleGateways = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = cfg.profile == "personal" && isLinux;
+        description = "Enable agx (Gemini 4 for plan/advisor) and Antigravity-Shield (Gemini 3 Flash for task/smol) as primary omp routes with fallback to the existing chains.";
+      };
+      enableServices = lib.mkOption {
+        type = lib.types.bool;
+        default = isLinux;
+        description = "Run Antigravity-Shield and agx gateway as systemd user services on Linux.";
+      };
+      agxBrowser = lib.mkOption {
+        type = lib.types.str;
+        default = "brave";
+        description = "Browser profile source persisted in agx config.json for cookie authentication.";
+      };
+      shieldPort = lib.mkOption {
+        type = lib.types.port;
+        default = 8045;
+        description = "Loopback port for Antigravity-Shield proxy gateway.";
+      };
+      agxPort = lib.mkOption {
+        type = lib.types.port;
+        default = 18080;
+        description = "Loopback port for agx tri-protocol gateway.";
+      };
+      shieldPackage = lib.mkOption {
+        type = lib.types.nullOr lib.types.package;
+        default = if isLinux then pkgs.antigravity-shield else null;
+        description = "Antigravity-Shield package (Linux only).";
+      };
+      agxPackage = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.agx;
+        description = "agx package.";
+      };
+    };
+
     browserMcp = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -437,9 +751,173 @@ in
 
   config = lib.mkIf cfg.enable {
     home.ai-assets.enable = true;
-    home.packages = [ wrapped ];
+    home.packages = [
+      wrapped
+    ]
+    ++ lib.optionals cfg.googleGateways.enable (
+      [ cfg.googleGateways.agxPackage ]
+      ++ lib.optionals (isLinux && cfg.googleGateways.shieldPackage != null) [
+        cfg.googleGateways.shieldPackage
+      ]
+    );
+
+    home.file.".omp/agent/models.yml" = lib.mkIf cfg.googleGateways.enable {
+      source = googleModelsFile;
+    };
+
+    home.activation.configureOmpGoogleGateways = lib.mkIf cfg.googleGateways.enable (
+      config.lib.dag.entryAfter [ "writeBoundary" ] ''
+        run ${pkgs.python3}/bin/python3 - ${
+          lib.escapeShellArg (
+            builtins.toJSON {
+              agx = {
+                auth = {
+                  browser = cfg.googleGateways.agxBrowser;
+                  auto_refresh = true;
+                };
+                gateway = {
+                  host = "127.0.0.1";
+                  port = cfg.googleGateways.agxPort;
+                };
+              };
+              manageShield = isLinux && cfg.googleGateways.shieldPackage != null;
+              shield = {
+                language = "en";
+                auto_launch = false;
+                overlay_notifications_enabled = false;
+                v6_migrated = true;
+                proxy = {
+                  enabled = true;
+                  auto_start = true;
+                  allow_lan_access = false;
+                  auth_mode = "all_except_health";
+                  port = cfg.googleGateways.shieldPort;
+                };
+              };
+            }
+          )
+        } <<'PY'
+        import copy
+        import json
+        import os
+        from pathlib import Path
+        import stat
+        import sys
+        import tempfile
+
+        spec = json.loads(sys.argv[1])
+
+        def ensure_no_symlink(paths):
+            for candidate in paths:
+                if candidate.is_symlink():
+                    raise SystemExit(f"Refusing to manage gateway config through a symbolic link: {candidate}")
+
+        def deep_merge(base, overrides):
+            merged = copy.deepcopy(base)
+            for key, value in overrides.items():
+                if isinstance(value, dict):
+                    existing = merged.get(key)
+                    if existing is None:
+                        existing = {}
+                    if not isinstance(existing, dict):
+                        raise SystemExit(f"Expected JSON object at key '{key}'.")
+                    merged[key] = deep_merge(existing, value)
+                else:
+                    merged[key] = value
+            return merged
+
+        def atomic_write(path, content):
+            with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}-", delete=False) as pending:
+                replacement = Path(pending.name)
+                try:
+                    pending.write(content.encode("utf-8"))
+                    pending.flush()
+                    os.fsync(pending.fileno())
+                    pending.close()
+                    os.chmod(replacement, 0o600)
+                    os.replace(replacement, path)
+                finally:
+                    replacement.unlink(missing_ok=True)
+
+        def sync_json(path, overrides, create_if_missing):
+            ensure_no_symlink((path, path.parent, path.parent.parent))
+            try:
+                st = path.lstat()
+            except FileNotFoundError:
+                if not create_if_missing:
+                    return
+                path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                original_text = None
+                current = {}
+            else:
+                if not stat.S_ISREG(st.st_mode):
+                    raise SystemExit(f"Gateway config must be a regular file: {path}")
+                original_text = path.read_text(encoding="utf-8")
+                current = json.loads(original_text) if original_text.strip() else {}
+                if not isinstance(current, dict):
+                    raise SystemExit(f"Gateway config must be a JSON object: {path}")
+            updated = deep_merge(current, overrides)
+            if original_text is not None and updated == current:
+                return
+            atomic_write(path, json.dumps(updated, indent=2, ensure_ascii=False) + "\n")
+
+        agx_home = os.environ.get("AGX_HOME")
+        if agx_home:
+            agx_dir = Path(agx_home)
+        else:
+            xdg_config = os.environ.get("XDG_CONFIG_HOME")
+            agx_dir = (Path(xdg_config) if xdg_config else Path.home() / ".config") / "agx"
+        sync_json(agx_dir / "config.json", spec["agx"], create_if_missing=True)
+
+        if spec["manageShield"]:
+            shield_dir_env = os.environ.get("ANTIGRAVITY_SHIELD_DATA_DIR")
+            shield_dir = Path(shield_dir_env) if shield_dir_env else Path.home() / ".antigravity_shield"
+            sync_json(shield_dir / "gui_config.json", spec["shield"], create_if_missing=False)
+        PY
+      ''
+    );
+
+    systemd.user.services =
+      lib.mkIf (isLinux && cfg.googleGateways.enable && cfg.googleGateways.enableServices)
+        {
+          antigravity-shield = lib.mkIf (cfg.googleGateways.shieldPackage != null) {
+            Unit = {
+              Description = "Antigravity Shield local AI proxy gateway";
+              After = [ "network-online.target" ];
+            };
+            Service = {
+              Type = "simple";
+              Environment = [
+                "ABV_BIND_LOCAL_ONLY=1"
+                "PORT=${toString cfg.googleGateways.shieldPort}"
+              ];
+              ExecStart = "${cfg.googleGateways.shieldPackage}/bin/antigravity-shield --headless";
+              Restart = "on-failure";
+              RestartSec = "5s";
+            };
+            Install = {
+              WantedBy = [ "default.target" ];
+            };
+          };
+          agx-gateway = {
+            Unit = {
+              Description = "agx Gemini Web Agent local tri-protocol gateway";
+              After = [ "network-online.target" ];
+            };
+            Service = {
+              Type = "simple";
+              ExecStart = "${cfg.googleGateways.agxPackage}/bin/agx gateway start --host 127.0.0.1 --port ${toString cfg.googleGateways.agxPort}";
+              Restart = "on-failure";
+              RestartSec = "5s";
+            };
+            Install = {
+              WantedBy = [ "default.target" ];
+            };
+          };
+        };
     programs.git.ignores = [ ".omp/plans/" ];
 
+    home.file.".omp/declarative.yml".source = declarativeConfig;
     home.file.".omp/agent/AGENTS.md".text = lib.concatMapStringsSep "\n\n" builtins.readFile (
       config.home.ai-assets.ruleSources
       ++ config.home.ai-assets.agentsMdSources
@@ -460,6 +938,7 @@ in
           browsermcp = browserMcpServer;
         };
     };
+    home.file.".omp/agent/extensions/rtk-rewrite.ts".source = ./omp/extensions/rtk-rewrite.ts;
     home.file.".omp/agent/extensions/herdr-omp-agent-state.ts" = lib.mkIf config.home.herdr.enable {
       source = "${config.home.herdr.ompIntegration}/herdr-omp-agent-state.ts";
     };

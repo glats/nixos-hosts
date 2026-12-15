@@ -18,6 +18,7 @@
   config = lib.mkIf config.home.ai-tools.enable {
     home.packages = [
       config.home.ai-tools.gentlePackage
+      pkgs.ast-grep
       pkgs.engram
       pkgs.rtk
       pkgs.poppler-utils

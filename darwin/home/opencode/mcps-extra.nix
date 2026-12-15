@@ -5,6 +5,12 @@
 
 let
   extraMcps = {
+    atlassian = {
+      type = "remote";
+      url = "https://mcp.atlassian.com/v2/mcp";
+      enabled = true;
+    };
+
     drawio = {
       type = "remote";
       url = "https://mcp.draw.io/mcp";
@@ -41,6 +47,14 @@ let
         "--userDataDir=${config.home.homeDirectory}/Library/Application Support/Microsoft Edge"
       ];
       enabled = true;
+    };
+
+    teams = {
+      type = "remote";
+      url = "http://127.0.0.1:${toString config.home.rustyTeams.mcp.port}/mcp";
+      enabled = true;
+      oauth = false;
+      headers.Authorization = "Bearer {env:RUSTY_TEAMS_MCP_TOKEN}";
     };
 
     mcp-xlsx = {
