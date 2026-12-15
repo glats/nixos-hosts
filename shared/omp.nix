@@ -586,11 +586,6 @@ in
         disabledProviders = profile.disabledProviders;
         ask.timeout = 0;
         contextPromotion.enabled = false;
-        mcp.allowedServers = [
-          "nixos"
-          "context7"
-          "engram"
-        ];
         plan = {
           autosave = true;
           autosaveDir = ".omp/plans";

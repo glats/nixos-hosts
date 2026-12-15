@@ -5,6 +5,12 @@
 
 let
   extraMcps = {
+    atlassian = {
+      type = "remote";
+      url = "https://mcp.atlassian.com/v2/mcp";
+      enabled = true;
+    };
+
     drawio = {
       type = "remote";
       url = "https://mcp.draw.io/mcp";
