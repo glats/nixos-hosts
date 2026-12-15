@@ -66,5 +66,12 @@ in
       xset
       zenity
     ];
+
+    systemd.user.targets.xrdp-mate-session = {
+      description = "XRDP MATE graphical session";
+      bindsTo = [ "graphical-session.target" ];
+      wants = [ "graphical-session-pre.target" ];
+      after = [ "graphical-session-pre.target" ];
+    };
   };
 }

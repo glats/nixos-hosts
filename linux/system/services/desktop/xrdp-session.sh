@@ -6,8 +6,6 @@ mkdir -p "$HOME/.local/state"
 SYSTEM_PID_FILE="$HOME/.local/state/xrdp-system-pids-$DISPLAY"
 pgrep -u "$USER" > "$SYSTEM_PID_FILE"
 
-@systemd@/bin/systemctl --user start graphical-session.target 2>/dev/null || true
-
 @xset@/bin/xset s off 2>/dev/null || true
 @xset@/bin/xset -dpms 2>/dev/null || true
 @xset@/bin/xset s noblank 2>/dev/null || true
@@ -23,6 +21,8 @@ while true; do
     echo "display=$DISPLAY"
   } >> "$LOG_FILE"
 
+  @systemd@/bin/systemctl --user start xrdp-mate-session.target 2>/dev/null || true
+
   (
     exec >> "$LOG_FILE" 2>&1
     set -x
@@ -37,7 +37,7 @@ while true; do
 
   echo "===== Cleaning up after MATE session =====" >> "$LOG_FILE"
 
-  @systemd@/bin/systemctl --user stop graphical-session.target 2>/dev/null || true
+  @systemd@/bin/systemctl --user stop xrdp-mate-session.target 2>/dev/null || true
 
   SYSTEM_PID_FILE="$HOME/.local/state/xrdp-system-pids-$DISPLAY"
 

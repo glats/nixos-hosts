@@ -74,5 +74,15 @@ in
       NoDisplay=true
       X-KDE-autostart-phase=2
     '';
+
+    "autostart/anomaly-hex-start.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Hex
+      Exec=${pkgs.hex}/bin/hex start
+      OnlyShowIn=KDE;
+      NoDisplay=true
+      X-KDE-autostart-phase=2
+    '';
   };
 }
