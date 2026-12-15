@@ -51,7 +51,7 @@ let
 
     teams = {
       type = "remote";
-      url = "http://127.0.0.1:40615/mcp";
+      url = "http://127.0.0.1:${toString config.home.rustyTeams.mcp.port}/mcp";
       enabled = true;
       oauth = false;
       headers.Authorization = "Bearer {env:RUSTY_TEAMS_MCP_TOKEN}";

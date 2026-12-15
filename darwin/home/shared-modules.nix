@@ -19,6 +19,7 @@
 
   ./remote-desktop.nix
   ./edge-home-app.nix
+  ./rusty-teams.nix
   ../../shared/shell-aliases.nix
   ../../shared/leaf.nix
   ../../shared/leaf-theme.nix
