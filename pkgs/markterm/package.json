@@ -1,0 +1,11 @@
+{
+  "name": "markterm-runtime",
+  "version": "0.9.0",
+  "private": true,
+  "dependencies": {
+    "markterm": "0.9.0"
+  },
+  "overrides": {
+    "playwright": "1.66.0"
+  }
+}
