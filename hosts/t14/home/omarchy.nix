@@ -198,9 +198,41 @@
     style.name = "adwaita-dark";
   };
 
+  programs.hex = {
+    settings = {
+      "labs.terminal_paste_shortcut" = true;
+      terminal_paste_hotkey = "f7";
+    };
+    package = lib.mkForce (
+      pkgs.hex.override {
+        wtype = pkgs.writeShellScriptBin "wtype" ''
+          realWtype=${lib.getExe pkgs.wtype}
+          hyprctl=${config.wayland.windowManager.hyprland.package}/bin/hyprctl
+          jq=${lib.getExe pkgs.jq}
+          set -euo pipefail
+          if [[ $# -eq 100 && "''${*:93:8}" == '-M ctrl -k v -m ctrl -p VoidSymbol' ]]; then
+            args=("$@")
+            for ((i=0; i<46; i++)); do
+              printf -v key 'U%04X' "$((0x2460+i))"
+              if [[ "''${args[2*i]}" != -p || "''${args[2*i+1]}" != "$key" ]]; then
+                exec "$realWtype" "$@"
+              fi
+            done
+            if focused_class=$("$hyprctl" -j activewindow 2>/dev/null | "$jq" -r '.class // empty' 2>/dev/null) && [[ "$focused_class" == "com.mitchellh.ghostty" ]]; then
+              exec "$realWtype" "''${@:1:92}" -M ctrl -M shift -k v -m shift -m ctrl -p VoidSymbol
+            fi
+            exec "$realWtype" "''${@:1:56}" -P Control_L -M ctrl "''${@:59:34}" -k v -p Control_L -m ctrl -p VoidSymbol
+          fi
+          exec "$realWtype" "$@"
+        '';
+      }
+    );
+  };
+
   wayland.windowManager.hyprland.settings.bind = [
     "SUPER CTRL, D, exec, wayvncctl output-cycle"
     "SUPER CTRL, R, exec, pkill -USR2 Hyprland"
+    ", F7, global, anomaly.hex:terminal-paste"
     ", F8, global, anomaly.hex:dictation"
     "SUPER SHIFT, V, global, anomaly.hex:paste-last"
   ];

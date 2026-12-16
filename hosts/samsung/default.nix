@@ -51,6 +51,8 @@ in
 
   services.kmscon.extraConfig = "dpms-timeout=0";
 
+  services.xrdp-custom.disableGlamor = true;
+
   services.wol-relay = {
     enable = true;
     allow = "172.16.0.5";
