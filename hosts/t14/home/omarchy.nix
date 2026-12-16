@@ -198,9 +198,15 @@
     style.name = "adwaita-dark";
   };
 
+  programs.hex.settings = {
+    "labs.terminal_paste_shortcut" = true;
+    terminal_paste_hotkey = "f7";
+  };
+
   wayland.windowManager.hyprland.settings.bind = [
     "SUPER CTRL, D, exec, wayvncctl output-cycle"
     "SUPER CTRL, R, exec, pkill -USR2 Hyprland"
+    ", F7, global, anomaly.hex:terminal-paste"
     ", F8, global, anomaly.hex:dictation"
     "SUPER SHIFT, V, global, anomaly.hex:paste-last"
   ];
