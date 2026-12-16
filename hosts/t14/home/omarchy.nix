@@ -207,7 +207,9 @@
       pkgs.hex.override {
         wtype = pkgs.writeShellScriptBin "wtype" ''
           realWtype=${lib.getExe pkgs.wtype}
-          set -eu
+          hyprctl=${config.wayland.windowManager.hyprland.package}/bin/hyprctl
+          jq=${lib.getExe pkgs.jq}
+          set -euo pipefail
           if [[ $# -eq 100 && "''${*:93:8}" == '-M ctrl -k v -m ctrl -p VoidSymbol' ]]; then
             args=("$@")
             for ((i=0; i<46; i++)); do
@@ -216,6 +218,9 @@
                 exec "$realWtype" "$@"
               fi
             done
+            if focused_class=$("$hyprctl" -j activewindow 2>/dev/null | "$jq" -r '.class // empty' 2>/dev/null) && [[ "$focused_class" == "com.mitchellh.ghostty" ]]; then
+              exec "$realWtype" "''${@:1:92}" -M ctrl -M shift -k v -m shift -m ctrl -p VoidSymbol
+            fi
             exec "$realWtype" "''${@:1:56}" -P Control_L -M ctrl "''${@:59:34}" -k v -p Control_L -m ctrl -p VoidSymbol
           fi
           exec "$realWtype" "$@"
