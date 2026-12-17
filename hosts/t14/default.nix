@@ -132,7 +132,8 @@
         wrapProgram $out/bin/teams-for-linux \
           --unset NIXOS_OZONE_WL \
           --add-flags "--ozone-platform=x11" \
-          --add-flags "--password-store=gnome-libsecret"
+          --add-flags "--password-store=gnome-libsecret" \
+          --run 'if command -v pactl >/dev/null 2>&1; then for _ in $(seq 1 30); do sink=$(pactl get-default-sink 2>/dev/null || true); source=$(pactl get-default-source 2>/dev/null || true); if [ -n "$sink" ] && [ "$sink" != "@DEFAULT_SINK@" ] && [ -n "$source" ] && [ "$source" != "@DEFAULT_SOURCE@" ]; then break; fi; sleep 1; done; fi'
       '';
     })
 

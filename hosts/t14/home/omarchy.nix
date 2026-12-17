@@ -268,6 +268,7 @@
   );
 
   xdg.configFile."teams-for-linux/config.json".text = builtins.toJSON {
+    closeAppOnCross = true;
     disableGpu = false;
     electronCLIFlags = [
       [

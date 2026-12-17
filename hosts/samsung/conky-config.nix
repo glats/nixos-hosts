@@ -6,6 +6,6 @@ _:
     networkInterface = "wlp1s0";
     additionalInterfaces = [ ];
     mountPoints = [ "/boot" ];
-    background = "black";
+    background = "transparent";
   };
 }

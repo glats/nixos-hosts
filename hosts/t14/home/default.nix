@@ -12,6 +12,7 @@ in
 builtins.filter (m: !builtins.elem m excluded) base
 ++ [
   ./omarchy.nix
+  ./portal-globalshortcuts.nix
   ../../../linux/home/remote-desktop.nix
   { home.opencode.activeProviderName = "personal"; }
   { home.workProfile.enable = false; }
