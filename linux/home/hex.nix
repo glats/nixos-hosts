@@ -25,6 +25,11 @@ let
       exec ${lib.getExe cfg.package} model install ${lib.escapeShellArg cfg.model}
     '';
   };
+  applyLowercase = import ../../shared/hex-lowercase.nix {
+    inherit pkgs;
+    hex = lib.getExe cfg.package;
+    settingsPath = "${config.xdg.dataHome}/hex/settings.json";
+  };
 in
 {
   imports = [
@@ -47,4 +52,10 @@ in
   systemd.user.services = lib.mkIf (cfg.enable && cfg.installModel && cfg.model != null) {
     hex-model.Service.ExecStart = lib.mkForce (lib.getExe installModel);
   };
+
+  home.activation.hexLowercase = lib.mkIf cfg.enable (
+    lib.hm.dag.entryAfter [ "writeBoundary" "hexSettings" ] ''
+      run ${lib.getExe applyLowercase}
+    ''
+  );
 }

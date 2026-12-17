@@ -25,4 +25,24 @@ baseModules
         "${snes9xCore}/lib/retroarch/cores/snes9x_libretro.dylib";
     }
   )
+  (
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      applyLowercase = import ../../../shared/hex-lowercase.nix {
+        inherit pkgs;
+        hex = "/Applications/Hex.app/Contents/MacOS/hex";
+        settingsPath = "${config.home.homeDirectory}/Library/Application Support/hex/settings.json";
+      };
+    in
+    {
+      home.activation.hexLowercase = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        run ${lib.getExe applyLowercase}
+      '';
+    }
+  )
 ]
