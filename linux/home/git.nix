@@ -8,6 +8,22 @@
 let
   identities = import ../../shared/git-identity.nix;
   workEnabled = config.home.workProfile.enable;
+  writeSigningIdentity = identities.mkSigningIdentity {
+    gpgProgram = "${pkgs.gnupg}/bin/gpg";
+    guardProgram = "${pkgs.coreutils}/bin/false";
+    entries = [
+      {
+        scope = "personal";
+        fingerprint = config.sops.secrets."github/personal_gpg_fingerprint".path;
+      }
+    ]
+    ++ lib.optionals workEnabled [
+      {
+        scope = "work";
+        fingerprint = config.sops.secrets."github/work_gpg_fingerprint".path;
+      }
+    ];
+  };
 in
 {
   programs.git = {
@@ -84,23 +100,21 @@ in
         "${config.sops.secrets."identities/work_name".path}" \
         "${config.sops.secrets."identities/work_email".path}"
     ''}
-    ${identities.mkSigningIdentity {
-      gpgProgram = "${pkgs.gnupg}/bin/gpg";
-      guardProgram = "${pkgs.coreutils}/bin/false";
-      entries = [
-        {
-          scope = "personal";
-          fingerprint = config.sops.secrets."github/personal_gpg_fingerprint".path;
-        }
-      ]
-      ++ lib.optionals workEnabled [
-        {
-          scope = "work";
-          fingerprint = config.sops.secrets."github/work_gpg_fingerprint".path;
-        }
-      ];
-    }}
+    ${writeSigningIdentity}
   '';
+
+  systemd.user.services.git-signing-identity = {
+    Unit = {
+      Description = "Write git signing identity from sops secrets";
+      After = [ "sops-nix.service" ];
+      Wants = [ "sops-nix.service" ];
+    };
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.writeShellScript "git-signing-identity" writeSigningIdentity}";
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
 
   home.file.".config/git/hooks/commit-msg" = {
     executable = true;
