@@ -21,5 +21,8 @@ baseModules
       release_microphone_while_idle = true;
     };
   }
-  { home.omp.enable = true; }
+  {
+    home.omp.enable = true;
+    home.omp.environment.PI_NO_DESKTOP_NOTIFY = "0";
+  }
 ]

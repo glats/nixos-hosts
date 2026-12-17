@@ -609,6 +609,7 @@ in
         advisor.enabled = false;
         disabledProviders = profile.disabledProviders;
         ask.timeout = 0;
+        completion.notify = "on";
         contextPromotion.enabled = false;
         plan = {
           autosave = true;
