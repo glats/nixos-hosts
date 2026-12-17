@@ -104,6 +104,7 @@ in
         {
           title = refreshTitle;
           hidden = true;
+          acls = [ "scheduler" ];
           execOnStartup = true;
           timeout = 15;
           execOnCron = [ "* * * * *" ];

@@ -23,6 +23,17 @@
           };
           addToEveryAction = true;
         }
+        {
+          name = "scheduler";
+          matchUsernames = [
+            "cron"
+            "startup"
+          ];
+          permissions = {
+            view = true;
+            exec = true;
+          };
+        }
       ];
     };
   };
