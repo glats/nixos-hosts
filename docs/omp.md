@@ -7,7 +7,7 @@ module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `sam
 `profile = "personal"`, while `macm5` sets `profile = "work"`.
 
 [Interactive model routing diagram for `rog`](diagrams/omp-model-routing.html) — primary models and
-ordered fallbacks by role, with Ollama Cloud and NVIDIA highlighted. This is a snapshot of the
+ordered fallbacks by role, with Ollama Cloud, NVIDIA and AGX highlighted. This is a snapshot of the
 configured routing, not a live availability check.
 
 ## What is declarative
