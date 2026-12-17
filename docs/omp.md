@@ -14,9 +14,8 @@ module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `sam
 - Skills: nothing to deploy; `omp` discovers `~/.agents/skills` natively (the `agents` provider).
 - Model roles and fallback chains (`home.omp.settings`), including provider-wide chains
   (`ollama-cloud/*`, `anthropic/*`, `openai-codex/*`, `nvidia/*`, `mistral/*`, `google/*`, `openrouter/*`,
-  `opencode-zen/*`) so an exhausted provider hops to another one. In both `personal` and `work`,
-  `opencode-zen/deepseek-v4.1-flash-free:medium` (`opencode-zen/mimo-v2.6-flash-free:medium` on `smol` and
-  `nvidia/minimaxai/minimax-m3.1-flash`) sits strictly last in every chain as a last-resort emergency fallback. In the `personal` profile (`rog`, `t14`, `thinkcentre`, `samsung`),
+  `opencode-zen/*`) so an exhausted provider hops to another one.
+  In the `personal` profile (`rog`, `t14`, `thinkcentre`, `samsung`),
   depth/efficacy roles stay on paid tiers first (`plan` on Anthropic Opus `:high` falling back to
   `openai-codex/gpt-6.3-astra` and `gpt-6.2-sol`, `advisor` on Sonnet off by
   default via `/advisor`, `default` on OpenAI Codex `gpt-6.2-sol`) and fall back through Ollama Cloud
@@ -106,9 +105,8 @@ Live one-turn `read` tool-call probes also passed on `google/gemini-3-flash-prev
 timed out after >35 s, so they were omitted. Fallback selectors must be the full `provider/model-id` (the OpenRouter model id is
 `openrouter/free`; the short form triggers an unknown-model warning). `kilo` (`401 INVALID_TOKEN`) and
 `opencode-go` (`401 Invalid credential`) failed auth and were omitted (`KILO_API_KEY` removed from
-`secretEnvFiles`). `opencode-zen` free models (`deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free`) require no
-extra key and fail fast in ~1 s with `429 Free usage limit reached` when their tiny shared quota is exhausted,
-so they are kept strictly last in every chain.
+`secretEnvFiles`). OpenCode Zen free models are not fallback targets in OMP. In a matched test,
+`deepseek-v4.1-flash-free` responded in OpenCode but returned `429 FreeUsageLimitError` in OMP.
 
 ### Free hosted providers evaluated and not adopted
 
