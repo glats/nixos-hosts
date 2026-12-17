@@ -258,7 +258,6 @@ let
       {
         plan = chain "agx/gemini-4-neon-xhigh" (
           [
-            "agx/gemini-4-neon:high"
             basePersonalRoles.plan.primary
           ]
           ++ basePersonalRoles.plan.fallbacks
@@ -301,7 +300,6 @@ let
       "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     "agx/gemini-4-neon-xhigh" = [
-      "agx/gemini-4-neon:high"
       "anthropic/claude-opus-5-5:high"
       "openai-codex/gpt-6.3-astra:high"
       "openai-codex/gpt-6.2-sol:medium"
