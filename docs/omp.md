@@ -60,6 +60,12 @@ configured routing, not a live availability check.
   so a user `agents/task.md` override does not reach them. Explicit `:level` suffixes outrank the agent's `auto`
   in the executor's precedence (caller effort > `:level` suffix > agent definition), and `task.maxEffort = "medium"`
   caps per-spawn effort hints and inherited levels.
+  Stalled providers fail over instead of hanging: `providers.streamFirstEventTimeoutSeconds` and
+  `providers.streamIdleTimeoutSeconds` are both `60` (global to `omp`, not per provider or role) and
+  `retry.maxRetries = 1`, so a model that sends no first event or goes silent for 60 s is retried once and then walks
+  its fallback chain. A provider that keeps trickling events never trips the idle watchdog. In the `personal` profile
+  with `googleGateways.enable`, `agx/gemini-4-hydrogen` is fallback `#1` of `task` (`:medium`) and `smol` (`:low`)
+  behind the NVIDIA primary; `plan`, `advisor` and `default` are unchanged, and `work` has no `agx`.
 - Commands `~/.omp/agent/commands/kickoff.md` (title to v1 slice via `ask`), `deliver.md` (checks and review
   before any `omp commit`) and `agy-plan.md` (read-only Google AI Pro planning turn via direct
   `agy --mode plan -p`), from `shared/omp/commands/`. The `antigravity-cli` ACP provider in `omp` is intentionally

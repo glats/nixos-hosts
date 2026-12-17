@@ -256,6 +256,7 @@ let
         default = basePersonalRoles.default;
         task = chain basePersonalRoles.task.primary (
           [
+            "agx/gemini-4-hydrogen:medium"
             "nvidia/stepfun-ai/step-5-preview:medium"
             "antigravity-shield/gemini-3-flash:medium"
           ]
@@ -263,6 +264,7 @@ let
         );
         smol = chain basePersonalRoles.smol.primary (
           [
+            "agx/gemini-4-hydrogen:low"
             "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
             "antigravity-shield/gemini-3-flash:low"
           ]
@@ -618,9 +620,13 @@ in
           "ultracave"
           "upload-to-stitch"
         ];
+        providers = {
+          streamFirstEventTimeoutSeconds = 60;
+          streamIdleTimeoutSeconds = 60;
+        };
         retry = {
           enabled = true;
-          maxRetries = 2;
+          maxRetries = 1;
           maxDelayMs = 5000;
           modelFallback = true;
           fallbackOn = "any";
