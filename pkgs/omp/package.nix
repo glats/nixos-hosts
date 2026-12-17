@@ -6,16 +6,16 @@
   versionCheckHook,
 }:
 let
-  version = "19.6.1";
+  version = "19.7.1";
 
   sources = {
     x86_64-linux = {
       name = "omp-linux-x64";
-      hash = "sha256-zhhM7VrzhILSC+euXavoCA7xdeMMG+/nzWZniHvSVaM=";
+      hash = "sha256-EImvJwNh3b0pnhoHINxcQozyN1KcyZGvlo6zyD+TDx0=";
     };
     aarch64-darwin = {
       name = "omp-darwin-arm64";
-      hash = "sha256-PCmFellP1eu8VlIMqV5tPubyJlczs9VXcG5/GeBHoZA=";
+      hash = "sha256-dvNN3Ejv5OEaIJpk+rXugedOcwf+M5HaBpRjf6nX1Qc=";
     };
   };
 

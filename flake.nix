@@ -66,7 +66,7 @@
     };
 
     gentle-ai-src = {
-      url = "github:Gentleman-Programming/gentle-ai/00e3c72bbac1aa7ae4b71432d24f772b2fb80a69";
+      url = "github:Gentleman-Programming/gentle-ai/5b2a0b6a2a614788e875034392298de133b995b3";
       flake = false;
     };
 
@@ -105,7 +105,7 @@
     };
 
     engram-src = {
-      url = "github:Gentleman-Programming/engram/c6ba9e3c0e98ffa0d5591481d8670a575e7b70b0";
+      url = "github:Gentleman-Programming/engram/f575a0bbf96fb61a01fa94e8f59642d67cdc544c";
       flake = false;
     };
 

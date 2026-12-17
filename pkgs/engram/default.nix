@@ -13,7 +13,7 @@
 
   subPackages = [ "cmd/engram" ];
 
-  vendorHash = "sha256-hkwwuqar4ngDUWM2XctkiVm8TpfQWnUws/sDxDyvQxU=";
+  vendorHash = "sha256-7A9V3N9QNd/YXLKqhS4Mx6NrRu2d26B/IPVJHx9snK4=";
 
   doCheck = false;
 

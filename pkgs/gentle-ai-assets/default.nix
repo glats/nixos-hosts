@@ -14,7 +14,7 @@ let
 in
 stdenvNoCC.mkDerivation {
   pname = "gentle-ai-assets";
-  version = "5.3.0";
+  version = "5.3.1";
 
   src = gentle-ai-src;
 
