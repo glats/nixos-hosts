@@ -138,7 +138,7 @@
 
   nixpkgs.config = {
     allowUnfree = true;
-    permittedInsecurePackages = [ ];
+    permittedInsecurePackages = [ "cloud-hypervisor-53.1" ];
     allowUnfreePackages = [ "joypixels" ];
     joypixels.acceptLicense = true;
   };
