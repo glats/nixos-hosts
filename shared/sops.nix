@@ -30,6 +30,9 @@ in
       sops.secrets."opencode/groq_api_key" = {
         mode = "0400";
       };
+      sops.secrets."opencode/zai_api_key" = {
+        mode = "0400";
+      };
       sops.secrets."link_grabber/telegram_token" = {
         mode = "0400";
       };
