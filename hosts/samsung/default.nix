@@ -49,7 +49,7 @@ in
     ../../linux/system/virtualisation/docker.nix
   ];
 
-  services.kmscon.extraConfig = "dpms-timeout=0";
+  services.kmscon.extraConfig = "dpms-timeout=300";
 
   services.xrdp-custom.disableGlamor = true;
 
