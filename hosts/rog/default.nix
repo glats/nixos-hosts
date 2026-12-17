@@ -69,6 +69,7 @@
     ../../linux/system/services/web/wetty.nix
     ../../linux/system/services/web/cobalt.nix
     ../../linux/system/services/web/droppy.nix
+    ../../linux/system/services/web/olivetin.nix
 
     ../../linux/system/services/network/wireguard.nix
     ../../linux/system/services/network/home-link.nix
@@ -85,6 +86,7 @@
     ../../linux/system/virtualisation/docker.nix
 
     ./systemd-timeouts.nix
+    ./on-demand-services.nix
   ];
 
   boot-settings = {

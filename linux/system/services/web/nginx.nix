@@ -98,7 +98,11 @@ let
   '';
 
   mkAutheliaVhost =
-    { port, domain }:
+    {
+      port,
+      domain,
+      extraLocConfig ? "",
+    }:
     let
       locExtra = ''
         auth_request /internal/authelia/authz;
@@ -109,7 +113,8 @@ let
         proxy_send_timeout 90s;
         proxy_read_timeout 90s;
         error_page 401 = @auth_redirect;
-      '';
+      ''
+      + extraLocConfig;
     in
     {
       useACMEHost = "glats.org";
@@ -606,6 +611,17 @@ in
               proxy_set_header X-Forwarded-For $remote_addr;
             '';
           };
+
+      "ctl.${domain}" = mkAutheliaVhost {
+        port = 9024;
+        domain = "ctl.${domain}";
+        extraLocConfig = ''
+          auth_request_set $authelia_user $upstream_http_remote_user;
+          auth_request_set $authelia_groups $upstream_http_remote_groups;
+          proxy_set_header X-Username $authelia_user;
+          proxy_set_header X-Usergroup $authelia_groups;
+        '';
+      };
 
       "auth.${domain}" = {
         useACMEHost = "glats.org";

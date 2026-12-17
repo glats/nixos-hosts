@@ -136,10 +136,6 @@ in
           Restart = "always";
           RestartSec = "5s";
         };
-
-        Install = {
-          WantedBy = [ "default.target" ];
-        };
       };
     })
   ];
