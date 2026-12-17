@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   systemctl = "${config.systemd.package}/bin/systemctl";
@@ -38,57 +43,101 @@ let
     (userEntry "OpenFang" [ "openfang" ])
   ];
 
-  unitArgs = entry: map (unit: "${unit}.service") entry.units;
+  entityFile = "/run/olivetin/entities/services.json";
 
-  actionsFor = entry: [
+  ctlLine = entry: lib.concatStringsSep " " entry.ctl;
+
+  unitLine = entry: lib.concatStringsSep " " (map (unit: "${unit}.service") entry.units);
+
+  entityLine = entry: ''
+    state=$(${ctlLine entry} is-active ${builtins.head entry.units}.service || true)
+    jq -nc --arg title ${lib.escapeShellArg entry.title} \
+      --arg units ${lib.escapeShellArg (unitLine entry)} \
+      --arg ctl ${lib.escapeShellArg (ctlLine entry)} \
+      --arg state "$state" \
+      '{title: $title, units: $units, ctl: $ctl, state: (if $state == "active" then "🟢 Running" elif $state == "activating" then "🟡 Starting" elif $state == "failed" then "🔴 Failed" else "⚪ Stopped" end)}'
+  '';
+
+  refreshCommand = ''
     {
-      title = "Start ${entry.title}";
-      exec = entry.ctl ++ [ "start" ] ++ unitArgs entry;
-      timeout = 300;
-    }
-    {
-      title = "Stop ${entry.title}";
-      exec = entry.ctl ++ [ "stop" ] ++ unitArgs entry;
-      timeout = 300;
-    }
-    {
-      title = "Status ${entry.title}";
-      exec =
-        entry.ctl
-        ++ [
-          "show"
-          "--no-pager"
-          "-p"
-          "Id"
-          "-p"
-          "ActiveState"
-          "-p"
-          "SubState"
-          "-p"
-          "MemoryCurrent"
-        ]
-        ++ unitArgs entry;
-    }
-  ];
+    ${lib.concatMapStrings entityLine entries}
+    } > ${entityFile}
+  '';
+
+  refreshTitle = "Refresh service states";
 in
 {
-  systemd.services =
-    lib.genAttrs (lib.concatMap (entry: entry.units) (lib.filter (entry: !entry.user) entries))
-      (_: {
-        wantedBy = lib.mkForce [ ];
-      });
+  systemd.services = {
+    olivetin.preStart = ''
+      mkdir -p ${builtins.dirOf entityFile}
+      : > ${entityFile}
+    '';
+  }
+  // lib.genAttrs (lib.concatMap (entry: entry.units) (lib.filter (entry: !entry.user) entries)) (_: {
+    wantedBy = lib.mkForce [ ];
+  });
 
-  services.olivetin.settings = {
-    actions = lib.concatMap actionsFor entries;
-    dashboards = [
-      {
-        title = "On-demand services";
-        contents = map (entry: {
-          inherit (entry) title;
-          type = "fieldset";
-          contents = map (action: { inherit (action) title; }) (actionsFor entry);
-        }) entries;
-      }
+  services.olivetin = {
+    path = [
+      pkgs.jq
+      config.systemd.package
     ];
+
+    settings = {
+      actions = [
+        {
+          title = "Start {{ svc.title }}";
+          entity = "svc";
+          icon = "&#9654;&#65039;";
+          shell = "{{ svc.ctl }} start {{ svc.units }}";
+          timeout = 300;
+          triggers = [ refreshTitle ];
+        }
+        {
+          title = "Stop {{ svc.title }}";
+          entity = "svc";
+          icon = "&#9209;&#65039;";
+          shell = "{{ svc.ctl }} stop {{ svc.units }}";
+          timeout = 300;
+          triggers = [ refreshTitle ];
+        }
+        {
+          title = refreshTitle;
+          hidden = true;
+          execOnStartup = true;
+          timeout = 15;
+          execOnCron = [ "* * * * *" ];
+          shell = refreshCommand;
+        }
+      ];
+
+      entities = [
+        {
+          name = "svc";
+          file = entityFile;
+        }
+      ];
+
+      dashboards = [
+        {
+          title = "Services";
+          contents = [
+            {
+              title = "{{ svc.title }}";
+              type = "fieldset";
+              entity = "svc";
+              contents = [
+                {
+                  title = "{{ svc.state }}";
+                  type = "display";
+                }
+                { title = "Start {{ svc.title }}"; }
+                { title = "Stop {{ svc.title }}"; }
+              ];
+            }
+          ];
+        }
+      ];
+    };
   };
 }
