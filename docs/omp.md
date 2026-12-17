@@ -6,6 +6,10 @@ SHA-256 pinned, updated by `nix-upgrade`, no source build) next to the existing 
 module lists and enabled on all five hosts: `rog`, `t14`, `thinkcentre` and `samsung` use the default
 `profile = "personal"`, while `macm5` sets `profile = "work"`.
 
+[Interactive model routing diagram for `rog`](diagrams/omp-model-routing.html) — primary models and
+ordered fallbacks by role, with Ollama Cloud and NVIDIA highlighted. This is a snapshot of the
+configured routing, not a live availability check.
+
 ## What is declarative
 
 - `~/.omp/agent/AGENTS.md`: shared rule sources and `agentsMdSources`, plus `shared/rules/omp-delegation.md`.
