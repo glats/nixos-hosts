@@ -104,28 +104,31 @@ Live one-turn `read` tool-call probes also passed on `google/gemini-3-flash-prev
 `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` timed out after >60 s in thinking; and
 `nvidia/moonshotai/kimi-k3.1-pro`, `nvidia/z-ai/glm-5.3-flash`, and `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 timed out after >35 s, so they were omitted. Fallback selectors must be the full `provider/model-id` (the OpenRouter model id is
-`openrouter/free`; the short form triggers an unknown-model warning). `opencode-go` (`401 Invalid credential`)
-failed auth and was omitted. `opencode-zen` free models (`deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free`) require no
+`openrouter/free`; the short form triggers an unknown-model warning). `kilo` (`401 INVALID_TOKEN`) and
+`opencode-go` (`401 Invalid credential`) failed auth and were omitted (`KILO_API_KEY` removed from
+`secretEnvFiles`). `opencode-zen` free models (`deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free`) require no
 extra key and fail fast in ~1 s with `429 Free usage limit reached` when their tiny shared quota is exhausted,
 so they are kept strictly last in every chain.
 
-### Additional free hosted providers (personal profile only)
+### Free hosted providers evaluated and not adopted
 
-`KILO_API_KEY` is exported again with a personal access token (`kilo_pat_…`, Inference scope) that replaces the legacy
-JWT that returned `401 INVALID_TOKEN`. `kilo/kilo-auto/free` passed a full `omp` one-turn `read` probe (14.2 s) and sits
-near the end of the `personal` `task` and `smol` chains, behind the paid tiers, NVIDIA and `openrouter/free`, because its
-free route may log prompts at NVIDIA. It has its own `"kilo/*"` exit chain and is absent from `work`.
-`ZAI_API_KEY`, `GROQ_API_KEY`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are exported to the `omp` wrapper but
-no chain selects them, because live probes with the complete `omp` prompt rejected each:
+None of these is wired into any chain or exported by the `omp` wrapper. Probe a candidate with
+`retry.modelFallback = false` (for example an overlay in `PI_CONFIG_FILES`): `omp` retries a `404` on an unknown model
+through its fallback chain, and a text match on the answer then passes for a model that never ran.
 
-- `zai/glm-4.7-flash` and `zai/glm-4.5-flash` pass a minimal `curl` tool call but ignore the `read` tool in `omp`
-  (they ask for instructions instead); `zai/glm-5.3-flash` returns `1113 Insufficient balance`.
-- `groq` stays in `disabledProviders`: the free plan allows 8000 tokens per minute and the `omp` system prompt plus tool
-  schemas alone request about 23500, so every turn fails with HTTP 413.
-- `cloudflare-workers-ai` lists no models in `omp` v19.6.1 and rejects `cloudflare-workers-ai/@cf/openai/gpt-oss-120b`
+- `kilo`: the gateway lists 12 free models, all with `mayTrainOnYourPrompts`; five are NVIDIA backends already reachable
+  through `nvidia`, and `kilo/scaledown/toolcall:free` and `kilo/scaledown/toolcall-fast:free` timed out at 100 s.
+  Selectors such as `kilo/deepseek/deepseek-v4-flash:free` or `kilo/moonshotai/kimi-k2.6:free` appear in the `omp`
+  catalog but return `404 model does not exist` from the gateway. `kilo/kilo-auto/free` passed a one-turn `read` probe
+  without fallback (2 of 2, 7 to 9 s) but adds no backend beyond NVIDIA and `openrouter/free`.
+- `groq`: the free plan allows 8000 tokens per minute and the `omp` system prompt plus tool schemas alone request about
+  23500, so every turn fails with HTTP 413. It stays in `disabledProviders`.
+- `zai`: `glm-5.3-flash` returns `1113 Insufficient balance`. `glm-4.7-flash` and `glm-4.5-flash` ignored the `read` tool
+  in a one-turn `omp` probe that ran with fallback enabled; that result was not re-run without fallback.
+- `cloudflare-workers-ai`: lists no models in `omp` v19.6.1 and rejects `cloudflare-workers-ai/@cf/openai/gpt-oss-120b`
   as not found, although a direct API call to that model succeeds.
 
-The shell dictation export now uses `GROQ_DICTATION_API_KEY` so `omp` cannot inherit a Groq key from the shell.
+The shell dictation export uses `GROQ_DICTATION_API_KEY` so `omp` cannot inherit a Groq key from the shell.
 
 ## TUI glitches inside herdr
 
