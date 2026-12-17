@@ -131,6 +131,7 @@ let
       "google/gemini-3-flash-preview:medium"
       "google/gemini-3.1-flash-lite:medium"
       "openrouter/openrouter/free:medium"
+      "kilo/kilo-auto/free:medium"
       "opencode-zen/deepseek-v4.1-flash-free:medium"
     ];
     smol = chain "nvidia/minimaxai/minimax-m3.1-flash:medium" [
@@ -141,6 +142,7 @@ let
       "ollama-cloud/deepseek-v4.1-flash:medium"
       "openai-codex/gpt-6-luna:medium"
       "anthropic/claude-haiku-5-5:medium"
+      "kilo/kilo-auto/free:medium"
       "opencode-zen/mimo-v2.6-flash-free:medium"
     ];
   };
@@ -220,6 +222,14 @@ let
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "openrouter/openrouter/free:medium"
       "ollama-cloud/deepseek-v4-pro:medium"
+      "openai-codex/gpt-6.2-sol:medium"
+      "anthropic/claude-sonnet-5-5:medium"
+      "opencode-zen/deepseek-v4.1-flash-free:medium"
+    ];
+    "kilo/*" = [
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
+      "openrouter/openrouter/free:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "openai-codex/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
       "opencode-zen/deepseek-v4.1-flash-free:medium"
@@ -691,6 +701,11 @@ in
         MISTRAL_API_KEY = "opencode/mistral_api_key";
         GEMINI_API_KEY = "opencode/gemini_api_key";
         OPENROUTER_API_KEY = "opencode/openrouter_api_key";
+        ZAI_API_KEY = "opencode/zai_api_key";
+        GROQ_API_KEY = "opencode/groq_api_key";
+        CLOUDFLARE_API_TOKEN = "opencode/cloudflare_api_key";
+        CLOUDFLARE_ACCOUNT_ID = "opencode/cloudflare_account_id";
+        KILO_API_KEY = "opencode/kilo_api_key";
         CONTEXT7_API_KEY = "opencode/context7_api_key";
         STITCH_API_KEY = "opencode/stitch_api_key";
       };
