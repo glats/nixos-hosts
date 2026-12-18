@@ -1,0 +1,24 @@
+--- a/src/video/cocoa/SDL_cocoaevents.m
++++ b/src/video/cocoa/SDL_cocoaevents.m
+@@ -23,6 +23,7 @@
+ #ifdef SDL_VIDEO_DRIVER_COCOA
+ 
+ #include "SDL_cocoavideo.h"
++#include "SDL_cocoaclipboard.h"
+ #include "../../events/SDL_events_c.h"
+ 
+ static SDL_Window *FindSDLWindowForNSWindow(NSWindow *win)
+@@ -597,6 +598,12 @@ int Cocoa_PumpEventsUntilDate(SDL_VideoDevice *_this, NSDate *expiration, bool a
+ 
+     for (;;) {
+         NSEvent *event = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:expiration inMode:NSDefaultRunLoopMode dequeue:YES];
++
++        SDL_CocoaVideoData *videodata = (__bridge SDL_CocoaVideoData *)_this->internal;
++        if (videodata) {
++            Cocoa_CheckClipboardUpdate(videodata);
++        }
++
+         if (event == nil) {
+             return 0;
+         }
+
