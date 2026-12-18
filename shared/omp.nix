@@ -620,6 +620,11 @@ in
           "ultracave"
           "upload-to-stitch"
         ];
+        compaction = {
+          modelThresholds = {
+            "agx/*" = "f140000";
+          };
+        };
         providers = {
           streamFirstEventTimeoutSeconds = 60;
           streamIdleTimeoutSeconds = 60;
