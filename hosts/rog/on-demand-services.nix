@@ -23,7 +23,7 @@ let
     user = true;
   };
 
-  entries = [
+  onDemand = [
     (systemEntry "Jellyfin" [ "docker-jellyfin" ])
     (systemEntry "RomM" [
       "docker-romm"
@@ -33,17 +33,42 @@ let
     (systemEntry "Gonic" [ "gonic" ])
     (systemEntry "code-server" [ "code-server" ])
     (systemEntry "qBittorrent" [ "qbittorrent" ])
-    (systemEntry "Arr stack" [
-      "flaresolverr"
-      "prowlarr"
-      "radarr"
-      "sonarr"
-      "bazarr"
-    ])
+    (systemEntry "Prowlarr" [ "prowlarr" ])
+    (systemEntry "Radarr" [ "radarr" ])
+    (systemEntry "Sonarr" [ "sonarr" ])
+    (systemEntry "Bazarr" [ "bazarr" ])
+    (systemEntry "FlareSolverr" [ "flaresolverr" ])
     (userEntry "OpenFang" [ "openfang" ])
   ];
 
+  managed = onDemand ++ [
+    (systemEntry "Cobalt" [ "docker-cobalt" ])
+    (systemEntry "Dozzle" [ "docker-dozzle" ])
+    (systemEntry "Droppy" [ "docker-droppy" ])
+    (systemEntry "Guacamole" [
+      "docker-guacamole"
+      "docker-guacamoled"
+      "docker-guacamoledb"
+    ])
+    (systemEntry "Jellyseerr" [ "docker-jellyseerr" ])
+    (systemEntry "Ollama" [ "ollama" ])
+    (systemEntry "ROMHarbor" [
+      "romharbor"
+      "romharbor-worker"
+    ])
+    (systemEntry "WeTTY" [ "docker-wetty" ])
+  ];
+
+  infrastructure = [
+    (systemEntry "Authelia" [ "docker-authelia" ])
+    (systemEntry "Home Link" [ "sing-box" ])
+    (systemEntry "nginx" [ "nginx" ])
+    (systemEntry "OliveTin" [ "olivetin" ])
+    (systemEntry "SSH Relay" [ "ssh-relay" ])
+  ];
+
   entityFile = "/run/olivetin/entities/services.json";
+  infrastructureFile = "/run/olivetin/entities/infrastructure.json";
 
   ctlLine = entry: lib.concatStringsSep " " entry.ctl;
 
@@ -60,8 +85,11 @@ let
 
   refreshCommand = ''
     {
-    ${lib.concatMapStrings entityLine entries}
+    ${lib.concatMapStrings entityLine managed}
     } > ${entityFile}
+    {
+    ${lib.concatMapStrings entityLine infrastructure}
+    } > ${infrastructureFile}
   '';
 
   refreshTitle = "Refresh service states";
@@ -71,11 +99,14 @@ in
     olivetin.preStart = ''
       mkdir -p ${builtins.dirOf entityFile}
       : > ${entityFile}
+      : > ${infrastructureFile}
     '';
   }
-  // lib.genAttrs (lib.concatMap (entry: entry.units) (lib.filter (entry: !entry.user) entries)) (_: {
-    wantedBy = lib.mkForce [ ];
-  });
+  //
+    lib.genAttrs (lib.concatMap (entry: entry.units) (lib.filter (entry: !entry.user) onDemand))
+      (_: {
+        wantedBy = lib.mkForce [ ];
+      });
 
   services.olivetin = {
     path = [
@@ -117,6 +148,10 @@ in
           name = "svc";
           file = entityFile;
         }
+        {
+          name = "infra";
+          file = infrastructureFile;
+        }
       ];
 
       dashboards = [
@@ -134,6 +169,22 @@ in
                 }
                 { title = "Start {{ svc.title }}"; }
                 { title = "Stop {{ svc.title }}"; }
+              ];
+            }
+          ];
+        }
+        {
+          title = "Infrastructure";
+          contents = [
+            {
+              title = "{{ infra.title }}";
+              type = "fieldset";
+              entity = "infra";
+              contents = [
+                {
+                  title = "{{ infra.state }}";
+                  type = "display";
+                }
               ];
             }
           ];
