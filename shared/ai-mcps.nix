@@ -34,7 +34,7 @@ let
         "github:utensils/mcp-nixos/v3.1.1"
         "--"
       ];
-      enabled = true;
+      enabled = false;
     };
 
     gopls = {
