@@ -8,9 +8,9 @@
 
   systemd.settings.Manager.DefaultTimeoutStopSec = lib.mkDefault "20s";
 
-  services.journald.extraConfig = ''
-    Storage=persistent
-    SystemMaxUse=500M
-    MaxRetentionSec=2week
-  '';
+  services.journald.settings.Journal = {
+    Storage = "persistent";
+    SystemMaxUse = "500M";
+    MaxRetentionSec = "2week";
+  };
 }

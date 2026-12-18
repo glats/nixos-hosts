@@ -49,7 +49,7 @@ in
     ../../linux/system/virtualisation/docker.nix
   ];
 
-  services.kmscon.extraConfig = "dpms-timeout=300";
+  services.kmscon.config.dpms-timeout = 300;
 
   services.xrdp-custom.disableGlamor = true;
 
@@ -79,7 +79,6 @@ in
 
   boot-settings.enable = true;
   boot.kernelPackages = pkgs.linuxPackages_latest;
-  boot.initrd.systemd.enable = true;
   boot.kernelParams = [
     "acpi_backlight=video"
     "i915.enable_guc=3"

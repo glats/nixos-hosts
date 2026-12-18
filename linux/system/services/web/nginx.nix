@@ -187,14 +187,12 @@ in
     certs."glats.org" = {
       domain = "glats.org";
       extraDomainNames = [ "*.glats.org" ];
-      dnsPropagationCheck = true;
       group = "nginx";
     };
 
     certs.${maquiDomain} = {
       domain = maquiDomain;
       extraDomainNames = [ "*.${maquiDomain}" ];
-      dnsPropagationCheck = true;
       group = "nginx";
     };
   };
