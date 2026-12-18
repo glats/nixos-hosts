@@ -54,7 +54,8 @@ configured routing, not a live availability check.
   `smol` (`:low` on `antigravity-shield`), and all provider wildcard fallback chains carry explicit `:medium`
   suffixes so provider-level fallbacks (which outrank the `task` role chain) cannot hand control back to the
   bundled `task` agent's `thinkingLevel: auto` and escalate to `high`. Explicit `:high` depth fallbacks are
-  scoped strictly to `plan` and exact-model keys (`"agx/gemini-4-neon-xhigh"` and `"anthropic/claude-opus-5-5"`).
+  scoped to `plan` and the exact-model key `"anthropic/claude-opus-5-5"`. Neon uses
+  `:high` in `plan` and `:medium` in `advisor`, with fallbacks selected by role.
   The bundled `task` agent (vibe's `good` worker) ships `thinkingLevel: auto`, which ignores
   `defaultThinkingLevel` and classifies up to `high`/`xhigh`; vibe tiers always select that bundled definition,
   so a user `agents/task.md` override does not reach them. Explicit `:level` suffixes outrank the agent's `auto`

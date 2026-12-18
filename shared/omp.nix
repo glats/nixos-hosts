@@ -241,7 +241,7 @@ let
   personalRoles =
     if cfg.googleGateways.enable then
       {
-        plan = chain "agx/gemini-4-neon-xhigh" (
+        plan = chain "agx/gemini-4-neon:high" (
           [
             basePersonalRoles.plan.primary
           ]
@@ -285,18 +285,7 @@ let
       "google/gemini-3-flash-preview:medium"
       "openrouter/openrouter/free:medium"
     ];
-    "agx/gemini-4-neon-xhigh" = [
-      "anthropic/claude-opus-5-5:high"
-      "openai-codex/gpt-6.3-astra:high"
-      "openai-codex/gpt-6.2-sol:medium"
-      "anthropic/claude-sonnet-5-5:medium"
-      "ollama-cloud/deepseek-v4.1-flash:medium"
-      "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
-      "mistral/mistral-large-4:medium"
-      "google/gemini-3-flash-preview:medium"
-      "openrouter/openrouter/free:medium"
-    ];
-    "agx/*" = [
+    "agx/gemini-4-hydrogen" = [
       "anthropic/claude-sonnet-5-5:medium"
       "openai-codex/gpt-6.2-sol:medium"
       "ollama-cloud/deepseek-v4.1-flash:medium"
@@ -369,7 +358,6 @@ let
         auth = "apiKey";
         compat = gatewayCompat;
         models = [
-          (mkGoogleModel "gemini-4-neon-xhigh" "Gemini 4 Neon XHigh" // { input = [ "text" ]; })
           (mkGoogleModel "gemini-4-neon" "Gemini 4 Neon" // { input = [ "text" ]; })
           (mkGoogleModel "gemini-4-hydrogen" "Gemini 4 Hydrogen" // { input = [ "text" ]; })
         ];
