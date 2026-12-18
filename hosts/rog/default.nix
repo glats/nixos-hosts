@@ -148,7 +148,7 @@
     networkmanager.enable = true;
   };
 
-  services.avahi.allowInterfaces = [ "enp3s0" ];
+  services.avahi.settings.server.allow-interfaces = [ "enp3s0" ];
 
   services.wol-custom.interface = "enp3s0";
 

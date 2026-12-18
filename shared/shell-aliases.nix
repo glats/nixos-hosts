@@ -164,7 +164,7 @@
           return 1
       }
     ''
-    + lib.optionalString (pkgs.stdenv.isDarwin && config.home.opencode.enable) ''
+    + lib.optionalString (pkgs.stdenv.hostPlatform.isDarwin && config.home.opencode.enable) ''
       opencode-home() (
         local arg standalone=0 server=0
         for arg in "$@"; do

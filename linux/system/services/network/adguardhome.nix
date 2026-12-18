@@ -46,12 +46,11 @@ in
 {
   services.adguardhome = {
     enable = true;
-    host = "127.0.0.1";
-    port = 3000;
     mutableSettings = false;
     openFirewall = false;
 
     settings = {
+      http.address = "127.0.0.1:3000";
       language = "";
       theme = "auto";
 

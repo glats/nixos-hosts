@@ -58,7 +58,7 @@
 
   services.avahi.nssmdns6 = lib.mkForce false;
 
-  services.avahi.allowInterfaces = [ "enp2s0f0" ];
+  services.avahi.settings.server.allow-interfaces = [ "enp2s0f0" ];
 
   nixpkgs.config = {
     allowUnfree = true;

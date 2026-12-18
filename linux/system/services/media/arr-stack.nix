@@ -39,7 +39,7 @@
   services.bazarr = {
     enable = true;
     dataDir = "/srv/glats/bazarr";
-    listenPort = 6767;
+    settings.general.port = 6767;
     openFirewall = false;
   };
 

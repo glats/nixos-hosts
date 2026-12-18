@@ -10,7 +10,9 @@
   ];
 
   home = {
-    packages = with pkgs; [ tmux ] ++ lib.optionals stdenv.isDarwin [ reattach-to-user-namespace ];
+    packages =
+      with pkgs;
+      [ tmux ] ++ lib.optionals stdenv.hostPlatform.isDarwin [ reattach-to-user-namespace ];
 
     file.".tmux.conf".text = ''
       if-shell "test -f $HOME/.config/tmux/tmux.conf" "source-file $HOME/.config/tmux/tmux.conf"
