@@ -15,11 +15,6 @@ baseModules
   {
     home.ghostty.xrdp-optimized = true;
     home.xrdp.superPaste.enable = true;
-    programs.hex.enable = false;
-    programs.hex.settings = {
-      microphone = null;
-      release_microphone_while_idle = true;
-    };
   }
   {
     home.omp.enable = true;
