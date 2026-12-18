@@ -11,6 +11,7 @@ let
 in
 builtins.filter (m: !builtins.elem m excluded) base
 ++ [
+  ../../../linux/home/hex.nix
   ./omarchy.nix
   ../../../linux/home/remote-desktop.nix
   { home.opencode.activeProviderName = "personal"; }
