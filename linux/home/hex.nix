@@ -36,12 +36,12 @@ in
     inputs.hex.homeManagerModules.hex
   ];
 
-  home.packages = [
+  home.packages = lib.mkIf cfg.enable [
     pactlOnly
   ];
 
   programs.hex = {
-    enable = lib.mkDefault true;
+    enable = lib.mkDefault false;
     package = pkgs.hex;
     autostart = lib.mkDefault true;
     model = lib.mkDefault "parakeet_v3";
