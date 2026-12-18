@@ -448,7 +448,7 @@ func upgradeSteps(root string, darwin bool) []Step {
 		nixUpdate(root, "archify-skill"),
 	}
 	if !darwin {
-		steps = append(steps, nixUpdate(root, "openfang"), nixUpdate(root, "mcp-supermercados-cl"))
+		steps = append(steps, nixUpdate(root, "mcp-supermercados-cl"))
 	}
 	steps = append(steps,
 		nixUpdate(root, "gentle-ai", "--version=skip"),

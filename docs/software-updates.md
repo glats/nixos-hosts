@@ -24,7 +24,7 @@ Upgrade runs, in order:
 3. The GitHub release binary updater (`leaf`, `relay-transport`, `findersearch`, `omp`).
 4. The Gentle AI, Engram, and Ponytail pinning (`gentle-ai-src`, `engram-src`, and `ponytail-src` in `flake.nix`, plus the coupled version literals).
 5. `nix flake update --flake <selected-worktree>` for every input (including `llm-agents` for `antigravity-cli`, `herdr`, and `claude-code`, served from `cache.numtide.com`).
-6. `nix-update --flake` from the repository root for `archify-skill`, plus `openfang` and `mcp-supermercados-cl` on Linux, and `--version=skip` (vendor hash only) for `gentle-ai` and `engram`.
+6. `nix-update --flake` from the repository root for `archify-skill`, plus `mcp-supermercados-cl` on Linux, and `--version=skip` (vendor hash only) for `gentle-ai` and `engram`.
 
 It never builds derivations (beyond the fixed-output fetches `nix-update` needs to compute hashes), activates configurations, or pushes the Darwin system cache. A failed step reports its error and stops the following steps. The steps are not a transaction: after a failure, inspect `git diff` for already-updated files before retrying.
 

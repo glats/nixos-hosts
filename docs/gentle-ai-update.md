@@ -87,7 +87,7 @@ build evidence as historical evidence, not proof of the repaired candidate.
 ## Ownership and unfinished work
 
 `ai-assets-reconcile` is a thin Go operational tool in the existing
-`nixos-scripts` package. V2, Claude and OpenFang consume immutable union trees.
+`nixos-scripts` package. V2 and Claude consume immutable union trees.
 Their per-root `.gentle-ai-owned.json` records installed digests, source revision
 and original rollback bytes. Schema 2 pending entries separately record the
 immediate prior state (including explicit absence) and desired digest. Completed

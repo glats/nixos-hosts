@@ -231,7 +231,6 @@ func TestNvidiaUnloadTrialStopsConsumersThenUnloads(t *testing.T) {
 	tr, _ := Lookup("nvidia-unload")
 	Apply(sys, tr)
 	want := []string{
-		"run systemctl stop ollama.service",
 		"run systemctl stop kmsconvt@tty1.service",
 		"run modprobe -r nvidia_drm nvidia_uvm nvidia_modeset nvidia",
 	}

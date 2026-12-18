@@ -67,7 +67,6 @@ let
       filter (source: source.provider == null || elem source.provider profileProviders) secretEnvSources
     )
   );
-  openfangEnabled = config.home ? openfang && config.home.openfang.enable;
   nativeDiscovery = pkgs.runCommand "gentle-ai-native-discovery" { } ''
     mkdir -p "$out/bin"
     ln -s ${pkgs.opencode}/bin/opencode "$out/bin/opencode"
@@ -208,9 +207,7 @@ in
   config = mkMerge [
     (mkIf config.home.opencode.enable {
       home.activation.migrateOpencodeLayout = config.lib.dag.entryBefore [ "checkLinkTargets" ] ''
-        ${pkgs.nixos-scripts}/bin/opencode-layout-migrate ${
-          lib.optionalString (!openfangEnabled) "--retire-openfang-skills"
-        }
+        ${pkgs.nixos-scripts}/bin/opencode-layout-migrate --retire-openfang-skills
       '';
 
       home.ai-tools.enable = true;
@@ -236,7 +233,6 @@ in
         pkgs
         providers
         gentleManaged
-        openfangEnabled
         ;
       cfg = config.home.opencode;
       assetRevision = inputs.gentle-ai-src.rev;

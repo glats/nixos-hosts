@@ -15,8 +15,8 @@ Only **external clients** (browser, mobile apps, third-party API consumers) are 
 | Subdomain | Auth |
 |-----------|------|
 | auth.glats.org | Authelia portal |
-| openfang.glats.org | **Authelia SSO** (with API exemptions) |
-| All others | **No auth** (not protected) |
+| ctl.glats.org | Authelia SSO; OliveTin actions restricted to admins |
+| rom.glats.org | Authelia SSO |
 
 ---
 
@@ -26,7 +26,7 @@ Authelia protects via `auth_request /internal/authelia/authz` on a `location /` 
 you define **more specific location blocks BEFORE** the protected `/` block. Nginx processes
 longest-prefix-match first, so specific paths match before `/`.
 
-Pattern (from openfang):
+Example:
 ```
 # Exempt: no auth_request
 location /api/ { proxy_pass ...; }

@@ -8,20 +8,7 @@
 let
   systemctl = "${config.systemd.package}/bin/systemctl";
 
-  systemEntry = title: units: {
-    inherit title units;
-    ctl = [ systemctl ];
-    user = false;
-  };
-
-  userEntry = title: units: {
-    inherit title units;
-    ctl = [
-      systemctl
-      "--user"
-    ];
-    user = true;
-  };
+  systemEntry = title: units: { inherit title units; };
 
   onDemand = [
     (systemEntry "Jellyfin" [ "docker-jellyfin" ])
@@ -38,11 +25,9 @@ let
     (systemEntry "Sonarr" [ "sonarr" ])
     (systemEntry "Bazarr" [ "bazarr" ])
     (systemEntry "FlareSolverr" [ "flaresolverr" ])
-    (userEntry "OpenFang" [ "openfang" ])
   ];
 
   managed = onDemand ++ [
-    (systemEntry "Cobalt" [ "docker-cobalt" ])
     (systemEntry "Dozzle" [ "docker-dozzle" ])
     (systemEntry "Droppy" [ "docker-droppy" ])
     (systemEntry "Guacamole" [
@@ -51,7 +36,6 @@ let
       "docker-guacamoledb"
     ])
     (systemEntry "Jellyseerr" [ "docker-jellyseerr" ])
-    (systemEntry "Ollama" [ "ollama" ])
     (systemEntry "ROMHarbor" [
       "romharbor"
       "romharbor-worker"
@@ -70,17 +54,14 @@ let
   entityFile = "/run/olivetin/entities/services.json";
   infrastructureFile = "/run/olivetin/entities/infrastructure.json";
 
-  ctlLine = entry: lib.concatStringsSep " " entry.ctl;
-
   unitLine = entry: lib.concatStringsSep " " (map (unit: "${unit}.service") entry.units);
 
   entityLine = entry: ''
-    state=$(${ctlLine entry} is-active ${builtins.head entry.units}.service || true)
+    state=$(${systemctl} is-active ${builtins.head entry.units}.service || true)
     jq -nc --arg title ${lib.escapeShellArg entry.title} \
       --arg units ${lib.escapeShellArg (unitLine entry)} \
-      --arg ctl ${lib.escapeShellArg (ctlLine entry)} \
       --arg state "$state" \
-      '{title: $title, units: $units, ctl: $ctl, state: (if $state == "active" then "🟢 Running" elif $state == "activating" then "🟡 Starting" elif $state == "failed" then "🔴 Failed" else "⚪ Stopped" end)}'
+      '{title: $title, units: $units, state: (if $state == "active" then "🟢 Running" elif $state == "activating" then "🟡 Starting" elif $state == "failed" then "🔴 Failed" else "⚪ Stopped" end)}'
   '';
 
   refreshCommand = ''
@@ -102,11 +83,9 @@ in
       : > ${infrastructureFile}
     '';
   }
-  //
-    lib.genAttrs (lib.concatMap (entry: entry.units) (lib.filter (entry: !entry.user) onDemand))
-      (_: {
-        wantedBy = lib.mkForce [ ];
-      });
+  // lib.genAttrs (lib.concatMap (entry: entry.units) onDemand) (_: {
+    wantedBy = lib.mkForce [ ];
+  });
 
   services.olivetin = {
     path = [
@@ -120,7 +99,7 @@ in
           title = "Start {{ svc.title }}";
           entity = "svc";
           icon = "&#9654;&#65039;";
-          shell = "{{ svc.ctl }} start {{ svc.units }}";
+          shell = "${systemctl} start {{ svc.units }}";
           timeout = 300;
           triggers = [ refreshTitle ];
         }
@@ -128,7 +107,7 @@ in
           title = "Stop {{ svc.title }}";
           entity = "svc";
           icon = "&#9209;&#65039;";
-          shell = "{{ svc.ctl }} stop {{ svc.units }}";
+          shell = "${systemctl} stop {{ svc.units }}";
           timeout = 300;
           triggers = [ refreshTitle ];
         }

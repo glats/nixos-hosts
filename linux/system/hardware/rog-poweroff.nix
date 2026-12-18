@@ -164,7 +164,6 @@ in
       wantedBy = [ "multi-user.target" ];
       before = [
         "docker.service"
-        "ollama.service"
         "kmsconvt@tty1.service"
         "xrdp.service"
         "xrdp-sesman.service"
@@ -190,7 +189,6 @@ in
       wantedBy = [ "multi-user.target" ];
       after = [
         "docker.service"
-        "ollama.service"
         "kmsconvt@tty1.service"
         "xrdp.service"
         "xrdp-sesman.service"

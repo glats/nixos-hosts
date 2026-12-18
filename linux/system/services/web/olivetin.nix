@@ -37,6 +37,4 @@
       ];
     };
   };
-
-  systemd.services.olivetin.environment.XDG_RUNTIME_DIR = "/run/user/1000";
 }

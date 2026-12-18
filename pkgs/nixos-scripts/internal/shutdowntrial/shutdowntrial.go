@@ -87,11 +87,6 @@ var xhciStep = Step{
 	},
 }
 
-var stopOllamaStep = Step{
-	Desc: "stop ollama so nothing reloads the NVIDIA driver",
-	Do:   func(s System) error { return s.Run("systemctl", "stop", "ollama.service") },
-}
-
 var stopConsoleStep = Step{
 	Desc: "stop the tty1 console that holds the NVIDIA DRM device",
 	Do:   func(s System) error { return s.Run("systemctl", "stop", "kmsconvt@tty1.service") },
@@ -151,7 +146,7 @@ var Trials = []Trial{
 	{
 		ID:           "nvidia-unload",
 		Hypothesis:   "the NVIDIA driver shutdown hook, not the GPU itself, blocks S5; a clean module unload before poweroff avoids it",
-		Steps:        []Step{stopOllamaStep, stopConsoleStep, nvidiaUnloadStep, nvidiaGoneStep},
+		Steps:        []Step{stopConsoleStep, nvidiaUnloadStep, nvidiaGoneStep},
 		AbortOnError: true,
 	},
 	{

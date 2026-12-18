@@ -111,7 +111,7 @@ in
               domain: glats.org
               same_site: lax
               authelia_url: https://auth.glats.org/
-              default_redirection_url: https://openfang.glats.org/
+              default_redirection_url: https://ctl.glats.org/
 
         storage:
           encryption_key: \$AUTHELIA_STORAGE_ENCRYPTION_KEY

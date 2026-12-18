@@ -67,7 +67,6 @@
     ../../linux/system/services/web/fileshelter.nix
     ../../linux/system/services/web/code-server.nix
     ../../linux/system/services/web/wetty.nix
-    ../../linux/system/services/web/cobalt.nix
     ../../linux/system/services/web/droppy.nix
     ../../linux/system/services/web/olivetin.nix
 
@@ -79,7 +78,6 @@
     ../../linux/system/services/network/ftp.nix
     ../../linux/system/services/network/guacamole.nix
     ../../linux/system/services/network/gonic.nix
-    ../../linux/system/services/network/ollama.nix
     ../../linux/system/services/network/ssh-relay.nix
 
     ../../linux/system/virtualisation/libvirt.nix

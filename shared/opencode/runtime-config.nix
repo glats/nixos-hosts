@@ -6,7 +6,6 @@
   cfg,
   gentleManaged,
   assetRevision,
-  openfangEnabled,
 }:
 
 let
@@ -136,9 +135,6 @@ let
       }
     ]
   );
-  openfangAssets = assetTrees.tree "openfang-owned-skills" (
-    lib.filter (entry: entry.target == "skills") entries
-  );
 
   providerAllowlist = lib.unique (providers.providerAllowlist ++ cfg.extraAllowedProviders);
 
@@ -238,10 +234,4 @@ in
           printf '%s' "${pkgs.opencode-npm-packages-v2}" > "$node_modules_stamp"
         fi
       '';
-  home.activation.syncOpencodeSkillsToOpenfang = lib.mkIf openfangEnabled (
-    config.lib.dag.entryAfter [ "setupOpencodePluginRuntime" ] ''
-      ${pkgs.nixos-scripts}/bin/ai-assets-reconcile "${config.home.homeDirectory}/.openfang" \
-        ${openfangAssets} ${assetTrees.none} ${assetRevision}
-    ''
-  );
 }

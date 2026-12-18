@@ -21,7 +21,6 @@ with pkgs;
   neovim
 
   codex
-  openfang
 
   godot_4-mono
 

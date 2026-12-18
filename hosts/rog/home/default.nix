@@ -10,7 +10,6 @@ baseModules
   ../../../linux/home/suites/mate/default.nix
   ./hexchat.nix
   ../../../linux/home/conky.nix
-  ../../../linux/home/openfang.nix
   ../../../linux/home/webcam.nix
 
   (_: {

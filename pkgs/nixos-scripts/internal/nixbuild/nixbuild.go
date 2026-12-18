@@ -259,7 +259,7 @@ func sourceUpdates(darwin bool) []sourceUpdate {
 		{attr: "archify-skill"},
 	}
 	if !darwin {
-		updates = append(updates, sourceUpdate{attr: "openfang"}, sourceUpdate{attr: "mcp-supermercados-cl"})
+		updates = append(updates, sourceUpdate{attr: "mcp-supermercados-cl"})
 	}
 	return append(updates,
 		sourceUpdate{attr: "gentle-ai", flags: []string{"--version=skip"}},
