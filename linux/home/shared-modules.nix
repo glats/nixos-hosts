@@ -21,7 +21,6 @@
   ../../shared/leaf-theme.nix
   ../../shared/termd.nix
   ./groq-dictation.nix
-  ./hex.nix
   ./xrdp-super-paste.nix
   ./link-grabber.nix
   ../../shared/opencode.nix
