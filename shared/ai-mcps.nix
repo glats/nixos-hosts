@@ -29,13 +29,21 @@ let
     nixos = {
       type = "local";
       command = [
-        "docker"
+        "nix"
         "run"
-        "--rm"
-        "-i"
-        "ghcr.io/utensils/mcp-nixos"
+        "github:utensils/mcp-nixos/v3.1.1"
+        "--"
       ];
-      enabled = true;
+      enabled = false;
+    };
+
+    gopls = {
+      type = "local";
+      command = [
+        "gopls"
+        "mcp"
+      ];
+      enabled = false;
     };
 
     context7 = {
