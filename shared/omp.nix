@@ -92,7 +92,7 @@ let
     plan = chain "anthropic/claude-opus-5-5:high" [
       "openai-codex/gpt-6.3-astra:high"
       "openai-codex/gpt-6.2-sol:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
       "nvidia/stepfun-ai/step-5-preview:medium"
@@ -101,7 +101,7 @@ let
     ];
     advisor = chain "anthropic/claude-sonnet-5-5:medium" [
       "openai-codex/gpt-6.2-sol:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
       "nvidia/stepfun-ai/step-5-preview:medium"
@@ -110,7 +110,7 @@ let
     ];
     default = chain "openai-codex/gpt-6.2-sol:medium" [
       "anthropic/claude-sonnet-5-5:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
       "mistral/devstral-medium-latest:medium"
@@ -152,7 +152,7 @@ let
     "anthropic/claude-opus-5-5" = [
       "openai-codex/gpt-6.3-astra:high"
       "openai-codex/gpt-6.2-sol:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
       "nvidia/stepfun-ai/step-5-preview:medium"
@@ -161,7 +161,7 @@ let
     ];
     "anthropic/*" = [
       "openai-codex/gpt-6.2-sol:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
       "nvidia/stepfun-ai/step-5-preview:medium"
@@ -170,7 +170,7 @@ let
     ];
     "openai-codex/*" = [
       "anthropic/claude-sonnet-5-5:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/devstral-medium-latest:medium"
       "nvidia/stepfun-ai/step-5-preview:medium"
@@ -207,7 +207,7 @@ let
       "google/gemini-3-flash-preview:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "openrouter/openrouter/free:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "openai-codex/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
     ];
@@ -215,7 +215,7 @@ let
       "mistral/devstral-medium-latest:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "openrouter/openrouter/free:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "openai-codex/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
     ];
@@ -223,7 +223,7 @@ let
       "mistral/devstral-medium-latest:medium"
       "google/gemini-3-flash-preview:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "openai-codex/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
     ];
@@ -232,7 +232,7 @@ let
       "mistral/devstral-medium-latest:medium"
       "google/gemini-3-flash-preview:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "openai-codex/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
     ];
@@ -290,7 +290,7 @@ let
       "openai-codex/gpt-6.3-astra:high"
       "openai-codex/gpt-6.2-sol:medium"
       "anthropic/claude-sonnet-5-5:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
       "google/gemini-3-flash-preview:medium"
@@ -299,7 +299,7 @@ let
     "agx/*" = [
       "anthropic/claude-sonnet-5-5:medium"
       "openai-codex/gpt-6.2-sol:medium"
-      "ollama-cloud/deepseek-v4-pro:medium"
+      "ollama-cloud/deepseek-v4.1-flash:medium"
       "nvidia/nvidia/nemotron-3-ultra-550b-a55b:medium"
       "mistral/mistral-large-4:medium"
       "google/gemini-3-flash-preview:medium"
@@ -620,6 +620,11 @@ in
           "ultracave"
           "upload-to-stitch"
         ];
+        compaction = {
+          modelThresholds = {
+            "agx/*" = "f140000";
+          };
+        };
         providers = {
           streamFirstEventTimeoutSeconds = 60;
           streamIdleTimeoutSeconds = 60;

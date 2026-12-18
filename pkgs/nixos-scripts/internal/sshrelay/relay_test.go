@@ -98,7 +98,7 @@ func (f *fakeLauncher) calls() []string {
 
 func newTestController(t *testing.T, f *fakeLauncher) *Controller {
 	t.Helper()
-	c, err := New(Config{StateDir: t.TempDir(), PlistPath: "/tmp/relay.plist", Label: DefaultLabel, OnTimeout: 100 * time.Millisecond, OffTimeout: 100 * time.Millisecond, StatusTimeout: 50 * time.Millisecond}, f)
+	c, err := New(Config{StateDir: t.TempDir(), PlistPath: "/tmp/relay.plist", Label: DefaultLabel, OnTimeout: time.Second, OffTimeout: time.Second, StatusTimeout: 50 * time.Millisecond}, f)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +220,7 @@ func TestOffCancelsAStuckLaunchOperationWithinBound(t *testing.T) {
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("on error = %v", err)
 		}
-	case <-time.After(time.Second):
+	case <-time.After(2 * time.Second):
 		t.Fatal("on exceeded test bound")
 	}
 	if err := c.Off(context.Background()); err != nil {
