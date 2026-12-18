@@ -27,7 +27,7 @@
     };
 
     omarchy-nix = {
-      url = "github:glats/omarchy-nix/67598ca3aee4173d0b152417a06ce8ed28a75b76";
+      url = "github:glats/omarchy-nix/7a0ab6b2e9769c9b5ce0e56561332a7367f1fb1a";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
       inputs.quattro-nixpkgs.follows = "t14-nixpkgs";
