@@ -3,6 +3,12 @@
 let
   system = pkgs.stdenv.hostPlatform.system;
   sonicPackages = inputs.sonic-de.packages.${system};
+
+  fixShiboken =
+    pkg:
+    pkg.overrideAttrs (old: {
+      nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.python3Packages.shiboken6-generator ];
+    });
 in
 {
   imports = [ "${inputs.sonic-de}/sonic-de.nix" ];
@@ -13,6 +19,9 @@ in
         sonic-win = sonicPackages.sonic-win.overrideAttrs (old: {
           patches = (old.patches or [ ]) ++ [ ./patches/sonic-win-unwrap-serviceutils.patch ];
         });
+        sonic-frameworks-core-addons = fixShiboken sonicPackages.sonic-frameworks-core-addons;
+        sonic-frameworks-gui-addons = fixShiboken sonicPackages.sonic-frameworks-gui-addons;
+        sonic-frameworks-auth = fixShiboken sonicPackages.sonic-frameworks-auth;
       };
     };
   };
