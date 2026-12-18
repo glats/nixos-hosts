@@ -15,6 +15,7 @@ in
         url = "https://github.com/libsdl-org/SDL/commit/f17fc121aaa7814d5686f9d18ba6edf0b9c06a15.patch?full_index=1";
         hash = "sha256-YMn1QghbYrvIKYghoYFiPCMXt/NMGMr1URO6801ggd8=";
       })
+      ../patches/sdl3/cocoa-poll-clipboard.patch
     ];
   });
 
