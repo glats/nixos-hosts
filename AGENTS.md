@@ -50,5 +50,5 @@ Delivery: verified local work-unit commits on approved feature branches; ask bef
 - Operational command-line tools are Go, not shell scripts. Keep entry points thin under `pkgs/nixos-scripts/cmd/` and shared logic under `pkgs/nixos-scripts/internal/`.
 - Never decrypt sops secrets. Add specific `.sops.yaml` creation rules before generic host rules.
 - Unfree packages are globally enabled; license-gated packages also need host-level allow-list and acceptance settings.
-- nixpkgs is pinned to `nixos-26.05`; nix-darwin uses the matching `nix-darwin-26.05` branch.
+- nixpkgs is pinned to `nixos-26.11`; Home Manager uses `release-26.11` and nix-darwin the matching `nix-darwin-26.11` branch.
 - Repository code, comments, documentation, runbooks, and CLI messages are written in English.

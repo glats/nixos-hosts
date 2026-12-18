@@ -7,7 +7,7 @@
 {
   home.username = primaryUser;
   home.homeDirectory = "/Users/${primaryUser}";
-  home.stateVersion = "25.05";
+  home.stateVersion = "26.11";
   home.sessionVariables = {
     VISUAL = lib.mkForce "nvim -u NONE";
     NIXOS_REPO = "$HOME/.config/nix";
