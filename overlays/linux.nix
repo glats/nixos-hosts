@@ -77,10 +77,6 @@ in
     })
   ];
 
-  rtk = prev.rtk.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ../patches/rtk/sigpipe-default.patch ];
-  });
-
   xrdp = prev.xrdp.overrideAttrs (old: {
     # xrdp bakes the xorgxrdp store path into the generated sesman.ini, so the
     # module path and the session config have to be repointed at the
