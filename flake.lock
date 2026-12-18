@@ -1639,17 +1639,17 @@
         "walker": "walker"
       },
       "locked": {
-        "lastModified": 1792714684,
-        "narHash": "sha256-2DFB9GoaaAPjYMQhKSCr+iwooEVFSCT7FEMb+8UP+/g=",
+        "lastModified": 1797552401,
+        "narHash": "sha256-nw86r0HI3qnQkr0eTk217vZ1+71HVsl9rYFXmOm3udQ=",
         "owner": "glats",
         "repo": "omarchy-nix",
-        "rev": "5fc93f4c86f4766e477b7e94776e4a7c25ed3579",
+        "rev": "67598ca3aee4173d0b152417a06ce8ed28a75b76",
         "type": "github"
       },
       "original": {
         "owner": "glats",
         "repo": "omarchy-nix",
-        "rev": "5fc93f4c86f4766e477b7e94776e4a7c25ed3579",
+        "rev": "67598ca3aee4173d0b152417a06ce8ed28a75b76",
         "type": "github"
       }
     },
