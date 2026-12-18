@@ -199,6 +199,7 @@
   };
 
   programs.hex = {
+    enable = true;
     settings = {
       "labs.terminal_paste_shortcut" = true;
       terminal_paste_hotkey = "f7";
