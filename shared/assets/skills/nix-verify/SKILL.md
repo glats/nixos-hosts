@@ -8,7 +8,7 @@ description: >
   functions for .nix expressions. Do NOT trigger for JSON, YAML, TOML, or other non-Nix files.
 license: Apache-2.0
 metadata:
-  version: "1.1"
+  version: "1.2"
 ---
 
 ## When to Use
@@ -36,6 +36,10 @@ pin or let the default `unstable` silently stand in for it. Use an explicit
 matching channel when supported. If unavailable, disclose the mismatch and
 use the pinned source and target evaluation as compatibility evidence.
 Do not update a pin to make it match the catalog.
+
+The `nixos` MCP is `utensils/mcp-nixos`, launched with
+`nix run github:utensils/mcp-nixos/<pinned-tag> --` (see `shared/ai-mcps.nix`);
+it needs no Docker daemon.
 
 The MCP exposes two tools:
 - `nix(action, query, source, type, channel, limit)` — unified search/info

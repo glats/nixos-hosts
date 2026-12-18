@@ -20,6 +20,7 @@
       config.home.ai-tools.gentlePackage
       pkgs.ast-grep
       pkgs.engram
+      pkgs.gopls
       pkgs.rtk
       pkgs.poppler-utils
     ];
