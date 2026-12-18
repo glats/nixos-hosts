@@ -20,8 +20,6 @@
   copyq
   gpaste
   conky
-  gtk-engine-murrine
-  hexchat
   networkmanagerapplet
   gdk-pixbuf
 ])

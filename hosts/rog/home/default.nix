@@ -8,7 +8,6 @@ baseModules
   ../../../linux/home/remote-desktop.nix
 
   ../../../linux/home/suites/mate/default.nix
-  ./hexchat.nix
   ../../../linux/home/conky.nix
   ../../../linux/home/openfang.nix
   ../../../linux/home/webcam.nix

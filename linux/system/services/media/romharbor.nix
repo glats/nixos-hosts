@@ -1,8 +1,16 @@
-{ lib, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   services.romharbor = {
     enable = true;
+    package = pkgs.callPackage "${inputs.romharbor}/nix/package.nix" {
+      buildGo125Module = pkgs.buildGoModule;
+    };
     address = "127.0.0.1:8082";
     user = "glats";
     group = "users";
