@@ -91,24 +91,6 @@ in
     };
   });
 
-  teams-for-linux =
-    let
-      tfl-src = prev.fetchFromGitHub {
-        owner = "IsmaelMartinez";
-        repo = "teams-for-linux";
-        tag = "v2.15.0";
-        hash = "sha256-PYRl0Q7vsx7nKz7pkoCg3f3rRIcgCAvGiALQxHEOIjE=";
-      };
-    in
-    prev.teams-for-linux.overrideAttrs (_oldAttrs: {
-      version = "2.15.0";
-      src = tfl-src;
-      npmDeps = prev.fetchNpmDeps {
-        src = tfl-src;
-        hash = "sha256-FPnkCO1zf5Ts2arOa0InC7l4esRs4AuXYlVF/OYR6AI=";
-      };
-    });
-
   symbola = prev.symbola.overrideAttrs (_oldAttrs: {
     src = prev.fetchzip {
       url = "https://slackware.uk/salix/i486/extra-15.0/source/system/symbola-font-ttf/Symbola.zip";
